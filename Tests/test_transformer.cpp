@@ -68,6 +68,15 @@ int main() {
     }
     CHECK(finite, "transformer equivalent: finite output under alternating full-scale input");
 
+    // UTC A-26 reverse-input ratio from its 30 kΩ CT / 600 Ω line catalog specification.
+    const auto a26 = TransformerProfiles::utcA26ReverseInput(
+        600.0, 30000.0, 10.0, 1.0, 1.0e-3, 100.0e-6, 100.0e-12, 100000.0, 10.0);
+    CHECK(std::fabs(a26.turnsRatioNsOverNp - std::sqrt(50.0)) < 1e-12,
+          "UTC A-26 reverse-input profile derives 7.071:1 from 30 kΩ/600 Ω");
+    TransformerModel a26Model;
+    CHECK(a26Model.prepare(96000.0, a26),
+          "UTC A-26 profile prepares with explicitly supplied unknown parasitics");
+
     // The DAFx-12 profiles are kept separate from original Fairchild factory data.
     const auto dafxIn = TransformerProfiles::dafx12SignalInput(600.0, 100000.0);
     const auto dafxOut = TransformerProfiles::dafx12SignalOutput(10000.0, 600.0);
