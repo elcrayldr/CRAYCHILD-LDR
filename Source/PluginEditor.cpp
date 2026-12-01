@@ -175,7 +175,7 @@ void Fairchild670Editor::HardwareLookAndFeel::drawToggleButton(Graphics& g, Togg
 
     g.setColour(Colour(0xffe6e1d5));
     g.setFont(Font(11.0f * (r.getHeight() / 34.0f), Font::bold));
-    g.drawText("POWER", Rectangle<int>((int)r.getX() + 43, (int)r.getY() + 3,
+    g.drawText("ON", Rectangle<int>((int)r.getX() + 43, (int)r.getY() + 3,
                                        (int)r.getWidth() - 76, (int)r.getHeight() - 6),
                Justification::centredLeft, false);
 
@@ -385,6 +385,17 @@ void Fairchild670Editor::paint(Graphics& g)
     for (int x = 26; x < 1170; x += 7)
         g.drawVerticalLine(roundToInt(x * sx), roundToInt(22 * sy), roundToInt(616 * sy));
 
+    // Original 5 A fuse holder beside the ON switch.
+    g.setColour(Colour(0xff080a0b));
+    g.fillEllipse(49.0f, 94.0f, 27.0f, 27.0f);
+    g.setColour(Colour(0xffc5c6bf));
+    g.drawEllipse(49.0f, 94.0f, 27.0f, 27.0f, 1.4f);
+    g.setColour(Colour(0xff9ca19f));
+    g.fillEllipse(54.0f, 99.0f, 17.0f, 17.0f);
+    g.setColour(Colour(0xffd6d2c5));
+    g.setFont(Font(8.5f * sy, Font::bold));
+    g.drawFittedText("5A", 80, 100, 28, 14, Justification::centredLeft, 1);
+
     g.setColour(Colour(0xffb7b6ac));
     g.setFont(Font(13.0f * sy, Font::bold));
     g.drawFittedText("LEFT-LAT", roundToInt(260*sx), roundToInt(113*sy), roundToInt(600*sx), roundToInt(20*sy),
@@ -392,8 +403,6 @@ void Fairchild670Editor::paint(Graphics& g)
     g.drawFittedText("RIGHT-VERT", roundToInt(260*sx), roundToInt(337*sy), roundToInt(600*sx), roundToInt(20*sy),
                      Justification::centredLeft, 1);
     g.setColour(Colour(0xff656d6e));
-    g.drawHorizontalLine(roundToInt(132*sy), roundToInt(250*sx), roundToInt(875*sx));
-    g.drawHorizontalLine(roundToInt(356*sy), roundToInt(250*sx), roundToInt(875*sx));
 
     auto label = [&g, sx, sy](int x, int titleY, const String& title)
     {
@@ -406,8 +415,6 @@ void Fairchild670Editor::paint(Graphics& g)
     g.setColour(Colour(0xffd6d2c5));
     g.setFont(Font(9.5f * sy, Font::bold));
     g.drawFittedText("LEFT-LAT METERING", roundToInt(255*sx), roundToInt(130*sy), roundToInt(135*sx), roundToInt(14*sy), Justification::centred, 1);
-    g.setColour(Colour(0xffaeb2ac));
-    g.setFont(Font(8.5f * sy));
     g.setColour(Colour(0xffd6d2c5));
     g.setFont(Font(8.0f * sy, Font::bold));
     g.drawFittedText("ZERO", roundToInt(265*sx), roundToInt(285*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
@@ -466,7 +473,7 @@ void Fairchild670Editor::resized()
     place(timeConstantL, 705, 145, 135, 120);
 
     place(meterSelR, 255, 367, 135, 88);
-    place(zeroTrimR, 327, 469, 50, 38);
+    place(balanceTrimR, 327, 469, 50, 38);
     place(zeroTrimR, 265, 469, 50, 38);
     place(inputGainR, 405, 367, 135, 120);
     place(thresholdR, 555, 367, 135, 120);
