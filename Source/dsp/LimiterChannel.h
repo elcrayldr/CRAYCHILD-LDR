@@ -24,9 +24,10 @@ public:
         controlsInitialized = false;
         PushPullStage s; s.zpp = cal.zpp; s.B = cal.bPlus; s.rk = cal.rk;
         const int n = 1281; vmax = 160.0; dv = vmax / (n - 1);
-        gainTabA.resize(n); gainTabB.resize(n);
+        gainTabA.resize(n); gainTabCenter.resize(n); gainTabB.resize(n);
         for (int i = 0; i < n; ++i) {
             gainTabA[i] = std::pow(10.0, -std::min(s.grDb(i * dv, -50.0), 80.0) / 20.0);
+            gainTabCenter[i] = std::pow(10.0, -std::min(s.grDb(i * dv, 0.0), 80.0) / 20.0);
             gainTabB[i] = std::pow(10.0, -std::min(s.grDb(i * dv,  50.0), 80.0) / 20.0);
         }
         net.rSrc = cal.rSrc; vOut27 = std::sqrt(2.0 * 1e-3 * std::pow(10.0, cal.dbfsToDbm / 10.0) * 600.0);
@@ -65,9 +66,15 @@ public:
         const size_t i = static_cast<size_t>(idx);
         const double f = idx - static_cast<double>(i);
         const double gainA = gainTabA[i] * (1.0 - f) + gainTabA[i + 1] * f;
+        const double gainC = gainTabCenter[i] * (1.0 - f) + gainTabCenter[i + 1] * f;
         const double gainB = gainTabB[i] * (1.0 - f) + gainTabB[i + 1] * f;
-        const double balanceBlend = (balanceOhms + 50.0) / 100.0;
-        gainLin = gainA + (gainB - gainA) * balanceBlend; // trim affects the modeled differential stage gain
+        if (balanceOhms < 0.0) {
+            const double blend = (balanceOhms + 50.0) / 50.0;
+            gainLin = gainA + (gainC - gainA) * blend;
+        } else {
+            const double blend = balanceOhms / 50.0;
+            gainLin = gainC + (gainB - gainC) * blend;
+        } // exact centre table preserves the factory compression calibration
         lastVc = safeVc;
         return std::isfinite(y) ? y : 0.0;
     }
@@ -83,6 +90,6 @@ private:
     double vOut27 = 24.5, gainLin = 1.0, netGainLin = 1.0, targetNetGainLin = 1.0, lastVc = 0.0;
     bool controlsInitialized = false;
     Calibration cal; int pos = 3; TimingNetwork net;
-    std::vector<double> gainTabA, gainTabB;
+    std::vector<double> gainTabA, gainTabCenter, gainTabB;
 };
 }
