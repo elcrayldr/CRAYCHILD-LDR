@@ -86,6 +86,26 @@ int main() {
               "BALANCE trim magnitude changes limiter gain; opposite trim directions are symmetric in this static model");
     }
 
+    // Opt-in instantaneous 6386 path is integrated into LimiterChannel via calibration.cfg.
+    {
+        Calibration tubeCal;
+        tubeCal.tubePathEnabled = 1.0;
+        tubeCal.zpp = 10000.0; // explicitly provisional load placeholder
+        LimiterChannel tube; tube.prepare(fs, tubeCal); tube.setControls(13, 10.0, 3, 0.0);
+        const double a = dbm2dig(20.0);
+        double peak = 0.0;
+        bool tubeFinite = true;
+        for (int n = 0; n < (int)(0.25 * fs); ++n) {
+            const double x = a * std::sin(2.0 * kPi * 1000.0 * n / fs);
+            const double y = tube.process(x);
+            peak = std::max(peak, std::fabs(y));
+            if (!std::isfinite(y) || !std::isfinite(tube.controlVoltage())
+                || !std::isfinite(tube.grDbNow())) tubeFinite = false;
+        }
+        CHECK(tubeFinite && peak > 1e-5 && tube.controlVoltage() > 0.1,
+              "opt-in tube path: finite nonlinear output and active output-feedback control voltage");
+    }
+
     LimiterChannel z; z.prepare(fs); z.setControls(20, 10.0, 6); bool fin = true; for (int n = 0; n < 200000; ++n) { double y = z.process((n / 500) % 2 ? 0.9 : -0.9); if (!std::isfinite(y)) fin = false; }
     CHECK(fin, "finite output under hard square-wave input at maximum drive");
 
