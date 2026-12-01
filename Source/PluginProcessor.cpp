@@ -52,7 +52,8 @@ void Fairchild670Processor::prepareToPlay (double s, int)
     meterStageL.zpp = meterStageR.zpp = cal.zpp;
     meterStageL.B = meterStageR.B = cal.bPlus;
     meterStageL.rk = meterStageR.rk = cal.rk;
-    chA.prepare (sr, cal); chB.prepare (sr, cal);   // allocates gain tables here, never in processBlock
+    chLeft.prepare (sr, cal); chRight.prepare (sr, cal);
+    chLat.prepare (sr, cal); chVert.prepare (sr, cal); // allocate all detector tables outside processBlock
 }
 
 void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer&)
@@ -60,9 +61,12 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
     juce::ScopedNoDenormals nd;
     if (b.getNumChannels() < 2) return;
     auto val = [this] (const char* id) { return apvts.getRawParameterValue (id)->load(); };
-    chA.setControls ((int) val ("inGainL"), val ("acThrL"), 1 + (int) val ("timeCL"));
-    chB.setControls ((int) val ("inGainR"), val ("acThrR"), 1 + (int) val ("timeCR"));
-    const bool vl = val ("mode") > 0.5f;
+    const auto gainL = (int) val ("inGainL"), gainR = (int) val ("inGainR");
+    const auto thrL = val ("acThrL"), thrR = val ("acThrR");
+    const auto timeL = 1 + (int) val ("timeCL"), timeR = 1 + (int) val ("timeCR");
+    chLeft.setControls (gainL, thrL, timeL); chLat.setControls (gainL, thrL, timeL);
+    chRight.setControls (gainR, thrR, timeR); chVert.setControls (gainR, thrR, timeR);
+    const float targetMode = val ("mode") > 0.5f ? 1.0f : 0.0f;
     float* l = b.getWritePointer (0);
     float* r = b.getWritePointer (1);
     const float targetPower = val ("power") >= 0.5f ? 1.0f : 0.0f;
@@ -70,20 +74,20 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
     for (int n = 0; n < b.getNumSamples(); ++n)
     {
         const double dryL = l[n], dryR = r[n];
-        double wetL = dryL, wetR = dryR;
-        if (vl)
-        {
-            double lat, vert;
-            matrix.encode (dryL, dryR, lat, vert);
-            lat = chA.process (lat);
-            vert = chB.process (vert);
-            matrix.decode (lat, vert, wetL, wetR);
-        }
-        else
-        {
-            wetL = chA.process (dryL);
-            wetR = chB.process (dryR);
-        }
+        double lrL = chLeft.process (dryL);
+        double lrR = chRight.process (dryR);
+        double lat, vert, msL, msR;
+        matrix.encode (dryL, dryR, lat, vert);
+        lat = chLat.process (lat);
+        vert = chVert.process (vert);
+        matrix.decode (lat, vert, msL, msR);
+
+        // Independent 10 ms mode crossfade avoids clicks and preserves each topology's
+        // detector/release history while the other mode is selected.
+        if (modeMix < targetMode) modeMix = juce::jmin (targetMode, modeMix + powerStep);
+        else if (modeMix > targetMode) modeMix = juce::jmax (targetMode, modeMix - powerStep);
+        const double wetL = lrL + (msL - lrL) * modeMix;
+        const double wetR = lrR + (msR - lrR) * modeMix;
 
         // Linear 10 ms crossfade prevents a discontinuity when the front-panel power switch is used.
         if (powerMix < targetPower) powerMix = juce::jmin (targetPower, powerMix + powerStep);
@@ -97,8 +101,10 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
     meterStageR.balanceOhms = val("balanceR");
     const int meterSelL = juce::jlimit(0, 2, juce::roundToInt(val("meterL")));
     const int meterSelR = juce::jlimit(0, 2, juce::roundToInt(val("meterR")));
-    meterL.store((float) (meterStageL.meterReading(chA.controlVoltage(), meterSelL, val("zeroL")) * powerMix));
-    meterR.store((float) (meterStageR.meterReading(chB.controlVoltage(), meterSelR, val("zeroR")) * powerMix));
+    const double vcLeft = chLeft.controlVoltage() + (chLat.controlVoltage() - chLeft.controlVoltage()) * modeMix;
+    const double vcRight = chRight.controlVoltage() + (chVert.controlVoltage() - chRight.controlVoltage()) * modeMix;
+    meterL.store((float) (meterStageL.meterReading(vcLeft, meterSelL, val("zeroL")) * powerMix));
+    meterR.store((float) (meterStageR.meterReading(vcRight, meterSelR, val("zeroR")) * powerMix));
 }
 
 juce::AudioProcessorEditor* Fairchild670Processor::createEditor() { return new Fairchild670Editor (*this); }
