@@ -9,7 +9,7 @@ The last recorded run, before the DSP input-hardening changes dated 2026-12-01, 
 
 Environment: g++ 17 (-O2 -Wall -Wextra) on Linux, standalone DSP headers. Raw outputs: test_dsp_output.txt, test_stage_output.txt, test_limiter_output.txt.
 
-Two additional checks have since been added to test_dsp for rejection of non-finite/out-of-range calibration values and invalid timing inputs/positions. They have NOT yet been executed. The source hardening changes also have NOT yet been compiled. Do not describe the current working tree as test-passing until those checks are run.
+Three additional checks have since been added: test_dsp now checks rejection of non-finite/out-of-range calibration values and invalid timing inputs/positions; test_limiter now includes a finite-state/output smoke test at 44.1, 48, 88.2, 96 and 192 kHz. None of these new checks has been executed. The source hardening changes also have NOT yet been compiled. Do not describe the current working tree as test-passing until those checks are run.
 
 ## Historical test coverage
 
