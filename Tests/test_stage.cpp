@@ -186,6 +186,23 @@ int main() {
               "Dafx bias network: BALANCE pot moves the two 705-ohm legs in opposite directions");
     }
 
+    // Reflection-free matched ideal transformer tree node.
+    {
+        WDFResistor secondaryLoad;
+        secondaryLoad.R = 100.0;
+        WDFMatchedTransformerNode<WDFResistor> transformer(secondaryLoad, 2.0);
+        const bool ok = transformer.incident(1.2);
+        const double vp = transformer.voltage(), vs = secondaryLoad.voltage();
+        const double ip = transformer.current(), is = secondaryLoad.current();
+        const double pp = (1.2 * 1.2) / transformer.resistance();
+        const double ps = (0.6 * 0.6) / secondaryLoad.resistance();
+        CHECK(ok && std::fabs(transformer.resistance() - 400.0) < 1.0e-12
+              && std::fabs(vp - 2.0 * vs) < 1.0e-12
+              && std::fabs(is - 2.0 * ip) < 1.0e-12
+              && std::fabs(pp - ps) < 1.0e-12,
+              "WDF matched transformer node: voltage/current ratio and power conserved");
+    }
+
     // WDF tree end-to-end validation against a first-order RC voltage divider.
     {
         WDFResistor seriesR, loadR;
