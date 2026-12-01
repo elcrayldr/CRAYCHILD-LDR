@@ -9,15 +9,16 @@ APVTS::ParameterLayout Fairchild670Processor::createLayout()
     using namespace juce;
     APVTS::ParameterLayout l;
     // Original front-panel controls only. DC THRESHOLD is internal and NOT exposed.
-    for (auto ch : { "L", "R" })
+    for (int channel = 0; channel < 2; ++channel)
     {
-        const String s (ch);
-        l.add (std::make_unique<AudioParameterInt>   (ParameterID { "inGain" + s, 1 }, s + " Input Gain (step)", 0, f670::kInputGainSteps - 1, f670::kInputGainDefaultStep));
-        l.add (std::make_unique<AudioParameterFloat> (ParameterID { "acThr" + s, 1 },  s + " AC Threshold", NormalisableRange<float> (0.f, 10.f), 0.f));
-        l.add (std::make_unique<AudioParameterChoice>(ParameterID { "timeC" + s, 1 },  s + " Time Constant", StringArray { "1", "2", "3", "4", "5", "6" }, 2));
-        l.add (std::make_unique<AudioParameterChoice>(ParameterID { "meter" + s, 1 },  s + " Metering", StringArray { "BAL", "ZERO", "BAL " }, 1));
+        const String suffix = channel == 0 ? "L" : "R";
+        const String panelName = channel == 0 ? "LEFT-LAT" : "RIGHT-VERT";
+        l.add (std::make_unique<AudioParameterInt>   (ParameterID { "inGain" + suffix, 1 }, panelName + " INPUT GAIN", 0, f670::kInputGainSteps - 1, f670::kInputGainDefaultStep));
+        l.add (std::make_unique<AudioParameterFloat> (ParameterID { "acThr" + suffix, 1 }, panelName + " THRESHOLD", NormalisableRange<float> (0.f, 10.f), 0.f));
+        l.add (std::make_unique<AudioParameterChoice>(ParameterID { "timeC" + suffix, 1 }, panelName + " TIME CONSTANT", StringArray { "1", "2", "3", "4", "5", "6" }, 2));
+        l.add (std::make_unique<AudioParameterChoice>(ParameterID { "meter" + suffix, 1 }, panelName + " METERING", StringArray { "BAL", "ZERO", "BAL" }, 1));
     }
-    l.add (std::make_unique<AudioParameterChoice>(ParameterID { "mode", 1 },  "Mode", StringArray { "LEFT-RIGHT", "LAT-VERT" }, 0));
+    l.add (std::make_unique<AudioParameterChoice>(ParameterID { "mode", 1 }, "MODE SELECTOR", StringArray { "LEFT-RIGHT", "LATERAL-VERTICAL" }, 0));
     l.add (std::make_unique<AudioParameterBool>  (ParameterID { "power", 1 }, "Power", true));
     return l;
 }
