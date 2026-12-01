@@ -17,7 +17,7 @@ This repository is an ongoing engineering reconstruction. It deliberately separa
 
 The experimental path is **disabled by default**. To enable it, create or edit:
 
-`%APPDATA%\\CRAY LDR\\Fairchild670\\calibration.cfg`
+`%APPDATA%\CRAY LDR\Fairchild670\calibration.cfg`
 
 Set:
 
