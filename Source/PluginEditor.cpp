@@ -30,7 +30,7 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
             const float tx = sx + std::cos(a) * (r + 10.0f);
             const float ty = sy + std::sin(a) * (r + 10.0f);
             g.setColour(Colour(0xffded9cb));
-            g.drawText(i==0 ? "BAL A" : (i==1 ? "ZERO" : "BAL B"),
+            g.drawText(i==1 ? "ZERO" : "BAL",
                        Rectangle<int>(roundToInt(tx-21), roundToInt(ty-6), 42, 12),
                        Justification::centred, false);
         }
@@ -143,26 +143,50 @@ void Fairchild670Editor::HardwareLookAndFeel::drawToggleButton(Graphics& g, Togg
                                                                bool highlighted, bool down)
 {
     auto r = b.getLocalBounds().toFloat().reduced(2.0f);
-    g.setColour(Colour(0xff090b0c));
-    g.fillRoundedRectangle(r.translated(0.0f, 2.0f), 5.0f);
-    ColourGradient plate(Colour(0xff555a5c), r.getX(), r.getY(),
-                         Colour(0xff171a1c), r.getX(), r.getBottom(), false);
+    g.setColour(Colour(0xff07090a));
+    g.fillRoundedRectangle(r.translated(0.0f, 2.0f), 4.0f);
+    ColourGradient plate(Colour(0xff4b5051), r.getX(), r.getY(),
+                         Colour(0xff171b1c), r.getX(), r.getBottom(), false);
     g.setGradientFill(plate);
-    g.fillRoundedRectangle(r, 5.0f);
-    g.setColour(highlighted ? Colour(0xffd7c6a0) : Colour(0xff858985));
-    g.drawRoundedRectangle(r, 5.0f, 1.0f);
+    g.fillRoundedRectangle(r, 4.0f);
+    g.setColour(highlighted ? Colour(0xffd7c6a0) : Colour(0xff777d7b));
+    g.drawRoundedRectangle(r, 4.0f, 1.0f);
 
     const bool on = b.getToggleState();
-    auto lamp = Rectangle<float>(r.getX() + 9.0f, r.getCentreY() - 5.0f, 10.0f, 10.0f);
-    g.setColour(on ? Colour(0xffd64b31) : Colour(0xff343a3b));
+    const float cx = r.getX() + 21.0f, cy = r.getCentreY();
+    g.setColour(Colour(0xff090b0c));
+    g.fillEllipse(cx - 12.0f, cy - 12.0f, 24.0f, 24.0f);
+    g.setColour(Colour(0xffaeb0a7));
+    g.drawEllipse(cx - 12.0f, cy - 12.0f, 24.0f, 24.0f, 1.0f);
+    const float leverAngle = on ? -0.95f : 0.95f;
+    g.setColour(Colour(0xff171a1b));
+    g.drawLine(cx, cy, cx + std::sin(leverAngle) * 10.0f,
+               cy - std::cos(leverAngle) * 10.0f, 5.0f);
+    g.setColour(Colour(0xffd9d5c9));
+    g.fillEllipse(cx + std::sin(leverAngle) * 10.0f - 3.5f,
+                  cy - std::cos(leverAngle) * 10.0f - 3.5f, 7.0f, 7.0f);
+
+    g.setColour(Colour(0xffe6e1d5));
+    g.setFont(Font(11.0f, Font::bold));
+    g.drawText("POWER", Rectangle<int>((int)r.getX() + 43, (int)r.getY() + 3,
+                                       (int)r.getWidth() - 76, (int)r.getHeight() - 6),
+               Justification::centredLeft, false);
+
+    auto lamp = Rectangle<float>(r.getRight() - 22.0f, cy - 6.0f, 12.0f, 12.0f);
+    g.setColour(on ? Colour(0xffffa33b) : Colour(0xff302a21));
     g.fillEllipse(lamp);
-    g.setColour(Colour(0xffc7c5bb));
+    g.setColour(Colour(0xffd5c6a5));
     g.drawEllipse(lamp, 1.0f);
-    g.setColour(Colour(0xffe8e4d8));
-    g.setFont(Font(13.0f, Font::bold));
-    g.drawFittedText(on ? "POWER  ON" : "POWER  OFF",
-                     b.getLocalBounds().reduced(26, 0), Justification::centred, 1);
-    if (down) g.setColour(Colour(0x22000000));
+    if (on)
+    {
+        g.setColour(Colour(0x66ff9a30));
+        g.fillEllipse(lamp.expanded(3.0f));
+    }
+    if (down)
+    {
+        g.setColour(Colour(0x22000000));
+        g.fillRoundedRectangle(r, 4.0f);
+    }
 }
 
 void Fairchild670Editor::MeterView::paint(Graphics& g)
