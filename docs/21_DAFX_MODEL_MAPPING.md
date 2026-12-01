@@ -12,6 +12,7 @@ This is a peer-reviewed engineering model and a strong implementation reference.
 | DAFx element | Equation / data | Repository implementation | Integration status |
 |---|---|---|---|
 | GE 6386 remote-cutoff triode | Eq. 1 / Table 1, fitted to GE 6386 curves | `Source/dsp/Tube6386GE.h` | Candidate only; active limiter still uses old Koren-weighted model |
+| Nonlinear tube WDF port | Eqs. 7–8, Newton–Raphson solve | `Source/dsp/DafxTubePort.h` | Candidate primitive only; surrounding WDF port resistance must come from the circuit network |
 | Sidechain Class-B first stage | Eq. 10, φAC and φDC | `Source/dsp/DafxSidechain.h` | Candidate only |
 | Sidechain Class-A stages | Eq. 11, gain 8.4, ±100 V clip | `DafxSidechain.h` | Candidate only |
 | Germanium bridge and current saturation | Eqs. 12–14, Vd=0.3 V, λ=10, Rout=160 Ω, Imax=0.5 A | `DafxSidechain.h` | Candidate only |
@@ -69,7 +70,7 @@ The paper treats the AC threshold control as an effective voltage-divider ratio 
 - Vdiff = |Vstage3| - previous Vsc
 - Bridge current and current saturation from Eqs. 12–14.
 
-The candidate code accepts VRload from a future sidechain input-transformer model. It does not invent the transformer gain or loading.
+The candidate code accepts VRload from a future sidechain input-transformer model. It does not invent the transformer gain or loading. The timing-network current-source method currently uses backward-Euler integration; DAFx-12 uses bilinear/WDF discretization, so this numerical difference must be measured and resolved before integration.
 
 ## Timing network cross-check
 
@@ -98,4 +99,4 @@ Therefore:
 
 ## Current status
 
-The candidate GE triode model, current-source timing-network method and DAFx sidechain equations have been added to the development branch. They are not yet connected to the active plugin signal path, have not been compiled, and have not been numerically validated. No Windows build is authorized until the pre-compile gate in `docs/20_PRECOMPILE_COMPLETION_GATE.md` is closed.
+The candidate GE triode model, nonlinear WDF tube-port solver, current-source timing-network method and DAFx sidechain equations have been added to the development branch. They are not yet connected to the active plugin signal path, have not been compiled, and have not been numerically validated. No Windows build is authorized until the pre-compile gate in `docs/20_PRECOMPILE_COMPLETION_GATE.md` is closed.
