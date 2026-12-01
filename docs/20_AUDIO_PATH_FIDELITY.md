@@ -45,3 +45,7 @@ Limit:
 - Verify that all four limiter instances receive the correct channel trim and that changing BALANCE produces no clicks or block-boundary discontinuity.
 - Measure THD and frequency response only after the nonlinear audio path and transformer data are implemented; current values must not be represented as original-unit specifications.
 - Load and audition in FL Studio 26 and Cubase 13. No DAW validation is claimed by this document.
+
+## BALANCE model clarification (test correction)
+
+The two trim directions are electrically mirror-symmetric in the current static small-signal model: +50 ohm and -50 ohm must produce the same differential gain magnitude, while both may differ from the centred 0-ohm condition. The unit tests now assert this symmetry instead of incorrectly expecting the two opposite endpoints to differ. This is a correction to the test expectation, not evidence that instantaneous push-pull asymmetry or even-order distortion has been implemented.
