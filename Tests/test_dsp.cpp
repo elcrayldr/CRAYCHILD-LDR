@@ -54,13 +54,20 @@ int main() {
     CHECK(res[6][0] < res[6][1] && res[6][1] < res[6][2], "pos6: recovery lengthens with sustained level (automatic behaviour)");
     CHECK(res[5][0] < res[5][2], "pos5: recovery lengthens with sustained level (automatic behaviour)");
     // Calibration text round trip and override
-    { Calibration a; a.k = 33.25; a.vdc = 12.5; a.zpp = 22000; Calibration b; int n = b.fromText("# comment\n" + a.toText() + "bogus=1\n");
-      CHECK(n == 9 && std::fabs(b.k - 33.25) < 1e-9 && std::fabs(b.zpp - 22000) < 1e-6, "calibration: text round trip, unknown keys ignored"); }
+    { Calibration a; a.k = 33.25; a.vdc = 12.5; a.zpp = 22000;
+      a.tubePathEnabled = 1.0; a.tubeGridDrive = 2.8; a.tubeOutputScale = 350.0; a.tubeK = 60.0; a.tubeVdc = 79.0;
+      Calibration b; int n = b.fromText("# comment\n" + a.toText() + "bogus=1\n");
+      CHECK(n == 14 && std::fabs(b.k - 33.25) < 1e-9 && std::fabs(b.zpp - 22000) < 1e-6
+            && b.tubePathEnabled == 1.0 && std::fabs(b.tubeGridDrive - 2.8) < 1e-9
+            && std::fabs(b.tubeOutputScale - 350.0) < 1e-9 && std::fabs(b.tubeK - 60.0) < 1e-9
+            && std::fabs(b.tubeVdc - 79.0) < 1e-9,
+            "calibration: legacy and experimental tube-path values round-trip; unknown keys ignored"); }
     // External calibration file must not admit NaN, infinity, malformed or unsafe values.
     { Calibration safe; const double originalK = safe.k;
-      const int applied = safe.fromText("k=nan\nvdc=9999\nrSrc=-1\nmatrixScale=0\nk=52\n");
-      CHECK(applied == 1 && std::fabs(safe.k - 52.0) < 1e-12 && originalK == 51.5,
-            "calibration: reject non-finite/out-of-range values and accept valid override"); }
+      const int applied = safe.fromText("k=nan\nvdc=9999\nrSrc=-1\nmatrixScale=0\ntubePathEnabled=2\ntubeGridDrive=-1\nk=52\n");
+      CHECK(applied == 1 && std::fabs(safe.k - 52.0) < 1e-12 && originalK == 51.5
+            && safe.tubePathEnabled == 0.0 && safe.tubeGridDrive == 2.72,
+            "calibration: reject non-finite/out-of-range legacy and tube-path values"); }
 
     // Invalid timing inputs and positions must not poison the state.
     { TimingNetwork safe; safe.setPosition(99); safe.reset(std::numeric_limits<double>::quiet_NaN());
