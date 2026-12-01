@@ -25,7 +25,7 @@ A parameterised `TransformerModel` has now been added as a separate DSP componen
 Decision:
 - The default path remains neutral (unity transfer); no undocumented LF roll-off, HF resonance, phase shift, hysteresis or saturation is added.
 - Secondary winding reports and replacement catalogue values remain evidence references only, not factory specifications.
-- A transformer model may be added as an explicitly experimental, non-default option once winding topology and measured parameters are available. It must not be enabled by default on the strength of a replacement catalogue alone.
+- The new `TransformerModel` and DAFx-12 profiles remain separate experimental components, not active processing. They must not be enabled by default on the strength of a replacement catalogue or research-paper parameter set alone; first reconcile winding topology and surrounding impedances against an original schematic or measured unit.
 
 ## 3. BALANCE trim and differential stage
 
