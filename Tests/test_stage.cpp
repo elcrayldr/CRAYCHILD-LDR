@@ -112,6 +112,41 @@ int main() {
               "push-pull audio core: odd-order distortion increases with tube drive");
     }
 
+    // 1e. Closed-loop static curve-3 calibration using the instantaneous tube-bank core.
+    // The 10 kΩ plate load is the current UNKNOWN placeholder; outputScale absorbs
+    // unmodelled transformer ratio/loss and is not a factory transformer specification.
+    {
+        PushPullAudioStage tubePath;
+        tubePath.prepare();
+        tubePath.plateToPlateLoadOhms = 10000.0;
+        constexpr double gridDrive = 2.72;       // 24.5 V peak / 9:1 input port ratio hypothesis
+        constexpr double outputScale = 356.24;   // calibrated digital peak per differential ampere
+        constexpr double sidechainK = 59.91;     // fitted to manual curve 3
+        constexpr double sidechainVdc = 78.88;   // fitted to manual curve 3
+        const double vOut27 = std::sqrt(2.0e-3 * std::pow(10.0, 27.0 / 10.0) * 600.0);
+        double seTube = 0.0;
+        for (const auto& point : ref) {
+            const double inputPeak = std::pow(10.0, (point[0] - 27.0) / 20.0);
+            const double gridPeak = inputPeak * gridDrive;
+            double lo = 0.0, hi = 160.0;
+            for (int it = 0; it < 40; ++it) {
+                const double vc = 0.5 * (lo + hi);
+                const double outputPeak = std::fabs(tubePath.processGridVolts(gridPeak, vc, 0.0)) * outputScale;
+                const double targetVc = std::max(0.0, sidechainK * outputPeak * vOut27 - sidechainVdc);
+                if (vc > targetVc) hi = vc; else lo = vc;
+            }
+            const double vc = 0.5 * (lo + hi);
+            const double outputPeak = std::fabs(tubePath.processGridVolts(gridPeak, vc, 0.0)) * outputScale;
+            const double outputDbm = 20.0 * std::log10(std::max(outputPeak, 1.0e-20)) + 27.0;
+            const double error = outputDbm - point[1];
+            seTube += error * error;
+        }
+        const double tubeCurveRms = std::sqrt(seTube / 12.0);
+        std::printf("instantaneous 6386 loop curve-3 RMS %.3f dB\\n", tubeCurveRms);
+        CHECK(tubeCurveRms < 0.25,
+              "instantaneous 6386 differential path: static feedback curve 3 within 0.25 dB RMS");
+    }
+
     // 2. Operating point sanity
     PushPullStage s; auto o = s.operatingPoint(0);
     std::printf("op: Ip_side %.1f mA Vp %.0f V Vg %.1f V, plate dissipation/section %.2f W\n", o.ipSide * 1e3, o.vp, o.vg, o.vp * o.ipSide / 4);
