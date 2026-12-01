@@ -41,6 +41,16 @@ The simulator's timing-network notes agree with the general roles of C109/R137, 
 
 Reference: https://bench.swellamps.com/compressor-varimu-stereo-1959/
 
+## Additional control-transformer evidence — UTC Y-6431 and Chicago PSO-150
+
+### T103/T203 — UTC Y-6431
+
+An original-unit owner measured approximately 1:9.7 at 1 kHz (600 Ω to 55.3 kΩ) and reported an open-circuit rise around 10 dB at 40 kHz. A separate dissection report identifies approximately 10 H, two 500-turn #38 windings and two 4,800-turn #43 windings, UI31 laminations, 49% nickel alloy, 15/32 in stack and triple shielding. The reported winding connection is cross-coil, so the 1:9.7 measured ratio is preferred over deriving a ratio from turn counts alone. The code profile fixes the reported ratio and approximate 10 H only; all unreported parasitics remain caller-supplied.
+
+### T104/T204 — Chicago PSO-150
+
+The original-unit report identifies Chicago PSO-150 for the control-amplifier output. Chicago's contemporaneous 1958 catalogue lists the PSO-150 as a 10 kΩ CT primary with 600/150/16/8/4 Ω secondary taps, 3.94:1 ratio, 200 mA maximum DC in the primary, 15 W rating and 50 Hz–10 kHz frequency response. The code profile fixes the published ratio only; DCR, magnetising inductance and leakage/capacitance remain caller-supplied.
+
 ## Manufacturer data — UTC A-26
 
 The UTC 1949 catalogue identifies A-26 as a push-pull low-level plate-to-multiple-line transformer: 30 kΩ plate-to-plate and 50–600 Ω line taps, specified 30 Hz–20 kHz. The original-unit report says the Fairchild T101/T201 used this transformer backwards with an A-33 shield. If the 600 Ω line tap is the input and the 30 kΩ CT winding drives the grids, the nominal voltage step-up is 7.071:1. This is now the basis for the provisional tubeGridDrive calibration (24.524 V/FS × 7.071 × 10^(-7/20) ÷ 2 = 38.73 V/FS per bank, assuming the default 7 dB input pad and one CT half-winding per bank). It remains conditional on the actual Fairchild pin/tap connection; the catalogue does not provide the winding DCR, magnetising inductance, leakage or interwinding capacitance needed for a full dynamic model. The DAFx-12 paper's separate Np/Ns=9 input-transformer model is a competing simplified assumption, not the A-26 catalogue ratio; its port convention and relation to the original T101 connection remain unresolved. The utcA26ReverseInput() profile therefore fixes only the nominal ratio and requires all unreported parasitics from the caller.
@@ -70,7 +80,7 @@ These values are now transcribed into `Source/dsp/TransformerProfiles.h` as expl
 - Accordingly, the default legacy DSP path remains transformer-neutral. The opt-in tube path uses a fitted scalar output conversion that absorbs unknown T102 ratio/loss, plus a 5 Hz DC blocker; it does not yet run a dynamic transformer model. This avoids inventing frequency response, saturation, phase shift or loss. The separate `TransformerModel` profiles remain non-default until the winding connections and missing parasitics are reconciled.
 - T101/T201 now has a catalogued A-26 30 kΩ CT / 50–600 Ω interface and a provisional 7.071:1 reverse-input ratio; winding connection and all dynamic parasitics remain unresolved. T103 still has reported winding/core details but requires a pin-level trace.
 - T102/T202 are now strongly identified as Triad HS-52 by an original-unit report cross-checked against the manufacturer's current datasheet. The 5.6:1 interface and 360 H inductance are published; the exact 1959 pin/tap connection, production revision, and leakage/capacitance/core-loss parameters remain unresolved.
-- T104 has the weakest original electrical evidence; its replacement's 10 kohm CT / 600 ohm interface must remain a replacement reference only.
+- T104/T204 now has a contemporaneous Chicago 1958 PSO-150 catalogue interface (10 kΩ CT to 600 Ω, 3.94:1, 50 Hz–10 kHz); exact Fairchild tap wiring and dynamic parasitics remain unverified.
 - Until a transformer is measured or its winding/pin topology is fully resolved, the safe implementation is to keep transformer behavior ideal (unity transfer in the digital signal path) and expose any experimental model as explicitly non-default. Do not add arbitrary saturation, low-frequency roll-off or HF resonance merely to make the plugin sound coloured.
 
 ## References
@@ -81,3 +91,6 @@ These values are now transcribed into `Source/dsp/TransformerProfiles.h` as expl
 - Sowter, “Vintage Compressor Transformers A to K” (replacement designs 8344E/8345E/8346E/9643S): https://www.sowter.co.uk/acatalog/VINTAGE-COMPRESSOR-TRANSFORMERS-A-to-K.html
 - Triad Magnetics, HS-52 manufacturer datasheet, publish date 29 February 2024: https://www.triadmagnetics.com/Asset/HS-52_2-29-24-1-.pdf
 - UTC, 1949 Ultra Compact Audio Units catalogue, A-26 specification (page 11): https://www.casa.co.nz/transformers/UTC-Catalogue-1949_20p.pdf
+- GroupDIY, UTC Y-6431 ratio measurement (2005): https://groupdiy.com/threads/utc-y-6431-trafo-info.5342/
+- GroupDIY, UTC Y-6431 dissection and core data (2009): https://groupdiy.com/threads/f670-t103-203-transformer-question.35482/
+- Chicago Transformer, 1958 catalogue, PSO-150 specification (page 22): https://www.worldradiohistory.com/Archive-Catalogs/Suppliers/Chicago-Transformers-Catalog-ctc-1958.pdf
