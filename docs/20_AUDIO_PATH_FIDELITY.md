@@ -18,14 +18,14 @@ Decision:
 
 ## 2. Transformer path
 
-The manual gives transformer designators and schematic placement, plus the 600-ohm system input/output specification. It does not publish sufficient original transformer winding, inductance, leakage, DCR, capacitance or core data to calculate their transfer functions.
+The manual gives transformer designators and schematic placement, plus the 600-ohm system input/output specification, but not winding data. Secondary original-unit reports plus manufacturer catalogues now constrain T101 to a reversed UTC A-26 (30 kΩ CT / 50–600 Ω line taps; nominal 7.071:1 step-up on the 600 Ω tap) and T102 to a Triad HS-52 (5.6:1, 360 H minimum, multiple line taps and published DCR). Exact Fairchild pin/tap wiring, production revision, and remaining leakage/capacitance/core-loss values are still unresolved; T103/T104 remain more weakly constrained.
 
 A parameterised `TransformerModel` has now been added as a separate DSP component. It solves a linear two-winding equivalent circuit with primary/secondary winding resistance and leakage inductance, magnetising inductance, core-loss resistance, inter-winding capacitance and a reflected load using trapezoidal state-space integration. It is intentionally parameter-only: there are no baked-in Fairchild values, no saturation/hysteresis, and it is not connected to the active plugin path. `TransformerProfiles.h` now transcribes the DAFx-12 input, output and sidechain research parameter sets separately; callers must provide the surrounding source/load impedances, and the profiles must not be mistaken for original-unit transformer data. A new standalone test target covers preparation, passband gain, finite response and invalid-parameter rejection; these tests have not yet been compiled or run.
 
 Decision:
 - The default path remains neutral (unity transfer); no undocumented LF roll-off, HF resonance, phase shift, hysteresis or saturation is added.
 - Secondary winding reports and replacement catalogue values remain evidence references only, not factory specifications.
-- The new `TransformerModel` and DAFx-12 profiles remain separate experimental components, not active processing. They must not be enabled by default on the strength of a replacement catalogue or research-paper parameter set alone; first reconcile winding topology and surrounding impedances against an original schematic or measured unit.
+- The new `TransformerModel`, UTC A-26 reverse-input profile, Triad HS-52 current-datasheet profile and DAFx-12 profiles remain separate experimental components, not active processing. They must not be enabled by default on the strength of a replacement catalogue or research-paper parameter set alone; first reconcile the A-26/HS-52 pin/tap topology against the Fairchild schematic and measure or bound the missing parasitics; T103/T104 still need independent data.
 
 ## 3. BALANCE trim and differential stage
 
