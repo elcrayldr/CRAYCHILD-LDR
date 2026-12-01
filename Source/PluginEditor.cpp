@@ -291,16 +291,16 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
 
     setupDial(meterSelL, 0, 2, 1, 1);
     meterSelL.setName("METERING_SELECTOR");
-    setupDial(balanceTrimL, -50, 50, 0.1, 0);
-    setupDial(zeroTrimL, -1, 1, 0.001, 0);
+    setupDial(balanceTrimL, 0, 1, 0.001, 0.5);
+    setupDial(zeroTrimL, 0, 1, 0.001, 0.383);
     setupDial(inputGainL, 0, 20, 1, 13); inputGainL.setName("INPUT_GAIN_L");
     setupDial(thresholdL, 0, 10, 0.01, 10); thresholdL.setName("THRESHOLD_L");
     setupDial(timeConstantL, 0, 5, 1, 2); timeConstantL.setName("TIME_CONSTANT_L");
 
     setupDial(meterSelR, 0, 2, 1, 1);
     meterSelR.setName("METERING_SELECTOR");
-    setupDial(balanceTrimR, -50, 50, 0.1, 0);
-    setupDial(zeroTrimR, -1, 1, 0.001, 0);
+    setupDial(balanceTrimR, 0, 1, 0.001, 0.5);
+    setupDial(zeroTrimR, 0, 1, 0.001, 0.383);
     setupDial(inputGainR, 0, 20, 1, 13); inputGainR.setName("INPUT_GAIN_R");
     setupDial(thresholdR, 0, 10, 0.01, 10); thresholdR.setName("THRESHOLD_R");
     setupDial(timeConstantR, 0, 5, 1, 2); timeConstantR.setName("TIME_CONSTANT_R");
