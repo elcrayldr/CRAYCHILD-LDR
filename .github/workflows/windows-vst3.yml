@@ -35,7 +35,7 @@ jobs:
           retention-days: 30
 
       - name: Build standalone DSP tests and calibration tool
-        run: cmake --build build --config Release --target test_dsp test_stage test_limiter calibrate --parallel 2
+        run: cmake --build build --config Release --target test_dsp test_stage test_limiter test_transformer test_oversampling calibrate --parallel 2
 
       - name: Run standalone DSP tests
         run: ctest --test-dir build -C Release --output-on-failure
