@@ -25,6 +25,8 @@ static double sineGainDb(TransformerModel& t, double fs, double frequency) {
 }
 
 int main() {
+    // Synthetic 9:1 step-up fixture for the generic equivalent circuit.
+    // This is not a Fairchild factory transformer profile or a DAFx-12 ratio claim.
     TransformerModel::Parameters p;
     p.turnsRatioNsOverNp = 9.0;
     p.sourceOhms = 600.0;
