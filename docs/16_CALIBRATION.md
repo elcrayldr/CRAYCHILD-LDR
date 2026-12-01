@@ -19,8 +19,8 @@ This document records the calibration parameters consumed by the DSP. A numerica
 ## Curve fitting and validation limits
 
 - Curve 3 is the factory reference curve and was used to fit `k` and `vdc`. Its residual is therefore a calibration residual, not independent validation.
-- Curve 4 is a cross-check against a different manual curve; the current model does not yet establish a physical AC/DC threshold-control mapping across curves.
-- Curve 5 is sparse and cannot uniquely identify a continuous control law.
+- Re-running the current offline fitter in CI gives curve 4: k=42.35, Vdc=0.00 V, RMS=0.297 dB; curve 5: k=11.96, Vdc=4.30 V, RMS=0.206 dB. These are separate two-parameter fits, not independent validation.
+- The different fitted k/Vdc pairs show that the present model does not establish a physical AC/DC threshold-control mapping across curves 2, 3, 4 and 5. Curve 5 has only four points and cannot uniquely identify a continuous control law.
 - Curve digitisation uncertainty is approximately ±0.3 dB according to the current project notes.
 - `rSrc` depends on the selected attack-time measurement criterion and burst level. Do not label 200 ohm as the physical source impedance.
 - The tube model is fitted to Tung-Sol 6386 reissue typical data at 100 V. Its plate-voltage dependence away from 100 V is extrapolated.
