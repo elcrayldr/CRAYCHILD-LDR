@@ -4,6 +4,7 @@
 #include "../Source/dsp/WDFIdealTransformer.h"
 #include "../Source/dsp/WDFAdaptors.h"
 #include "../Source/dsp/WDFLinearElements.h"
+#include "../Source/dsp/DafxBiasNetwork.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -162,6 +163,24 @@ int main() {
         CHECK(std::fabs(voltageSource.reflected(0.5) - 3.5) < 1.0e-12
               && std::fabs(currentSource.reflected(0.5) - 1.5) < 1.0e-12,
               "WDF sources: Thevenin and Norton reflected-wave equations");
+    }
+
+    // Front-panel trimmer mapping from the schematic-derived bias network.
+    {
+        const double z0 = DafxBiasNetwork::nominalZeroPosition;
+        CHECK(std::fabs(DafxBiasNetwork::gridBiasVolts(z0) - (-7.2)) < 1.0e-12
+              && std::fabs(DafxBiasNetwork::effectiveControlVoltageOffset(z0)) < 1.0e-12,
+              "Dafx bias network: factory ZERO position maps to -7.2 V grid bias");
+        CHECK(std::fabs(DafxBiasNetwork::gridBiasVolts(0.0)) < 1.0e-12
+              && std::fabs(DafxBiasNetwork::gridBiasVolts(1.0) - (-18.8)) < 1.0e-12,
+              "Dafx bias network: ZERO trimmer spans the -18.8 V rail to ground");
+        CHECK(std::fabs(DafxBiasNetwork::r11Ohms(0.5) - 705.0) < 1.0e-12
+              && std::fabs(DafxBiasNetwork::r21Ohms(0.5) - 705.0) < 1.0e-12
+              && std::fabs(DafxBiasNetwork::r11Ohms(0.0) - 655.0) < 1.0e-12
+              && std::fabs(DafxBiasNetwork::r21Ohms(0.0) - 755.0) < 1.0e-12
+              && std::fabs(DafxBiasNetwork::r11Ohms(1.0) - 755.0) < 1.0e-12
+              && std::fabs(DafxBiasNetwork::r21Ohms(1.0) - 655.0) < 1.0e-12,
+              "Dafx bias network: BALANCE pot moves the two 705-ohm legs in opposite directions");
     }
 
     // 1. Tube fit vs reissue datasheet points
