@@ -29,6 +29,7 @@ jobs:
           g++ $CXXFLAGS Tests/test_dsp.cpp -o build-dsp-tests/test_dsp
           g++ $CXXFLAGS Tests/test_stage.cpp -o build-dsp-tests/test_stage
           g++ $CXXFLAGS Tests/test_limiter.cpp -o build-dsp-tests/test_limiter
+          g++ $CXXFLAGS Tests/test_transformer.cpp -o build-dsp-tests/test_transformer
           g++ $CXXFLAGS tools/calibrate.cpp -o build-dsp-tests/calibrate
 
       - name: Run DSP tests
@@ -38,6 +39,7 @@ jobs:
           ./build-dsp-tests/test_dsp
           ./build-dsp-tests/test_stage
           ./build-dsp-tests/test_limiter
+          ./build-dsp-tests/test_transformer
           ./build-dsp-tests/calibrate fit docs/curves/curve3_factory.csv
           ./build-dsp-tests/calibrate fit docs/curves/curve4.csv
           ./build-dsp-tests/calibrate fit docs/curves/curve5_sparse.csv
