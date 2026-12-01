@@ -45,7 +45,9 @@ struct Calibration {
         std::ostringstream o; o.precision(10);
         o << "k=" << k << "\nvdc=" << vdc << "\nrSrc=" << rSrc << "\nzpp=" << zpp << "\nmatrixScale=" << matrixScale
           << "\ndbfsToDbm=" << dbfsToDbm << "\nstageGainDb=" << stageGainDb << "\nbPlus=" << bPlus << "\nrk=" << rk
-          << "\n";
+          << "\ntubePathEnabled=" << tubePathEnabled << "\ntubeGridDrive=" << tubeGridDrive
+          << "\ntubeOutputScale=" << tubeOutputScale << "\ntubeK=" << tubeK
+          << "\ntubeVdc=" << tubeVdc << "\n";
         return o.str();
     }
 
@@ -68,6 +70,9 @@ struct Calibration {
                          : key == "zpp" ? &zpp : key == "matrixScale" ? &matrixScale
                          : key == "dbfsToDbm" ? &dbfsToDbm : key == "stageGainDb" ? &stageGainDb
                          : key == "bPlus" ? &bPlus : key == "rk" ? &rk
+                         : key == "tubePathEnabled" ? &tubePathEnabled
+                         : key == "tubeGridDrive" ? &tubeGridDrive : key == "tubeOutputScale" ? &tubeOutputScale
+                         : key == "tubeK" ? &tubeK : key == "tubeVdc" ? &tubeVdc
                          : nullptr;
             if (target) { *target = v; ++n; }
         }
