@@ -65,8 +65,9 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
     const auto gainL = (int) val ("inGainL"), gainR = (int) val ("inGainR");
     const auto thrL = val ("acThrL"), thrR = val ("acThrR");
     const auto timeL = 1 + (int) val ("timeCL"), timeR = 1 + (int) val ("timeCR");
-    chLeft.setControls (gainL, thrL, timeL); chLat.setControls (gainL, thrL, timeL);
-    chRight.setControls (gainR, thrR, timeR); chVert.setControls (gainR, thrR, timeR);
+    const auto balL = val ("balanceL"), balR = val ("balanceR");
+    chLeft.setControls (gainL, thrL, timeL, balL); chLat.setControls (gainL, thrL, timeL, balL);
+    chRight.setControls (gainR, thrR, timeR, balR); chVert.setControls (gainR, thrR, timeR, balR);
     const float targetMode = val ("mode") > 0.5f ? 1.0f : 0.0f;
     float* l = b.getWritePointer (0);
     float* r = b.getWritePointer (1);
