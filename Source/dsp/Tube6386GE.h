@@ -54,7 +54,12 @@ struct Tube6386GE
     static double gm(double vak, double vgk)
     {
         constexpr double h = 1.0e-3;
-        return (ip(vak, vgk + h) - ip(vak, vgk - h)) / (2.0 * h);
+        const double vg = std::clamp(vgk, minGridVoltage, maxGridVoltage);
+        if (vg <= minGridVoltage)
+            return (ip(vak, vg + h) - ip(vak, vg)) / h;
+        if (vg >= maxGridVoltage)
+            return (ip(vak, vg) - ip(vak, vg - h)) / h;
+        return (ip(vak, vg + h) - ip(vak, vg - h)) / (2.0 * h);
     }
 
     static double gp(double vak, double vgk)
