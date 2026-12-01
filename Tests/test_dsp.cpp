@@ -46,6 +46,12 @@ int main() {
         }
         CHECK(stableAllRates,
               "DAFx sidechain: AC/DC threshold response remains finite and ordered from 44.1 to 192 kHz");
+        DafxSidechain clipTest;
+        TimingNetwork clipNet;
+        clipNet.setPosition(1); clipNet.reset();
+        clipTest.process(1000.0, 1.0, 0.1, clipNet, 1.0 / 96000.0);
+        CHECK(std::fabs(clipTest.lastStage3() - 100.0) < 1.0e-9,
+              "DAFx sidechain: stage-three output clamps at the published 100 V limit");
     }
 
     // Published channel separation: -60 dB L/R and -40 dB V/L.
