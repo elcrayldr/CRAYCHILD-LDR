@@ -27,6 +27,20 @@ These are valuable circuit-interface references, but they are modern replacement
 
 A 2010 GroupDIY post lists the Sowter part numbers against the wrong T101/T102/T103 designators. The current Sowter catalogue labels are used above; the forum mapping is not adopted.
 
+## Third-party simulator values — hypotheses only
+
+A separate interactive Fairchild 670 circuit simulator publishes its own transformer parameters:
+- T101: 600 ohm to 55.3 kohm, 4 H primary, 3 mH leakage.
+- T102: 1.5 kohm to 600 ohm, 20 H primary, 4 mH leakage.
+- T103: 600 ohm to 173 kohm, 10 H primary, 3 mH leakage.
+- T104: 10 kohm plate-to-plate, 5 H per primary half, 1.25 H secondary, 222 mH feedback winding and coupling factor 0.999.
+
+These are simulator model values, not measurements published by Fairchild. The simulator also labels T101 as UTC Y-6431, which conflicts with the original-unit reports identifying T101 as UTC A-26 and T103 as UTC Y-6431. Its T102 1.5 kohm:600 ohm interface also conflicts sharply with Sowter's 60 kohm CT:600 ohm replacement design. Preserve these as competing hypotheses; do not silently select one.
+
+The simulator's timing-network notes agree with the general roles of C109/R137, R141/R138, C113/C111 and the slow C110/C112 branches. They do not prove the exact switch-deck charging paths. In particular, the current model's position-4 attack anomaly may arise because C111 is treated as direct capacitance for both charging and release; this must be checked against the actual diode and S102 deck wiring.
+
+Reference: https://bench.swellamps.com/compressor-varimu-stereo-1959/
+
 ## Consequences for the DSP model
 
 - The present `zpp=10 kohm` value in `Calibration.h` remains an UNKNOWN model placeholder. The 60 kohm CT value of Sowter 8344E is a replacement design datum, not proof of the original T102 load. Do not change `zpp` solely on that basis.
