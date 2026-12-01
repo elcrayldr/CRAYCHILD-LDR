@@ -10,6 +10,7 @@
 namespace f670 {
 class TimingNetwork {
 public:
+    TimingNetwork() { configure(); }
     double rSrc = 1000.0;  // UNKNOWN, placeholder only for attack shaping
     void setPosition(int pos) { p = std::clamp(pos, 1, 6); configure(); }
     void reset(double v = 0.0) { vc = std::isfinite(v) ? std::max(0.0, v) : 0.0; vb1 = vc; vb2 = vc; directCapCurrent = 0.0; }
