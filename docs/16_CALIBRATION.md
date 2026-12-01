@@ -46,10 +46,8 @@ The file uses one `key=value` pair per line. It is read in `prepareToPlay`, neve
 | `stageGainDb` | -30–30 |
 | `bPlus` | 50–500 |
 | `rk` | 10–10,000 |
-| `balanceL`, `balanceR` | -50–50 ohm |
-| `zeroL`, `zeroR` | -1–1 normalized meter offset |
 
-The balance ranges approximate the ±50 ohm travel around the 100 ohm R105/R205 centre point. Zero offsets are normalised meter-null trims, not physical potentiometer resistance values. These are defensive input limits, not claims about valid Fairchild component tolerances.
+These are defensive input limits, not claims about valid Fairchild component tolerances. The front-panel BALANCE and ZERO screwdriver trimmers are APVTS parameters saved with the plugin state, not calibration.cfg entries.
 
 Example:
 ```ini
@@ -63,11 +61,15 @@ dbfsToDbm=27
 stageGainDb=7
 bPlus=240
 rk=730
-balanceL=0
-zeroL=0
-balanceR=0
-zeroR=0
 ```
+
+## Front-panel meter trims
+
+The small BALANCE and ZERO screwdriver trims beneath each metering selector are front-panel controls:
+- `balanceL`, `balanceR`: ±50 ohm equivalent balance travel around the centre of the 100 ohm R105/R205 adjustment.
+- `zeroL`, `zeroR`: normalised meter-null offsets in the current meter model; these are not physical potentiometer resistance values.
+
+They are saved as APVTS parameters in the plugin state and are not read from `calibration.cfg`. The BALANCE trim currently affects the meter-bank model only; audio-path asymmetry is not modelled yet.
 
 ## Remaining work
 
