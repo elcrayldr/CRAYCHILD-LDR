@@ -27,7 +27,7 @@ public:
     double plateToPlateLoadOhms = 0.0; // UNKNOWN by default; 0 disables the optional load-line term.
     int sectionsPerBank = 4;
 
-    void prepare() const noexcept { Tube6386Published::prepareLookup(); }
+    void prepare() const { Tube6386Published::prepareLookup(); }
 
     double processGridVolts(double signalVolts,
                             double controlVolts,
