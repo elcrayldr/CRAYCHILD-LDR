@@ -6,9 +6,9 @@
 namespace f670 {
 
 // WDF nonlinear triode port from DAFx-12 Eqs. 7–8.
-// parallelSections is the number of GE 6386 triode sections represented by this
-// tube port. DAFx-12 uses a factor of two; the original schematic-derived bank
-// count may require four. Keep it explicit until the tube pin-level trace is closed.
+// currentMultiplicity scales the single-section GE 6386 current in Eq. 7.
+// DAFx-12 uses a factor of two; the original schematic-derived bank interpretation
+// may require four. Keep it explicit until the tube pin-level trace is closed.
 // R0 is the WDF port resistance calculated from the surrounding circuit; it must
 // be supplied by the caller and is not guessed here.
 struct DafxTubePort
@@ -23,12 +23,12 @@ struct DafxTubePort
         bool converged = false;
     };
 
-    static Result solve(double incidentWave, double vgk, double r0, double parallelSections = 2.0)
+    static Result solve(double incidentWave, double vgk, double r0, double currentMultiplicity = 2.0)
     {
         Result out;
         if (!std::isfinite(incidentWave) || !std::isfinite(vgk)
             || !std::isfinite(r0) || r0 <= 0.0
-            || !std::isfinite(parallelSections) || parallelSections <= 0.0)
+            || !std::isfinite(currentMultiplicity) || currentMultiplicity <= 0.0)
             return out;
 
         const double a = incidentWave;
@@ -37,7 +37,7 @@ struct DafxTubePort
         const double vg = std::clamp(vgk, Tube6386GE::minGridVoltage, Tube6386GE::maxGridVoltage);
         double lo = 0.0;
         double hi = Tube6386GE::maxPlateVoltage;
-        const double fHi = hi + 2.0 * r0 * parallelSections * Tube6386GE::ip(hi, vg) - a;
+        const double fHi = hi + 2.0 * r0 * currentMultiplicity * Tube6386GE::ip(hi, vg) - a;
         if (fHi < 0.0)
             return out; // No root inside the published GE plate-voltage domain.
         double vak = std::clamp(a, lo, hi);
