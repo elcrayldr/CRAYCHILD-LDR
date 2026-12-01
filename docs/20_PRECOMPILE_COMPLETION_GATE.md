@@ -40,7 +40,8 @@ The current development work is on `dev/precompile-finalization`. The branch is 
 - [ ] Establish the physical AC threshold control law across manual curves; current linear taper is an inference.
 - [ ] Reconcile time-constant attack/release figures with the manual; do not treat ordering-only agreement as full calibration.
 - [ ] Refit the 6386 model to original GE ET-T1113 transfer/plate curves at 100–300 V; the current model still uses Tung-Sol reissue weights.
-- [ ] Integrate and validate the DAFx-12 WDF push/pull signal stage; the current active audio path is still a static gain-law approximation.
+- [ ] Integrate and validate the DAFx-12 WDF push/pull signal stage using the GE tube model and nonlinear tube-port solver; the current active audio path is still a static gain-law approximation.
+- [ ] Replace or validate the backward-Euler current-source timing update against the DAFx bilinear/WDF discretization.
 - [ ] Integrate the DAFx hybrid sidechain and current-source timing network; the new candidate class is not yet active.
 - [ ] Integrate transformer WDF models using DAFx parameters as secondary simulation references, while preserving unresolved original-iron differences.
 - [ ] Measure aliasing and CPU at 1x/2x/4x/8x; DAFx-12 used 8x but reports model-specific transient/aliasing tradeoffs.
