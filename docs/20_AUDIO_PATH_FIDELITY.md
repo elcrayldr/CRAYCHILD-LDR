@@ -7,14 +7,14 @@ This document separates what is implemented from what can be claimed as a faithf
 ## 1. 6386 audio path
 
 Current implementation:
-- The current 6386 model is still fitted to Tung-Sol reissue typical data at a stated plate voltage, with a smoothness prior. A primary GE source has now been located: datasheet ET-T1113 (dated August 21, 1953), page 5, contains average plate characteristics for each section and for cascode operation; page 4 contains transfer characteristics. The source is identified but its curves have not yet been digitised or fitted into the DSP.
+- The active `Tube6386` model is still fitted to Tung-Sol reissue typical data at a stated plate voltage, with a smoothness prior. A second, independently implemented candidate `Tube6386Published` has been added from Raffensperger DAFx-12 Eq. (1)/Table 1, whose paper reports fitting GE ET-T1113 curves. Its 100 V / -1.92 V current is within 15% of GE's 9.6 mA typical point and its -16 V transconductance is within 20% of GE's 100 µS remote-cutoff point. This is a candidate-model sanity check, not full curve validation; it is not yet used in the active signal path. GE ET-T1113 (August 21, 1953), pages 4-5, remains the primary curve source for further digitisation and independent validation.
 - The tube model currently supplies the static push-pull stage gain-reduction law used by the limiter lookup tables.
 - The audio samples are not yet passed through a complete instantaneous 6386 plate-current / push-pull output-transformer solution. Therefore the plugin does not yet reproduce the original tube stage's harmonic distortion, grid-current behavior, overload recovery or signal-dependent output impedance.
 - The mapping from DAW full scale to the grids of the 6386 pair depends on the T101 winding connection and actual transformer ratio, which are not fully established by the available primary documentation.
 
 Decision:
 - Do not insert a guessed waveshaper or arbitrary harmonic generator into the default audio path. Doing so would create coloration, not a defensible Fairchild reconstruction.
-- To complete this stage, digitise the GE ET-T1113 plate and transfer curves at multiple plate voltages, fit and cross-validate the tube model, then trace/measure T101 and T102 ratios, polarity, loading and DC operating points. Implement a sample-domain or oversampled nonlinear differential stage and validate its THD spectrum and transfer curve against an original unit or a trusted circuit-level reference.
+- To complete this stage, digitise the GE ET-T1113 plate and transfer curves at multiple plate voltages, compare both candidate equations against the digitised data, select or refit the tube model, then trace/measure T101 and T102 ratios, polarity, loading and DC operating points. Implement a sample-domain or oversampled nonlinear differential stage and validate its THD spectrum and transfer curve against an original unit or a trusted circuit-level reference.
 
 ## 2. Transformer path
 
@@ -40,7 +40,7 @@ Limit:
 
 ## Validation still required
 
-- Digitise and fit the GE ET-T1113 curves; compare the fitted model against both the datasheet curves and the existing Tung-Sol typical-point tests.
+- Digitise the GE ET-T1113 curves and compare the active Koren fit and the new published-equation candidate against those curves, not just the two typical-point checks.
 - Rebuild current HEAD with Windows MSVC/JUCE 8.0.6.
 - Run all standalone DSP tests, including the new BALANCE trim test.
 - Verify that all four limiter instances receive the correct channel trim and that changing BALANCE produces no clicks or block-boundary discontinuity.
