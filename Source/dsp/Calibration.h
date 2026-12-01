@@ -17,10 +17,10 @@ struct Calibration {
     double bPlus = 240.0;       // documented regulated B+ (pin 8 of V302)
     double rk = 730.0;          // R103 680 + half of R105 100 (INFERRED)
     double tubePathEnabled = 0.0; // 0 = legacy static path; 1 = experimental instantaneous tube path.
-    double tubeGridDrive = 3.4648; // 24.5 V peak / sqrt(30k/600), assuming T101 UTC A-26 is reversed.
-    double tubeOutputScale = 279.66; // Fitted digital peak per differential ampere; includes unknown T102 gain/loss.
-    double tubeK = 60.04;        // Fitted to manual curve 3 with the experimental tube path.
-    double tubeVdc = 78.98;      // Fitted to manual curve 3 with the experimental tube path.
+    double tubeGridDrive = 38.7298; // 24.524 V/FS * sqrt(30k/600) * 10^(-7/20) / 2; A-26 reversed, 7 dB default pad, CT half-winding.
+    double tubeOutputScale = 25.1086; // Fitted digital peak per differential ampere; includes unknown T102 gain/loss.
+    double tubeK = 61.1034;      // Fitted to manual curve 3 with the experimental tube path.
+    double tubeVdc = 79.6354;    // Fitted to manual curve 3 with the experimental tube path.
 
     static bool validValue(const std::string& key, double v) {
         if (!std::isfinite(v)) return false;
