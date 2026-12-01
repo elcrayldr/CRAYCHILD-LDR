@@ -40,6 +40,22 @@ int main() {
         long M = (long)(60 * fs); double t = -1; for (long n = 0; n < M; ++n) { d.process(0.0); if (d.grDbNow() < 0.1 * gr0) { t = n / fs; break; } }
         std::printf("pos %d: GR before release %.1f dB, time to recover to 10%% = %.2f s (manual %.1f s from 10 dB)\n", pos, gr0, t, man[pos]);
     }
+    // Runtime AC-threshold changes are smoothed over 5 ms, not stepped in one sample.
+    {
+        LimiterChannel d; d.prepare(fs); d.setControls(13, 0.0, 3);
+        const double a = dbm2dig(20.0);
+        for (int n = 0; n < (int)(0.1 * fs); ++n)
+            d.process(a * std::sin(2 * kPi * 1000.0 * n / fs));
+        d.setControls(13, 10.0, 3);
+        double early = 0.0, late = 0.0;
+        for (int n = 0; n < (int)(0.1 * fs); ++n) {
+            d.process(a * std::sin(2 * kPi * 1000.0 * n / fs));
+            if (n == (int)(0.001 * fs)) early = d.grDbNow();
+            if (n == (int)(0.099 * fs)) late = d.grDbNow();
+        }
+        CHECK(late > early && late > 1.0, "AC threshold parameter changes ramp smoothly into compression");
+    }
+
     LimiterChannel z; z.prepare(fs); z.setControls(20, 10.0, 6); bool fin = true; for (int n = 0; n < 200000; ++n) { double y = z.process((n / 500) % 2 ? 0.9 : -0.9); if (!std::isfinite(y)) fin = false; }
     CHECK(fin, "finite output under hard square-wave input at maximum drive");
 
