@@ -83,8 +83,9 @@ struct TransformerProfiles {
         return p;
     }
 
-    // Triad's current HS-52 datasheet (29 Feb 2024) publishes 5.6:1
-    // overall ratio and 360 H minimum magnetising inductance at 1 V/60 Hz.
+    // Triad's current HS-52 datasheet (29 Feb 2024) publishes a 20 kΩ CT
+    // primary / 600 Ω secondary option, 5.6:1 overall ratio and 360 H
+    // minimum magnetising inductance at 1 V/60 Hz.
     // The DCR pin sections are published but their exact Fairchild tap wiring
     // is not yet traced, so DCR and all unreported parasitics remain caller inputs.
     // This profile is a current manufacturer-data reference, not a guarantee
