@@ -21,6 +21,15 @@ Sowter catalogue replacement designs:
 
 These replacement designs do not prove the original transformer specifications. In particular, `zpp=10 kohm` remains an unknown model placeholder and must not be changed to 60 kohm solely because the Sowter T102 replacement is rated 60 kohm CT.
 
+## Published DAFx-12 WDF model values (secondary model reference)
+
+Raffensperger (DAFx-12, 2012) publishes WDF transformer parameter sets:
+- Signal input: Rp=10 ohm, Lp=4 mH, Rs=50 ohm, Ls=1 mH, Cw=210 pF, stated Np/Ns=9.
+- Signal output: Rp=5 ohm, Lp=100 uH, Rs=1 ohm, Ls=400 uH, Cw=1 pF, stated Np/Ns=1/9.
+- Sidechain input: Rp=10 ohm, Lp=2 mH, Rs=50 ohm, Ls=1 mH, Cw=10 pF, stated Np/Ns=1/17.
+
+These are values in a published circuit model, not original factory winding measurements. The DAFx signal-output ratio notation conflicts with modern replacement catalogue interpretations and with some reported original-transformer winding data. Preserve it as a separate model hypothesis; do not silently promote it to original hardware truth.
+
 ## Open points
 
 - Trace each transformer's exact winding pins, polarity, series/parallel configuration and feedback tap from the schematic.
