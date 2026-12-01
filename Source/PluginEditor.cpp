@@ -112,7 +112,8 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
 
     // Engraved scale values around the original hardware-style controls.
     const bool isTime = slider.getName().startsWith("TIME_CONSTANT");
-    const int labels = isTime ? 6 : 5;
+    const bool isThreshold = slider.getName().startsWith("THRESHOLD");
+    const int labels = (isTime || isThreshold) ? 6 : 5;
     g.setColour(Colour(0xffd9d4c8));
     g.setFont(Font(8.5f, Font::bold));
     for (int i = 0; i < labels; ++i)
