@@ -43,6 +43,7 @@ Limit:
 ## Validation still required
 
 - Digitise the GE ET-T1113 curves and compare the active Koren fit and the new published-equation candidate against those curves, not just the two typical-point checks.
+- Run standalone DSP tests without downloading JUCE using `cmake -S . -B build-dsp -DCRAY_BUILD_PLUGIN=OFF -DCRAY_BUILD_DSP_TESTS=ON`, then build and run CTest. The CMake option is now available; this configuration has not yet been executed.
 - Rebuild current HEAD with Windows MSVC/JUCE 8.0.6.
 - Run all standalone DSP tests, including the new BALANCE trim test.
 - Verify that all four limiter instances receive the correct channel trim and that changing BALANCE produces no clicks or block-boundary discontinuity.
