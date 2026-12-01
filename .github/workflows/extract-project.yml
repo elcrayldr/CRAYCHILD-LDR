@@ -1,0 +1,59 @@
+name: Extract Fairchild 670 project archive
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/extract-project.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract uploaded project ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f CrayLdrFairchild670.zip
+          mkdir -p "$RUNNER_TEMP/fairchild-src"
+          unzip -q CrayLdrFairchild670.zip -d "$RUNNER_TEMP/fairchild-src"
+
+          if [ -f "$RUNNER_TEMP/fairchild-src/CMakeLists.txt" ]; then
+            ROOT="$RUNNER_TEMP/fairchild-src"
+          else
+            mapfile -t candidates < <(find "$RUNNER_TEMP/fairchild-src" -mindepth 1 -maxdepth 1 -type d)
+            if [ "${#candidates[@]}" -ne 1 ]; then
+              echo "Could not identify a single project root in ZIP."
+              find "$RUNNER_TEMP/fairchild-src" -maxdepth 3 -type f | sort | head -200
+              exit 1
+            fi
+            ROOT="${candidates[0]}"
+          fi
+
+          test -f "$ROOT/CMakeLists.txt"
+          rsync -a --exclude='.git' "$ROOT/" ./
+          echo "Extracted project files:"
+          find Source Tests docs tools -maxdepth 3 -type f 2>/dev/null | sort | head -300
+
+      - name: Commit extracted source into repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- . ':!CrayLdrFairchild670.zip' ':!.github/workflows/extract-project.yml'
+          if git diff --cached --quiet; then
+            echo "No extracted source changes to commit."
+            exit 0
+          fi
+          git commit -m "Extract Fairchild 670 source project"
+          git push
