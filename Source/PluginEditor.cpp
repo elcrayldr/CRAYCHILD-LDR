@@ -23,7 +23,7 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
         const float sx = x + w * 0.5f, sy = y + h * 0.48f;
         g.setColour(Colour(0xff080a0b));
         g.fillEllipse(sx - r - 3.0f, sy - r + 2.0f, (r + 3.0f) * 2.0f, (r + 3.0f) * 2.0f);
-        ColourGradient shell(Colour(0xffc7c5ba), sx-r, sy-r, Colour(0xff343a3b), sx+r, sy+r, false);
+        ColourGradient shell(Colour(0xff4b5051), sx-r, sy-r, Colour(0xff080a0b), sx+r, sy+r, false);
         g.setGradientFill(shell);
         g.fillEllipse(sx-r, sy-r, r*2.0f, r*2.0f);
         g.setColour(Colour(0xffece8dc));
@@ -41,7 +41,7 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
         }
         const int selectedPosition = jlimit(0, 2, roundToInt(proportion * 2.0f));
         const float selected = MathConstants<float>::pi * (7.0f / 6.0f + selectedPosition / 3.0f);
-        g.setColour(Colour(0xff171b1d));
+        g.setColour(Colour(0xffe0ddd2));
         g.drawLine(sx, sy, sx + std::cos(selected) * r * 0.72f,
                    sy + std::sin(selected) * r * 0.72f, 4.0f);
         g.setColour(Colour(0xfff0eee4));
@@ -55,13 +55,13 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
         const float sx = x + w * 0.5f, sy = y + h * 0.42f;
         g.setColour(Colour(0xff080a0b));
         g.fillEllipse(sx-r-4.0f, sy-r+3.0f, (r+4.0f)*2.0f, (r+4.0f)*2.0f);
-        ColourGradient base(Colour(0xffc7c5ba), sx-r, sy-r, Colour(0xff343a3b), sx+r, sy+r, false);
+        ColourGradient base(Colour(0xff4b5051), sx-r, sy-r, Colour(0xff080a0b), sx+r, sy+r, false);
         g.setGradientFill(base);
         g.fillEllipse(sx-r, sy-r, r*2.0f, r*2.0f);
         g.setColour(Colour(0xffece8dc));
         g.drawEllipse(sx-r, sy-r, r*2.0f, r*2.0f, 1.2f);
         const float a = MathConstants<float>::pi * (5.0f / 4.0f + (proportion >= 0.5f ? 1.0f/2.0f : 0.0f));
-        g.setColour(Colour(0xff171b1d));
+        g.setColour(Colour(0xffd9d5c9));
         g.drawLine(sx, sy, sx + std::cos(a)*r*1.25f, sy + std::sin(a)*r*1.25f, 5.0f);
         g.setColour(Colour(0xffd8d5ca));
         g.fillEllipse(sx + std::cos(a)*r*1.25f - 5.0f, sy + std::sin(a)*r*1.25f - 5.0f, 10.0f, 10.0f);
@@ -95,9 +95,9 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
     g.setColour(Colour(0x99000000));
     g.fillEllipse(cx - radius - 3.0f, cy - radius + 2.0f, (radius + 3.0f) * 2.0f, (radius + 3.0f) * 2.0f);
 
-    ColourGradient body(Colour(0xffd5d4cb), cx - radius, cy - radius,
-                        Colour(0xff292d30), cx + radius, cy + radius, false);
-    body.addColour(0.48, Colour(0xff777b7b));
+    ColourGradient body(Colour(0xff555a5c), cx - radius, cy - radius,
+                        Colour(0xff080a0b), cx + radius, cy + radius, false);
+    body.addColour(0.48, Colour(0xff252a2c));
     g.setGradientFill(body);
     g.fillEllipse(cx - radius, cy - radius, radius * 2.0f, radius * 2.0f);
 
@@ -432,7 +432,7 @@ void Fairchild670Editor::paint(Graphics& g)
                      Justification::centred, 1);
 
     // Replace the original Fairchild wordmark in its lower-panel position.
-    g.setColour(Colour(0xffd8d5ca));
+    g.setColour(Colour(0xffc54a38));
     g.setFont(Font(23.0f * sy, Font::bold | Font::italic));
     g.drawFittedText("CRAY LDR", roundToInt(485*sx), roundToInt(565*sy), roundToInt(205*sx), roundToInt(30*sy),
                      Justification::centred, 1);
