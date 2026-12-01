@@ -1,0 +1,151 @@
+#pragma once
+#include <cmath>
+#include "WDFLinearElements.h"
+#include "WDFNodes.h"
+
+namespace f670 {
+
+// Parameter set for the non-ideal transformer equivalent in DAFx-12 Fig. 3.
+// These are published simulation parameters, not measurements of a specific
+// original Fairchild transformer.
+struct DafxTransformerCoreParams
+{
+    double primaryResistance = 10.0;
+    double primaryLeakageInductance = 4.0e-3;
+    double secondaryResistance = 50.0;
+    double secondaryLeakageInductance = 1.0e-3;
+    double interwindingCapacitance = 210.0e-12;
+    double coreLossResistance = 10000.0;
+    double magnetizingInductance = 35.7;
+    double secondaryLoad = 100000.0;
+};
+
+// DAFx-12 Fig. 3/4 non-ideal transformer tree:
+// (Rp + Lp) in series with ((Lm || Rc) || (ideal transformer *
+// ((Rs + Ls) + (RL || Cw)))).
+class DafxNonIdealTransformerCore
+{
+public:
+    using SeriesA = WDFSeriesNode<WDFInductor, WDFResistor>;
+    using SeriesB = WDFSeriesNode<WDFResistor, WDFInductor>;
+    using ParallelA = WDFParallelNode<WDFInductor, WDFResistor>;
+    using ParallelB = WDFParallelNode<WDFResistor, WDFCapacitor>;
+    using SeriesC = WDFSeriesNode<ParallelB, SeriesB>;
+    using Ideal = WDFMatchedTransformerNode<SeriesC>;
+    using ParallelC = WDFParallelNode<Ideal, ParallelA>;
+    using Root = WDFSeriesNode<SeriesA, ParallelC>;
+
+    explicit DafxNonIdealTransformerCore(double turnsRatioNpNs)
+        : ideal(seriesC, turnsRatioNpNs),
+          parallelC(ideal, parallelA),
+          root(seriesA, parallelC)
+    {}
+
+    bool prepare(double sampleRate, const DafxTransformerCoreParams& p)
+    {
+        if (!std::isfinite(sampleRate) || sampleRate <= 0.0
+            || !positive(p.primaryResistance) || !positive(p.primaryLeakageInductance)
+            || !positive(p.secondaryResistance) || !positive(p.secondaryLeakageInductance)
+            || !positive(p.interwindingCapacitance) || !positive(p.coreLossResistance)
+            || !positive(p.magnetizingInductance) || !positive(p.secondaryLoad))
+            return false;
+
+        fs = sampleRate;
+        params = p;
+        Rp.R = p.primaryResistance;
+        Rs.R = p.secondaryResistance;
+        Rc.R = p.coreLossResistance;
+        load.R = p.secondaryLoad;
+        const bool ok = Lp.prepare(p.primaryLeakageInductance, fs)
+            && Lm.prepare(p.magnetizingInductance, fs)
+            && Ls.prepare(p.secondaryLeakageInductance, fs)
+            && Cw.prepare(p.interwindingCapacitance, fs);
+        return ok && positive(root.resistance());
+    }
+
+    void reset()
+    {
+        if (fs > 0.0) prepare(fs, params);
+    }
+
+    double inputResistance() const { return root.resistance(); }
+    double reflected() const { return root.reflected(); }
+    bool incident(double a) { return root.incident(a); }
+    double outputVoltage() const { return load.voltage(); }
+    double outputCurrent() const { return load.current(); }
+
+private:
+    static bool positive(double x) { return std::isfinite(x) && x > 0.0; }
+
+    WDFInductor Lp, Lm, Ls;
+    WDFResistor Rp, Rc, Rs, load;
+    WDFCapacitor Cw;
+    SeriesA seriesA { Lp, Rp };
+    SeriesB seriesB { Rs, Ls };
+    ParallelA parallelA { Lm, Rc };
+    ParallelB parallelB { load, Cw };
+    SeriesC seriesC { parallelB, seriesB };
+    Ideal ideal;
+    ParallelC parallelC;
+    Root root;
+    double fs = 0.0;
+    DafxTransformerCoreParams params {};
+};
+
+// Complete input-transformer termination from DAFx-12 Fig. 3:
+// Vin with source resistance Rin, in series with (Rtr || transformer).
+class DafxInputTransformer
+{
+public:
+    using InputParallel = WDFParallelNode<DafxNonIdealTransformerCore, WDFResistor>;
+    using InputRoot = WDFSeriesNode<WDFVoltageSource, InputParallel>;
+
+    explicit DafxInputTransformer(double turnsRatioNpNs)
+        : core(turnsRatioNpNs), inputParallel(core, termination), root(source, inputParallel)
+    {}
+
+    bool prepare(double sampleRate, const DafxTransformerCoreParams& p,
+                 double sourceResistance, double terminationResistance)
+    {
+        if (!std::isfinite(sourceResistance) || sourceResistance <= 0.0
+            || !std::isfinite(terminationResistance) || terminationResistance <= 0.0)
+            return false;
+        if (!core.prepare(sampleRate, p)) return false;
+        source.R = sourceResistance;
+        source.voltage = 0.0;
+        termination.R = terminationResistance;
+        fs = sampleRate;
+        return std::isfinite(root.resistance()) && root.resistance() > 0.0;
+    }
+
+    void reset()
+    {
+        core.reset();
+        source.lastA = source.lastB = 0.0;
+        source.voltage = 0.0;
+        termination.lastA = termination.lastB = 0.0;
+    }
+
+    double process(double inputVoltage)
+    {
+        if (!std::isfinite(inputVoltage) || fs <= 0.0) return 0.0;
+        source.voltage = inputVoltage;
+        const double bRoot = root.reflected();
+        if (!root.incident(-bRoot)) return 0.0; // zero-voltage source boundary
+        const double y = core.outputVoltage();
+        return std::isfinite(y) ? y : 0.0;
+    }
+
+    double inputResistance() const { return root.resistance(); }
+    double outputVoltage() const { return core.outputVoltage(); }
+
+private:
+    DafxNonIdealTransformerCore core;
+    WDFResistor termination;
+    InputParallel inputParallel;
+    WDFVoltageSource source;
+    InputRoot root;
+    double fs = 0.0;
+};
+
+} // namespace f670
