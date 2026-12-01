@@ -72,7 +72,8 @@ Further validation required:
 - Rebuild current HEAD with Windows MSVC/JUCE 8.0.6 and obtain a clean full CTest pass.
 - Profile the 8× tube path for CPU headroom and measure alias rejection/latency; the oversampling test passed in the earlier Windows run, but current-HEAD confirmation is pending.
 - Trace the original Fairchild pin/tap connections for T101–T104 and reconcile manufacturer winding data with the schematic.
-- Add transformer loading and cathode-bypass dynamics to the tube path, then validate attack/release behavior against the manual and a trusted circuit reference.
+- Position-4 attack discrepancy is resolved: the original time-constant card specifies 0.8 ms, matching the model's 0.818 ms; the searchable PDF text was an OCR error. Re-run the all-six-position attack fit on current HEAD.
+- Add transformer loading and cathode-bypass dynamics to the tube path, then validate release behavior against the manual and a trusted circuit reference.
 - Measure THD, frequency response, intermodulation and overload recovery across input level, frequency and BALANCE settings.
 - Load and audition the current build in FL Studio 26 and Cubase 13. No DAW validation is claimed.
 
