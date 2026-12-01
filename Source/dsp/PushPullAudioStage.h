@@ -27,6 +27,8 @@ public:
     double plateToPlateLoadOhms = 0.0; // UNKNOWN by default; 0 disables the optional load-line term.
     int sectionsPerBank = 4;
 
+    void prepare() const noexcept { Tube6386Published::prepareLookup(); }
+
     double processGridVolts(double signalVolts,
                             double controlVolts,
                             double balanceOhms = 0.0) const noexcept {
@@ -81,7 +83,7 @@ private:
             const double vak = safeB - (safeRs + safeRk) * current
                              - loadHalf * (current - idleCurrent);
             const double vgk = gridVoltage - safeRk * current;
-            const double tubeCurrent = count * Tube6386Published::ip(vak, vgk);
+            const double tubeCurrent = count * Tube6386Published::ipFast(vak, vgk);
             if (current > tubeCurrent) hi = current;
             else lo = current;
         }
