@@ -36,6 +36,8 @@ int main() {
         1, 3, juce::dsp::Oversampling<float>::filterHalfBandFIREquiripple, true, true);
     oversampling.initProcessing(blockSize);
     linearOversampling.initProcessing(blockSize);
+    CHECK(oversampling.getOversamplingFactor() == 8,
+          "JUCE oversampling configuration: factor order 3 produces 8x processing");
     oversampling.reset();
     linearOversampling.reset();
 
