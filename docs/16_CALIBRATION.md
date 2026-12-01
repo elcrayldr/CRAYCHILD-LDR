@@ -18,6 +18,8 @@ This document records the calibration parameters consumed by the DSP. A numerica
 | `balanceL`, `balanceR` | 0.5 position | SCHEMATIC-DERIVED / PROVISIONAL | 100 ohm front-panel R105/R205 pots; mapped to complementary ±50 ohm offsets around nominal 705 ohm balance legs |
 | `zeroL`, `zeroR` | 0.383 position | SCHEMATIC-DERIVED / PROVISIONAL | 2.5 kohm linear front-panel pot between -18.8 V and ground; nominal wiper -7.2 V (DAFx-12 grid-bias reference) |
 
+The -18.8 V ZERO-pot rail, 2.5 kohm pot value and 100 ohm BALANCE pot value are taken from a third-party schematic-derived bench simulator, not from a factory measurement. Treat those physical pot details as provisional until the original schematic artwork is traced at pin/component level. DAFx-12 independently uses nominal grid bias Vbias=-7.2 V and balance values R11=R21=705 ohm, Vbal=-3.1 V.
+
 ## Curve fitting and validation limits
 
 - Curve 3 is the factory reference curve and was used to fit `k` and `vdc`. Its residual is therefore a calibration residual, not independent validation.
