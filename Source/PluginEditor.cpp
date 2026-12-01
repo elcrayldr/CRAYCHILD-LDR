@@ -412,29 +412,29 @@ void Fairchild670Editor::paint(Graphics& g)
 
     g.setColour(Colour(0xffb7b6ac));
     g.setFont(Font(13.0f * sy, Font::bold));
-    g.drawFittedText("LEFT / LATERAL", roundToInt(260*sx), roundToInt(113*sy), roundToInt(600*sx), roundToInt(20*sy),
+    g.drawFittedText("LEFT-LAT", roundToInt(260*sx), roundToInt(113*sy), roundToInt(600*sx), roundToInt(20*sy),
                      Justification::centredLeft, 1);
-    g.drawFittedText("RIGHT / VERTICAL", roundToInt(260*sx), roundToInt(337*sy), roundToInt(600*sx), roundToInt(20*sy),
+    g.drawFittedText("RIGHT-VERT", roundToInt(260*sx), roundToInt(337*sy), roundToInt(600*sx), roundToInt(20*sy),
                      Justification::centredLeft, 1);
     g.setColour(Colour(0xff656d6e));
     g.drawHorizontalLine(roundToInt(132*sy), roundToInt(250*sx), roundToInt(875*sx));
     g.drawHorizontalLine(roundToInt(356*sy), roundToInt(250*sx), roundToInt(875*sx));
 
-    auto label = [&g, sx, sy](int x, int y, const String& title, const String& value)
+    auto label = [&g, sx, sy](int x, int titleY, int valueY, const String& title, const String& value)
     {
         g.setColour(Colour(0xffd6d2c5));
-        g.setFont(Font(10.5f * sy, Font::bold));
-        g.drawFittedText(title, roundToInt(x*sx), roundToInt(y*sy), roundToInt(135*sx), roundToInt(17*sy),
+        g.setFont(Font(8.5f * sy, Font::bold));
+        g.drawFittedText(title, roundToInt(x*sx), roundToInt(titleY*sy), roundToInt(135*sx), roundToInt(14*sy),
                          Justification::centred, 1);
         g.setColour(Colour(0xff9fa39f));
         g.setFont(Font(9.0f * sy));
-        g.drawFittedText(value, roundToInt(x*sx), roundToInt((y+17)*sy), roundToInt(135*sx), roundToInt(15*sy),
+        g.drawFittedText(value, roundToInt(x*sx), roundToInt(valueY*sy), roundToInt(135*sx), roundToInt(15*sy),
                          Justification::centred, 1);
     };
 
     g.setColour(Colour(0xffd6d2c5));
     g.setFont(Font(9.5f * sy, Font::bold));
-    g.drawFittedText("METERING", roundToInt(255*sx), roundToInt(130*sy), roundToInt(135*sx), roundToInt(14*sy), Justification::centred, 1);
+    g.drawFittedText("LEFT-LAT METERING", roundToInt(255*sx), roundToInt(130*sy), roundToInt(135*sx), roundToInt(14*sy), Justification::centred, 1);
     g.setColour(Colour(0xffaeb2ac));
     g.setFont(Font(8.5f * sy));
     g.drawFittedText(meterModeText(roundToInt(meterSelL.getValue())), roundToInt(255*sx), roundToInt(235*sy), roundToInt(135*sx), roundToInt(12*sy), Justification::centred, 1);
@@ -442,13 +442,13 @@ void Fairchild670Editor::paint(Graphics& g)
     g.setFont(Font(8.0f * sy, Font::bold));
     g.drawFittedText("BAL", roundToInt(265*sx), roundToInt(285*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
     g.drawFittedText("ZERO", roundToInt(327*sx), roundToInt(285*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
-    label(405, 270, "INPUT GAIN", "STEP " + String(roundToInt(inputGainL.getValue())));
-    label(555, 270, "LATERAL THRESHOLD", String(thresholdL.getValue(), 1));
-    label(705, 270, "TIME CONSTANT", String(roundToInt(timeConstantL.getValue()) + 1));
+    label(405, 130, 270, "LEFT CHANNEL INPUT GAIN", "STEP " + String(roundToInt(inputGainL.getValue())));
+    label(555, 130, 270, "LEFT-LAT THRESHOLD", String(thresholdL.getValue(), 1));
+    label(705, 130, 270, "LEFT-LAT TIME CONSTANT", String(roundToInt(timeConstantL.getValue()) + 1));
 
     g.setColour(Colour(0xffd6d2c5));
     g.setFont(Font(9.5f * sy, Font::bold));
-    g.drawFittedText("METERING", roundToInt(255*sx), roundToInt(352*sy), roundToInt(135*sx), roundToInt(14*sy), Justification::centred, 1);
+    g.drawFittedText("RIGHT-VERT METERING", roundToInt(255*sx), roundToInt(352*sy), roundToInt(135*sx), roundToInt(14*sy), Justification::centred, 1);
     g.setColour(Colour(0xffaeb2ac));
     g.setFont(Font(8.5f * sy));
     g.drawFittedText(meterModeText(roundToInt(meterSelR.getValue())), roundToInt(255*sx), roundToInt(457*sy), roundToInt(135*sx), roundToInt(12*sy), Justification::centred, 1);
@@ -456,18 +456,18 @@ void Fairchild670Editor::paint(Graphics& g)
     g.setFont(Font(8.0f * sy, Font::bold));
     g.drawFittedText("BAL", roundToInt(265*sx), roundToInt(507*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
     g.drawFittedText("ZERO", roundToInt(327*sx), roundToInt(507*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
-    label(405, 492, "INPUT GAIN", "STEP " + String(roundToInt(inputGainR.getValue())));
-    label(555, 492, "VERTICAL THRESHOLD", String(thresholdR.getValue(), 1));
-    label(705, 492, "TIME CONSTANT", String(roundToInt(timeConstantR.getValue()) + 1));
+    label(405, 352, 492, "RIGHT CHANNEL INPUT GAIN", "STEP " + String(roundToInt(inputGainR.getValue())));
+    label(555, 352, 492, "RIGHT-VERT THRESHOLD", String(thresholdR.getValue(), 1));
+    label(705, 352, 492, "RIGHT-VERT TIME CONSTANT", String(roundToInt(timeConstantR.getValue()) + 1));
 
     g.setColour(Colour(0xffd7d2c5));
     g.setFont(Font(10.5f * sy, Font::bold));
-    g.drawFittedText("MODE SELECTOR", roundToInt(935*sx), roundToInt(418*sy), roundToInt(165*sx), roundToInt(18*sy),
+    g.drawFittedText("MODE SELECTOR", roundToInt(935*sx), roundToInt(230*sy), roundToInt(165*sx), roundToInt(18*sy),
                      Justification::centred, 1);
     g.setColour(Colour(0xffaeb2ac));
     g.setFont(Font(9.5f * sy));
     g.drawFittedText(modeSelector.getValue() < 0.5 ? "CHANNEL A - B" : "LATERAL - VERTICAL",
-                     roundToInt(935*sx), roundToInt(437*sy), roundToInt(165*sx), roundToInt(18*sy),
+                     roundToInt(935*sx), roundToInt(405*sy), roundToInt(165*sx), roundToInt(18*sy),
                      Justification::centred, 1);
 
     g.setColour(Colour(0xff8e918a));
