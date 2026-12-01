@@ -67,20 +67,22 @@ int main() {
 
         constexpr int N = 4096;
         constexpr double fs = 48000.0, f0 = 750.0, inputPeak = 2.0;
-        const auto harmonic = [&](double trim, int h) {
+        const auto harmonic = [&](double trim, int h, double drivePeak) {
             std::complex<double> sum(0.0, 0.0);
             for (int n = 0; n < N; ++n) {
-                const double x = inputPeak * std::sin(2.0 * 3.14159265358979323846 * f0 * n / fs);
+                const double x = drivePeak * std::sin(2.0 * 3.14159265358979323846 * f0 * n / fs);
                 const double y = audioStage.processGridVolts(x, 0.0, trim);
                 const double phase = -2.0 * 3.14159265358979323846 * h * f0 * n / fs;
                 sum += y * std::complex<double>(std::cos(phase), std::sin(phase));
             }
             return 2.0 * std::abs(sum) / N;
         };
-        const double h1Balanced = harmonic(0.0, 1);
-        const double h2Balanced = harmonic(0.0, 2);
-        const double h1Unbalanced = harmonic(50.0, 1);
-        const double h2Unbalanced = harmonic(50.0, 2);
+        const double h1Balanced = harmonic(0.0, 1, inputPeak);
+        const double h2Balanced = harmonic(0.0, 2, inputPeak);
+        const double h1Unbalanced = harmonic(50.0, 1, inputPeak);
+        const double h2Unbalanced = harmonic(50.0, 2, inputPeak);
+        const double h3At2V = harmonic(0.0, 3, 2.0);
+        const double h3At10V = harmonic(0.0, 3, 10.0);
         std::printf("tube-bank core H2/H1: balanced %.2f dBc, BALANCE +50 %.2f dBc\n",
                     20.0 * std::log10(std::max(h2Balanced / std::max(h1Balanced, 1e-30), 1e-30)),
                     20.0 * std::log10(std::max(h2Unbalanced / std::max(h1Unbalanced, 1e-30), 1e-30)));
@@ -88,6 +90,8 @@ int main() {
               "push-pull audio core: balanced differential pair cancels even harmonics");
         CHECK(h1Unbalanced > 1e-8 && h2Unbalanced > h1Unbalanced * 1e-4,
               "push-pull audio core: BALANCE imbalance generates measurable second harmonic");
+        CHECK(h3At10V > h3At2V * 5.0,
+              "push-pull audio core: odd-order distortion increases with tube drive");
     }
 
     // 2. Operating point sanity
