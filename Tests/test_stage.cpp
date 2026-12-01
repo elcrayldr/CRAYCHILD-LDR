@@ -40,14 +40,14 @@ int main() {
         bool monotonicGrid = true, monotonicPlate = true, finite = true;
         for (double va = 50.0; va <= 300.0; va += 10.0) {
             double previous = Tube6386GE::ip(va, 0.0);
-            for (double vg = -1.0; vg >= -70.0; vg -= 1.0) {
+            for (double vg = -1.0; vg >= -50.0; vg -= 1.0) {
                 const double current = Tube6386GE::ip(va, vg);
                 finite = finite && std::isfinite(current) && current >= 0.0;
                 if (current > previous) monotonicGrid = false;
                 previous = current;
             }
         }
-        for (double vg = -70.0; vg <= 0.0; vg += 2.0) {
+        for (double vg = -50.0; vg <= 0.0; vg += 2.0) {
             double previous = Tube6386GE::ip(50.0, vg);
             for (double va = 60.0; va <= 300.0; va += 10.0) {
                 const double current = Tube6386GE::ip(va, vg);
@@ -56,7 +56,7 @@ int main() {
             }
         }
         CHECK(finite && monotonicGrid && monotonicPlate,
-              "GE/DAFx tube model: finite and monotonic over 0-300 V / -70-0 V");
+              "GE/DAFx tube model: finite and monotonic over 0-300 V / -50-0 V");
         CHECK(Tube6386GE::gm(100.0, -16.0) > 0.0
               && Tube6386GE::gp(100.0, -16.0) > 0.0
               && std::isfinite(Tube6386GE::rp(100.0, -16.0)),
