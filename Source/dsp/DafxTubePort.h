@@ -44,8 +44,8 @@ struct DafxTubePort
 
         for (int n = 0; n < 24; ++n)
         {
-            const double singleCurrent = Tube6386GE::ip(vak, vg);
-            const double ia = currentMultiplicity * singleCurrent;
+            const auto tube = Tube6386GE::ipAndDerivatives(vak, vg);
+            const double ia = currentMultiplicity * tube.current;
             const double f = vak + 2.0 * r0 * ia - a;
             out.iterations = n + 1;
             out.residual = f;
@@ -60,7 +60,7 @@ struct DafxTubePort
             }
 
             if (f > 0.0) hi = vak; else lo = vak;
-            const double derivative = 1.0 + 2.0 * r0 * currentMultiplicity * Tube6386GE::gp(vak, vg);
+            const double derivative = 1.0 + 2.0 * r0 * currentMultiplicity * tube.gp;
             double candidate = (derivative > 0.0 && std::isfinite(derivative))
                              ? vak - f / derivative
                              : 0.5 * (lo + hi);
