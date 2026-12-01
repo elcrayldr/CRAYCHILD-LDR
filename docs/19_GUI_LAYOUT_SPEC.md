@@ -59,5 +59,10 @@ The BALANCE and ZERO screwdriver trims are on the front panel and must be repres
 
 - APVTS contains the main control parameters.
 - BAL/ZERO/BAL selector logic is now implemented in the DSP meter model.
-- The GenericAudioProcessorEditor placeholder has been replaced with a custom vector-drawn hardware panel: two analog meter displays, two control rows, rotary dials, BAL/ZERO/BAL selectors, mode selector and power switch. The panel is based on the original control grouping but still needs visual comparison against the manual photograph and successful Windows build validation.
+- The GenericAudioProcessorEditor placeholder has been replaced with a custom vector-drawn hardware panel: two analog meter displays, two control rows, rotary dials, BAL/ZERO/BAL selectors, mode selector and power switch.
+- Windows x64 VST3 build and all three standalone test targets passed in run 46638142530, including this GUI revision. The artifact from that run predates subsequent unbuilt source changes; see docs/12_TEST_RESULTS.md.
+- The editor uses a fixed 1200x640 design coordinate system and uniform scale/centering on resize. It has not yet been visually inspected in FL Studio or compared pixel-for-pixel against the manual photograph.
 - The meter movement and VU scale are not yet calibrated.
+- Mode processing now has independent LR and LAT-VERT limiter histories and a 10 ms crossfade; this source change is newer than the successful build and remains unvalidated until the next build.
+- The host tail declaration is 25 seconds, matching the longest documented automatic release mode; this source change is also newer than the successful build.
+- Factory startup AC threshold is now set fully clockwise (10/10), following the manual's factory setup note. This source change is newer than the successful build.
