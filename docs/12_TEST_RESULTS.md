@@ -60,7 +60,7 @@ Latest revision:
 - 10 ms linear crossfade for POWER on/off instead of an instantaneous bypass.
 - Host-reported tail length set to the documented 25-second maximum release.
 - Nonlinear meter-current calculations moved from the audio callback to the editor timer.
-- Regression test added for input-gain smoothing; not executed yet.
+- Regression tests added for input-gain smoothing and NaN/Inf input handling; not executed yet.
 - Release diagnostic changed to drive at +15 dBm (approximately 9.6 dB GR on curve 3) and measure recovery to 1 dB residual GR. The manual gives release from 10 dB limiting but does not state the endpoint criterion; the new diagnostic makes its own endpoint explicit. Not executed yet.
 - Custom vector editor refinements: cream meter faces, physical BAL/ZERO/BAL selector positions, ZERO-left / BAL-right trims, exact 0–20 (2 dB), 0–10 (1-unit) and 1–6 scales, two-position AGC lever, power toggle and aspect-ratio-preserving resize.
 - The APVTS meter choices now distinguish BAL A / ZERO / BAL B for host automation while the panel itself retains the original BAL / ZERO / BAL legends.
