@@ -16,10 +16,10 @@ This document records the calibration parameters consumed by the DSP. A numerica
 | `bPlus` | 240 V | DOCUMENTED / SCHEMATIC | Regulated B+ value used by the current stage model |
 | `rk` | 730 ohm | INFERRED | R103 680 ohm plus half of R105 100 ohm |
 | `tubePathEnabled` | 0 | OPT-IN | 0 keeps the legacy calibrated gain-law path; 1 enables the experimental instantaneous 6386 feedback path |
-| `tubeGridDrive` | 3.4648 V/FS | INFERRED / PROVISIONAL | 24.5 V peak divided by sqrt(30 kΩ / 600 Ω), assuming T101 UTC A-26 is used backwards |
-| `tubeOutputScale` | 279.66 digital peak/A | FITTED / PROVISIONAL | Output scaling fitted to unity at -5 dBm; absorbs unmodelled T102 ratio/loss and is not a measured transformer gain |
-| `tubeK` | 60.04 | FITTED | Sidechain gain fitted to manual curve 3 with the instantaneous tube path |
-| `tubeVdc` | 78.98 V | FITTED | Effective DC offset fitted to manual curve 3 with the instantaneous tube path |
+| `tubeGridDrive` | 38.7298 V/FS | INFERRED / PROVISIONAL | 24.524 V/FS × sqrt(30 kΩ / 600 Ω) × 10^(-7/20) ÷ 2; assumes reversed T101 A-26, 7 dB default input pad and one CT half-winding per bank |
+| `tubeOutputScale` | 25.1086 digital peak/A | FITTED / PROVISIONAL | Output scaling fitted to unity at -5 dBm; absorbs unmodelled T102 ratio/loss and is not a measured transformer gain |
+| `tubeK` | 61.1034 | FITTED | Sidechain gain fitted to manual curve 3 with the instantaneous tube path |
+| `tubeVdc` | 79.6354 V | FITTED | Effective DC offset fitted to manual curve 3 with the instantaneous tube path |
 | `balanceL`, `balanceR` | 0 ohm | PROVISIONAL | Front-panel R105/R205 balance screwdriver trim from centre; ±50 ohm equivalent range |
 | `zeroL`, `zeroR` | 0 | PROVISIONAL | Internal meter null offset normalised to idle plate current; not a physical resistance value |
 
@@ -32,7 +32,7 @@ This document records the calibration parameters consumed by the DSP. A numerica
 - `rSrc` depends on the selected attack-time measurement criterion and burst level. Do not label 200 ohm as the physical source impedance.
 - The legacy active tube model is fitted to Tung-Sol 6386 reissue typical data at 100 V. Its plate-voltage dependence away from 100 V is extrapolated. The opt-in tube path uses the separate Raffensperger DAFx-12 equation fitted to GE ET-T1113 curves, but its complete circuit mapping remains provisional.
 - The experimental tube-path static-equilibrium fit is approximately 0.19 dB RMS against the 12 curve-3 points after normalising output to unity at -5 dBm and fitting `tubeK`/`tubeVdc`. This is a calibration fit, not independent validation or a time-domain/DAW result.
-- The experimental tube-path fit is conditional on `zpp=10 kΩ`, `tubeGridDrive=3.4648`, `rk=730 Ω` and the current GE-fitted tube equation. Changing any of these requires refitting `tubeOutputScale`, `tubeK` and `tubeVdc` against the reference curve.
+- The experimental tube-path fit is conditional on `zpp=10 kΩ`, `tubeGridDrive=38.7298`, `rk=730 Ω` and the current GE-fitted tube equation. Changing any of these requires refitting `tubeOutputScale`, `tubeK` and `tubeVdc` against the reference curve.
 - Transformer turns ratios, inductances, winding resistances, leakage inductance and core characteristics are not specified by the available manual data. Do not invent these values.
 
 ## External calibration file
@@ -75,10 +75,10 @@ bPlus=240
 rk=730
 # Experimental path is disabled by default; set to 1 only for A/B evaluation.
 tubePathEnabled=0
-tubeGridDrive=3.4648
-tubeOutputScale=279.66
-tubeK=60.04
-tubeVdc=78.98
+tubeGridDrive=38.7298
+tubeOutputScale=25.1086
+tubeK=61.1034
+tubeVdc=79.6354
 ```
 
 To A/B the experimental nonlinear tube path, change only `tubePathEnabled=1` and reload the plugin so `prepareToPlay` reads the file. It affects all four internal channel instances (L/R and L/V). Keep a copy of the default file; this mode is experimental and may not yet be stable enough for production sessions.
