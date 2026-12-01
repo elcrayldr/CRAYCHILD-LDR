@@ -2,12 +2,12 @@
 #include <cmath>
 #include <algorithm>
 // Variable-mu model of one 6386 triode SECTION.
-// STATUS: FITTED, NOT ORIGINAL. Fitted (tools/fit) to the Tung-Sol REISSUE datasheet typicals at Vp=100 V:
+// STATUS: PROVISIONAL FIT, NOT YET FITTED TO ORIGINAL GE CURVES. Current fit (tools/fit) uses Tung-Sol REISSUE typicals at Vp=100 V:
 //   Ip 9.6 mA at Rk=200 ohm, gm 4000 uS, rp 4250 ohm, gm 100 uS at Vg=-16 V,
 // plus a SMOOTHNESS PRIOR (exponential gm decay between those points) which is an assumption.
 // Sum of 9 Koren sections of different mu, weights from non-negative least squares.
 // Plate-voltage dependence away from 100 V is UNCONSTRAINED by the data (extrapolated Koren shape).
-// Replace weights when original GE/RCA curves are available (docs/13 item 15).
+// GE primary curves are now located in datasheet ET-T1113, pages 4-5 (docs/13 item 15); digitise and refit before claiming original-curve fidelity.
 namespace f670 {
 struct Tube6386 {
     static constexpr int N = 9;
