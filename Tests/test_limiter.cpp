@@ -39,7 +39,7 @@ int main() {
         double t90 = -1.0;
         for (long n = 0; n < N; ++n)
             if (gr[static_cast<std::size_t>(n)] >= 0.9 * fin) { t90 = n / fs * 1000.0; break; }
-        std::printf("pos %d: final GR %.1f dB, time to 90%% = %.2f ms (manual attack %.1f ms)\\n",
+        std::printf("pos %d: final GR %.1f dB, time to 90%% = %.2f ms (manual attack %.1f ms)\n",
                     pos, fin, t90, attackManualMs[pos]);
     }
     // Manual p.4 specifies release time "from 10 dB of limiting".
@@ -58,7 +58,7 @@ int main() {
             d.process(0.0);
             if (d.grDbNow() <= 1.0) { t = n / fs; break; }
         }
-        std::printf("pos %d: GR before release %.1f dB, time to 1 dB GR %.2f s (manual %.1f s from 10 dB)\\n",
+        std::printf("pos %d: GR before release %.1f dB, time to 1 dB GR %.2f s (manual %.1f s from 10 dB)\n",
                     pos, gr0, t, man[pos]);
         CHECK(gr0 >= 8.0 && gr0 <= 12.0 && t >= man[pos] * 0.5 && t <= man[pos] * 1.6,
               "release test: start near 10 dB GR and recover to 1 dB within +/- a broad 60% tolerance");
