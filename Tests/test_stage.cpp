@@ -1,5 +1,6 @@
 #include "../Source/dsp/PushPullStage.h"
 #include "../Source/dsp/Tube6386GE.h"
+#include "../Source/dsp/DafxTubePort.h"
 #include <cstdio>
 #include <vector>
 using namespace f670;
@@ -60,6 +61,22 @@ int main() {
               && Tube6386GE::gp(100.0, -16.0) > 0.0
               && std::isfinite(Tube6386GE::rp(100.0, -16.0)),
               "GE/DAFx tube model: positive gm/gp and finite plate resistance");
+    }
+
+    // DAFx-12 nonlinear tube port: bounded Newton solve of Eqs. 7–8.
+    {
+        bool allConverged = true;
+        for (double r0 : {10.0, 100.0, 500.0, 1000.0})
+            for (double a : {50.0, 100.0, 200.0, 250.0})
+                for (double vg : {0.0, -10.0, -30.0, -50.0}) {
+                    const auto result = DafxTubePort::solve(a, vg, r0);
+                    allConverged = allConverged && result.converged
+                        && std::isfinite(result.vak) && std::isfinite(result.ia)
+                        && std::fabs(result.residual) < 1.0e-5;
+                }
+        const auto invalid = DafxTubePort::solve(100.0, -10.0, 0.0);
+        CHECK(allConverged, "DAFx tube port: Newton solve converges over representative operating grid");
+        CHECK(!invalid.converged, "DAFx tube port: invalid WDF port resistance rejected");
     }
 
     // 1. Tube fit vs reissue datasheet points
