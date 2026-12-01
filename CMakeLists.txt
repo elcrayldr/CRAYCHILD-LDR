@@ -39,6 +39,12 @@ if (CRAY_BUILD_PLUGIN)
     target_link_libraries(CrayLdrFairchild670 PRIVATE
         juce::juce_audio_utils juce::juce_dsp
         PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+
+    if (CRAY_BUILD_DSP_TESTS)
+        add_executable(test_oversampling Tests/test_oversampling.cpp)
+        target_compile_features(test_oversampling PRIVATE cxx_std_17)
+        target_link_libraries(test_oversampling PRIVATE juce::juce_dsp juce::juce_audio_basics)
+    endif()
 endif()
 
 if (CRAY_BUILD_DSP_TESTS)
@@ -59,6 +65,9 @@ if (CRAY_BUILD_DSP_TESTS)
     add_executable(test_transformer Tests/test_transformer.cpp)
     target_compile_features(test_transformer PRIVATE cxx_std_17)
     add_test(NAME transformer COMMAND test_transformer)
+    if (CRAY_BUILD_PLUGIN)
+        add_test(NAME oversampling COMMAND test_oversampling)
+    endif()
 
     add_executable(calibrate tools/calibrate.cpp)
     target_compile_features(calibrate PRIVATE cxx_std_17)
