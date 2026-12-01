@@ -28,6 +28,8 @@ public:
         targetBalance = balance = 0.0;
         controlsInitialized = false;
         lastVc = 0.0;
+        dcBlockR = std::exp(-2.0 * 3.14159265358979323846 * 5.0 / fs);
+        dcBlockX1 = dcBlockY1 = 0.0;
         pos = 3;
 
         if (enabled) {
@@ -79,8 +81,13 @@ public:
         const double gridSignal = input * netGain * cal.tubeGridDrive;
         // The differential core returns B-A current; invert once to retain
         // the non-inverting signal polarity of the legacy channel path.
-        const double output = -stage.processGridVolts(gridSignal, lastVc, balance)
-                              * cal.tubeOutputScale;
+        const double rawOutput = -stage.processGridVolts(gridSignal, lastVc, balance)
+                                 * cal.tubeOutputScale;
+        // Output transformer blocks DC. Until its measured LF response is
+        // modelled, use a 5 Hz safety DC blocker only; this is not a T102 model.
+        const double output = rawOutput - dcBlockX1 + dcBlockR * dcBlockY1;
+        dcBlockX1 = rawOutput;
+        dcBlockY1 = output;
         const double detectorOpenCircuit = std::max(
             0.0, k * std::fabs(output) * vOut27 - cal.tubeVdc);
         const double vc = net.step(detectorOpenCircuit, dt);
@@ -111,6 +118,7 @@ private:
     double k = 0.0, targetK = 0.0;
     double balance = 0.0, targetBalance = 0.0;
     double lastVc = 0.0;
+    double dcBlockR = 0.0, dcBlockX1 = 0.0, dcBlockY1 = 0.0;
     int pos = 3;
     bool enabled = false, controlsInitialized = false;
     Calibration cal;
