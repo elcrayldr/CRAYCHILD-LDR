@@ -1,0 +1,60 @@
+# 19 — GUI reconstruction specification
+
+## Primary reference
+
+Use the original Fairchild manual front photograph and recall-sheet layout as the primary control-position reference:
+- Fairchild 670 manual: https://fairchildusa.com/wp-content/uploads/2023/12/Fairchild-Model-670-Manual.pdf
+- Front/back photograph appears in the manual's "OUTSTANDING FEATURES" section.
+- The recall sheet later in the same manual gives the exact scale markings and selector legends.
+
+Secondary geometry reports:
+- Standard 19-inch rack, 14-inch panel space (8U), 11-inch depth behind panel, approximately 65 lb (manual).
+- Owner/build reports describe the main control plate as approximately 16 x 8.375 inches and a lower access plate. Other forum measurements give approximate plate dimensions 17 x 9 inches and 17 x 4.75 inches. These are secondary estimates, not factory drawings.
+
+## Control inventory — do not add non-original front-panel controls
+
+Main panel:
+1. ON/OFF power switch.
+2. Two vertically stacked analog meters at left.
+3. LEFT-LAT METERING: BAL / ZERO / BAL.
+4. LEFT CHANNEL INPUT GAIN: 0–20, 1 dB per step.
+5. LEFT-LAT THRESHOLD: 0–10, continuously variable.
+6. LEFT-LAT TIME CONSTANT: positions 1–6.
+7. RIGHT-VERT METERING: BAL / ZERO / BAL.
+8. RIGHT CHANNEL INPUT GAIN: 0–20, 1 dB per step.
+9. RIGHT-VERT THRESHOLD: 0–10, continuously variable.
+10. RIGHT-VERT TIME CONSTANT: positions 1–6.
+11. MODE SELECTOR: LEFT-RIGHT / LAT-VERT.
+
+Internal/service controls, not normal front-panel user controls:
+- DC THRESHOLD adjustment per channel.
+- BALANCE and ZERO calibration adjustments per channel.
+- B+ adjustment is service-only and must not be exposed as an ordinary user parameter.
+
+## Functional requirements
+
+- Every visible control must attach to its real APVTS parameter and change its intended DSP behavior.
+- Meter selector positions must update the meter source: bank A plate current, differential ZERO, bank B plate current.
+- Meter readings must come from the two modeled 6386 plate-current banks. Do not label the scale as calibrated VU or dB gain reduction until the shunt/movement transfer has been measured.
+- The internal BALANCE and ZERO calibration values live in calibration.cfg; do not expose them as ordinary front-panel knobs.
+- Time constant switch positions must retain the documented six-position semantics, including automatic recovery for 5 and 6.
+- Power-off bypass must be click-free in the final implementation; current immediate bypass is provisional.
+- LEFT-RIGHT and LAT-VERT mode switching must preserve stereo identity and level.
+
+## Layout and visual treatment
+
+- Main plugin panel target aspect ratio approximately 1.90:1, matching the reported 16 x 8.375 inch control plate.
+- Two large analog meters stacked vertically on the left.
+- Two horizontal control rows: LEFT-LAT above, RIGHT-VERT below.
+- Mode selector at the right side, power switch at the left.
+- Reproduce the original dark control panel, restrained metal chassis, original rotary-control hierarchy and all-caps legends. Replace only the FAIRCHILD brand mark with CRAY LDR branding.
+- Do not use a generic modern compressor layout, spectrum display, extra EQ, mix, sidechain or oversampling controls.
+- Build the GUI with vector-drawn controls and hardware-style shading; use no low-resolution third-party panel image as a background.
+- Make the editor resizable while preserving panel proportions; all controls must remain legible at the minimum size.
+
+## Current implementation status
+
+- APVTS contains the main control parameters.
+- BAL/ZERO/BAL selector logic is now implemented in the DSP meter model.
+- The current editor is still JUCE GenericAudioProcessorEditor. It is a temporary development editor, not the final hardware-style panel.
+- The meter movement and VU scale are not yet calibrated.
