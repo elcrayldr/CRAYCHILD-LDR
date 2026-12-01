@@ -157,6 +157,11 @@ int main() {
         cap.accept(3.0); ind.accept(3.0);
         CHECK(cap.reflected(0.0) == 3.0 && ind.reflected(0.0) == -3.0,
               "WDF reactive elements: delayed wave polarity");
+        WDFVoltageSource voltageSource; voltageSource.voltage = 2.0;
+        WDFCurrentSource currentSource; currentSource.R = 50.0; currentSource.current = 0.01;
+        CHECK(std::fabs(voltageSource.reflected(0.5) - 3.5) < 1.0e-12
+              && std::fabs(currentSource.reflected(0.5) - 1.5) < 1.0e-12,
+              "WDF sources: Thevenin and Norton reflected-wave equations");
     }
 
     // 1. Tube fit vs reissue datasheet points
