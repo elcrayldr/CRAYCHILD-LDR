@@ -1,0 +1,47 @@
+# 20 — Audio-path fidelity status and implementation boundary
+
+## Purpose
+
+This document separates what is implemented from what can be claimed as a faithful reconstruction of the December 1959 Fairchild 670. A feature must not be described as hardware-accurate merely because it compiles or produces an audible effect.
+
+## 1. 6386 audio path
+
+Current implementation:
+- The 6386 model is fitted to Tung-Sol reissue typical data at a stated plate voltage, with a smoothness prior. It is not fitted to original GE/RCA production curves.
+- The tube model currently supplies the static push-pull stage gain-reduction law used by the limiter lookup tables.
+- The audio samples are not yet passed through a complete instantaneous 6386 plate-current / push-pull output-transformer solution. Therefore the plugin does not yet reproduce the original tube stage's harmonic distortion, grid-current behavior, overload recovery or signal-dependent output impedance.
+- The mapping from DAW full scale to the grids of the 6386 pair depends on the T101 winding connection and actual transformer ratio, which are not fully established by the available primary documentation.
+
+Decision:
+- Do not insert a guessed waveshaper or arbitrary harmonic generator into the default audio path. Doing so would create coloration, not a defensible Fairchild reconstruction.
+- To complete this stage faithfully, obtain original 6386 curves at multiple plate voltages and trace/measure T101 and T102 ratios, polarity, loading and DC operating points. Then implement a sample-domain or oversampled nonlinear differential stage and validate its THD spectrum and transfer curve against an original unit or a trusted circuit-level reference.
+
+## 2. Transformer path
+
+The manual gives transformer designators and schematic placement, plus the 600-ohm system input/output specification. It does not publish sufficient original transformer winding, inductance, leakage, DCR, capacitance or core data to calculate their transfer functions.
+
+Decision:
+- The default path remains neutral (unity transfer); no undocumented LF roll-off, HF resonance, phase shift, hysteresis or saturation is added.
+- Secondary winding reports and replacement catalogue values remain evidence references only, not factory specifications.
+- A transformer model may be added as an explicitly experimental, non-default option once winding topology and measured parameters are available. It must not be enabled by default on the strength of a replacement catalogue alone.
+
+## 3. BALANCE trim and differential stage
+
+Implemented in source:
+- BALANCE trim is passed from the APVTS front-panel parameter into both LEFT-RIGHT and LAT-VERT limiter paths.
+- The trim is clamped to +/-50 ohm-equivalent, smoothed with the existing 5 ms parameter smoothing, and applied to the two 6386 bank operating resistances in opposite directions.
+- The differential small-signal gain law is calculated from both bank operating points, and the limiter gain tables are precomputed at both trim endpoints and interpolated during processing. This avoids rebuilding expensive tube tables on the audio thread.
+- BAL/ZERO/BAL meter current calculations continue to use the same opposing bank resistance offsets.
+- A DSP unit test checks that the two trim endpoints change the modeled differential gain law and remain normalised to zero gain reduction at zero control voltage.
+
+Limit:
+- This implements the trim's effect on the modeled differential stage gain and compression law. It does not yet calculate instantaneous bank-current imbalance for every audio sample, so it is not a full even-order harmonic/asymmetry model of the physical push-pull stage.
+- The absolute relationship between front-panel screwdriver travel and resistance is inferred from the 100-ohm balance element and centre setting; it still needs confirmation against the original schematic/pot tolerance or an original unit.
+
+## Validation still required
+
+- Rebuild current HEAD with Windows MSVC/JUCE 8.0.6.
+- Run all standalone DSP tests, including the new BALANCE trim test.
+- Verify that all four limiter instances receive the correct channel trim and that changing BALANCE produces no clicks or block-boundary discontinuity.
+- Measure THD and frequency response only after the nonlinear audio path and transformer data are implemented; current values must not be represented as original-unit specifications.
+- Load and audition in FL Studio 26 and Cubase 13. No DAW validation is claimed by this document.
