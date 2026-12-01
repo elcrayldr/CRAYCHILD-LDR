@@ -37,7 +37,7 @@ The current `Tube6386.h` model remains active until the complete signal-stage to
 ## Signal amplifier facts from DAFx-12
 
 - B+ is shown as 240 V.
-- The model uses two 6386 triodes per push/pull half; the tube equation itself represents one triode section.
+- DAFx-12's modeled tube port uses a factor of two on the single-section GE 6386 equation. A schematic-derived third-party simulator traces four triode sections per push/pull half. The 6386 is a twin triode, so tube count and section count must not be conflated. `DafxTubePort::solve()` now accepts an explicit `parallelSections` argument (default 2 to reproduce DAFx); use 4 only after the original schematic pin-level trace confirms it.
 - The simplified bias/balance network uses R11=R21=705 Ω and Vbal=-3.1 V.
 - R12=R22=33 Ω are sensing resistors.
 - RL1=RL2=100 kΩ model the sidechain loading and grid impedance.
