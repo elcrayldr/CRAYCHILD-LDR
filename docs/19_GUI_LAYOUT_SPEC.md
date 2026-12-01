@@ -59,5 +59,9 @@ The BALANCE and ZERO screwdriver trims are on the front panel and must be repres
 
 - APVTS contains the main control parameters.
 - BAL/ZERO/BAL selector logic is now implemented in the DSP meter model.
-- The GenericAudioProcessorEditor placeholder has been replaced with a custom vector-drawn hardware panel: two analog meter displays, two control rows, rotary dials, BAL/ZERO/BAL selectors, mode selector and power switch. The panel is based on the original control grouping but still needs visual comparison against the manual photograph and successful Windows build validation.
+- The GenericAudioProcessorEditor placeholder has been replaced with a custom vector-drawn hardware panel: two cream-face analog meter displays, two control rows, engraved numeric scales for input gain / threshold / time constant, three-position BAL / ZERO / BAL rotary metering selectors, small BALANCE and ZERO screwdriver trims, a two-position mode lever, and a mechanical POWER toggle with pilot lamp.
+- The control layout follows the original panel hierarchy: meters at left, metering selectors and their small trims, then input gain / threshold / time constant, with the mode selector at right.
+- Resizing now preserves the 1200:640 design aspect ratio and letterboxes rather than stretching the panel.
+- The meter face deliberately has no invented dB/VU numerals; the absolute movement and scale are not calibrated.
+- The source-level layout has been compared with available front-panel photographs, but an actual JUCE render/screenshot review and Windows build are still pending.
 - The meter movement and VU scale are not yet calibrated.
