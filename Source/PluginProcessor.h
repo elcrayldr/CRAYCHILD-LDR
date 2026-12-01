@@ -40,6 +40,6 @@ private:
     double sr = 44100.0;
     f670::LimiterChannel chA, chB;   // A = LEFT-LAT, B = RIGHT-VERT
     f670::StereoMatrix matrix;
-    f670::PushPullStage meterStage;
+    f670::PushPullStage meterStageL, meterStageR;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Fairchild670Processor)
 };
