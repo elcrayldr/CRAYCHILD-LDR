@@ -44,7 +44,7 @@ void Fairchild670Processor::prepareToPlay (double s, int samplesPerBlock)
     sr = std::isfinite(s) && s > 0.0 ? s : 44100.0;
     oversampling = std::make_unique<juce::dsp::Oversampling<float>>(
         2, oversamplingOrder,
-        juce::dsp::Oversampling<float>::filterHalfBandPolyphaseFIR,
+        juce::dsp::Oversampling<float>::filterHalfBandFIREquiripple,
         true, true);
     oversampling->initProcessing(static_cast<size_t>(juce::jmax(1, samplesPerBlock)));
     oversampling->reset();
