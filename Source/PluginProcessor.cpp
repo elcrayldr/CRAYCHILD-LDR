@@ -23,7 +23,7 @@ APVTS::ParameterLayout Fairchild670Processor::createLayout()
     l.add (std::make_unique<AudioParameterFloat>(ParameterID { "zeroL", 1 }, "LEFT-LAT ZERO", NormalisableRange<float>(-1.0f, 1.0f, 0.001f), 0.0f));
     l.add (std::make_unique<AudioParameterFloat>(ParameterID { "balanceR", 1 }, "RIGHT-VERT BALANCE", NormalisableRange<float>(-50.0f, 50.0f, 0.1f), 0.0f));
     l.add (std::make_unique<AudioParameterFloat>(ParameterID { "zeroR", 1 }, "RIGHT-VERT ZERO", NormalisableRange<float>(-1.0f, 1.0f, 0.001f), 0.0f));
-    l.add (std::make_unique<AudioParameterChoice>(ParameterID { "mode", 1 }, "MODE SELECTOR", StringArray { "LEFT RIGHT", "LAT VERT" }, 0));
+    l.add (std::make_unique<AudioParameterChoice>(ParameterID { "mode", 1 }, "AGC MODE", StringArray { "LEFT RIGHT", "LAT VERT" }, 0));
     l.add (std::make_unique<AudioParameterBool>  (ParameterID { "power", 1 }, "Power", true));
     return l;
 }
