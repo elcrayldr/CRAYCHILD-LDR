@@ -49,7 +49,7 @@ An original-unit owner measured approximately 1:9.7 at 1 kHz (600 Ω to 55.3 kΩ
 
 ### T104/T204 — Chicago PSO-150
 
-The original-unit report identifies Chicago PSO-150 for the control-amplifier output. Chicago's contemporaneous 1958 catalogue lists the PSO-150 as a 10 kΩ CT primary with 600/150/16/8/4 Ω secondary taps, 3.94:1 ratio, 200 mA maximum DC in the primary, 15 W rating and 50 Hz–10 kHz frequency response. The code profile fixes the published ratio only; DCR, magnetising inductance and leakage/capacitance remain caller-supplied.
+The original-unit report identifies Chicago PSO-150 for the control-amplifier output. Chicago's contemporaneous 1958 catalogue lists the PSO-150 as a 10 kΩ CT primary with 600/150/16/8/4 Ω secondary taps, 200 mA maximum DC in the primary, 15 W rating and 50 Hz–10 kHz frequency response. A separate Stancor catalogue no. 207 listing for PSO-150 gives a 3.94:1 turns ratio. The code profile fixes the published ratio only; DCR, magnetising inductance and leakage/capacitance remain caller-supplied.
 
 ## Manufacturer data — UTC A-26
 
@@ -94,3 +94,4 @@ These values are now transcribed into `Source/dsp/TransformerProfiles.h` as expl
 - GroupDIY, UTC Y-6431 ratio measurement (2005): https://groupdiy.com/threads/utc-y-6431-trafo-info.5342/
 - GroupDIY, UTC Y-6431 dissection and core data (2009): https://groupdiy.com/threads/f670-t103-203-transformer-question.35482/
 - Chicago Transformer, 1958 catalogue, PSO-150 specification (page 22): https://www.worldradiohistory.com/Archive-Catalogs/Suppliers/Chicago-Transformers-Catalog-ctc-1958.pdf
+- Stancor, Transformer Catalogue no. 207, PSO-150 turns ratio listing (page 12): https://www.steampoweredradio.com/pdf/stancor/stancor%20transformer%20catalog%20number%20207.pdf
