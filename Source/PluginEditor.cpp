@@ -348,20 +348,6 @@ void Fairchild670Editor::configureDial(Slider& s, double min, double max, double
     s.setDoubleClickReturnValue(true, initial);
 }
 
-String Fairchild670Editor::meterModeText(int v) const
-{
-    return v == 0 ? "BAL A" : (v == 1 ? "ZERO" : "BAL B");
-}
-
-String Fairchild670Editor::channelValueText(const Slider& gain, const Slider& threshold,
-                                            const Slider& time, const Slider& meter) const
-{
-    return "GAIN STEP " + String(roundToInt(gain.getValue()))
-         + "    THR " + String(threshold.getValue(), 1)
-         + "    TC " + String(roundToInt(time.getValue()) + 1)
-         + "    METER " + meterModeText(roundToInt(meter.getValue()));
-}
-
 void Fairchild670Editor::paint(Graphics& g)
 {
     const float scale = std::min(getWidth() / 1200.0f, getHeight() / 640.0f);
