@@ -75,8 +75,10 @@ int main() {
                         && std::fabs(result.residual) < 1.0e-5;
                 }
         const auto invalid = DafxTubePort::solve(100.0, -10.0, 0.0);
+        const auto noRoot = DafxTubePort::solve(400.0, -50.0, 10.0);
         CHECK(allConverged, "DAFx tube port: Newton solve converges over representative operating grid");
-        CHECK(!invalid.converged, "DAFx tube port: invalid WDF port resistance rejected");
+        CHECK(!invalid.converged && !noRoot.converged,
+              "DAFx tube port: invalid resistance and out-of-domain no-root states rejected");
     }
 
     // 1. Tube fit vs reissue datasheet points
