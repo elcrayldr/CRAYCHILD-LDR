@@ -1,0 +1,44 @@
+# 18 — Transformer research and evidence grading
+
+## Source hierarchy
+
+1. **December 1959 Fairchild manual and schematic**: authoritative for transformer reference designators, circuit placement and pin connections. It does not publish winding ratios, magnetising inductance, leakage inductance, DCR or core material.
+2. **Original-unit owner/rewinder reports on GroupDIY (2008–2010)**: useful secondary evidence for original transformer makes and some winding data. These are not Fairchild factory drawings and must be treated as reported measurements, not guaranteed production-wide specifications.
+3. **Sowter replacement catalogue**: useful evidence for modern replacement interface ratios and intended circuit positions. These are replacement designs, not proof of original Fairchild winding specifications.
+
+## Reported original iron
+
+| Fairchild ref | Reported original type | Reported details | Confidence / caveat |
+|---|---|---|---|
+| T101/T201 signal input | UTC A-26 used backwards, with A-33 shield can | GroupDIY reports 2,000 turns #43 + 530 turns #37 + 2,000 turns #43; 50/50 core, 21 EI laminations, 1/2 x 7/8 in stack. Another post describes two 2,000-turn #43 sections and a 528/530-turn #37 winding. | Strong secondary report from a person handling an original transformer; exact terminal series/parallel and shielding effect still need a pin-level trace. |
+| T102/T202 signal output | Triad HS-52 | Reported winding sections: 255 turns #31, 1,425 turns #39, 1,425 turns #39, 255 turns #31; 50/50 core, 21 EI laminations, 1/2 x 7/8 in stack. | Strong secondary report, but the winding connection and impedance ratio are not fully established from the text alone. Do not infer the final ratio by simply dividing turn counts. |
+| T103/T203 control-amplifier input | UTC Y-6431 | Reported as an approximately 10 H transformer. Winding report lists 500 turns #38 and 4,800 turns #43 on each of two coils; UI31 laminations, 15/32 in stack, 49% nickel alloy and triple shielding. | Detailed secondary winding report. Exact winding assignment/series-parallel connection must be traced from the original pinout before deriving the effective ratio. |
+| T104/T204 control-amplifier output | Chicago Transformer PSO-150 | Original type reported by an owner/rewinder; exact original winding data not found in the cited posts. | Type identification is secondary evidence; electrical parameters remain unknown. |
+
+## Sowter replacement designs — not original specifications
+
+Sowter's current Fairchild replacement catalogue identifies:
+- 8346E for T101/T201: 600 ohm / 50 kohm, ratio 1+1:9+9.
+- 8344E for T102/T202: 60 kohm CT / 600 ohm, ratio 9+9:1+1.
+- 8345E for T103/T203: 600 ohm / 170 kohm, ratio 17+17:1+1.
+- 9643S for T104/T204: 10 kohm CT / 600 ohm, ratio 4:1, with a 9.5:1 feedback winding.
+
+These are valuable circuit-interface references, but they are modern replacement designs. Do not silently substitute their ratios or magnetic parameters for the original UTC, Triad or Chicago parts.
+
+A 2010 GroupDIY post lists the Sowter part numbers against the wrong T101/T102/T103 designators. The current Sowter catalogue labels are used above; the forum mapping is not adopted.
+
+## Consequences for the DSP model
+
+- The present `zpp=10 kohm` value in `Calibration.h` remains an UNKNOWN model placeholder. The 60 kohm CT value of Sowter 8344E is a replacement design datum, not proof of the original T102 load. Do not change `zpp` solely on that basis.
+- No transformer saturation curve, B-H loop, core area/stack, primary DCR, secondary DCR, magnetising inductance, leakage inductance or interwinding capacitance is yet established well enough for a faithful nonlinear transformer model.
+- T101 and T103 have reported winding/core details that can guide a later parameterised model, but the winding connections must be reconciled with the schematic first.
+- T102 has a reported winding section count and core description, but not a verified winding connection.
+- T104 has the weakest original electrical evidence; its replacement's 10 kohm CT / 600 ohm interface must remain a replacement reference only.
+- Until a transformer is measured or its winding/pin topology is fully resolved, the safe implementation is to keep transformer behavior ideal/provisional and expose any experimental model as explicitly non-default. Do not add arbitrary saturation, low-frequency roll-off or HF resonance merely to make the plugin sound coloured.
+
+## References
+
+- Fairchild December 1959 manual and schematic: https://thehistoryofrecording.com/Manuals/Fairchild/Fairchild_670_stereo_limiting_amplifier_instructions_Schematics.pdf
+- GroupDIY, “Winding Specs Of Audio Transformers For The Fairchild 670” (Jan 2008): https://groupdiy.com/threads/winding-specs-of-audio-transfomerers-for-the-fairchild-670.26024/
+- GroupDIY, “Fairchild 660/670 Transformers” (Mar 2010): https://groupdiy.com/threads/fairchild-660-670-transformers.38020/
+- Sowter, “Vintage Compressor Transformers A to K” (replacement designs 8344E/8345E/8346E/9643S): https://www.sowter.co.uk/acatalog/VINTAGE-COMPRESSOR-TRANSFORMERS-A-to-K.html
