@@ -2,6 +2,7 @@
 #include "PushPullStage.h"
 #include "TimingNetwork.h"
 #include "Calibration.h"
+#include "../Fairchild670Data.h"
 #include <vector>
 #include <cmath>
 #include <algorithm>
@@ -25,7 +26,7 @@ public:
 
     void setControls(int inputStep, double acThr0to10, int timePos1to6) {
         inputStep = std::clamp(inputStep, 0, kStepMax);
-        const double att = double(kStepMax - inputStep) * 1.0; // direction INFERRED (clone: CW = 0 dB attenuation)
+        const double att = double(kStepMax - inputStep) * kInputGainStepDb; // direction INFERRED (clone: CW = 0 dB attenuation)
         netGainLin = std::pow(10.0, (cal.stageGainDb - att) / 20.0);
         const double ac = std::isfinite(acThr0to10) ? std::clamp(acThr0to10, 0.0, 10.0) : 0.0;
         k = cal.k * ac / 10.0; // linear taper INFERRED (R115A/B lin)
@@ -49,7 +50,7 @@ public:
 
     double controlVoltage() const { return lastVc; }
     double grDbNow() const { return -20.0 * std::log10(std::max(gainLin, 1e-9)); }
-    static constexpr int kStepMax = 20;
+    static constexpr int kStepMax = kInputGainSteps - 1;
 
 private:
     double fs = 48000.0, dt = 1.0 / 48000.0, vmax = 160.0, dv = 0.125;
