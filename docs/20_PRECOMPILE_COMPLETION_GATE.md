@@ -4,7 +4,7 @@
 
 Do not start a new Windows VST3 build merely because the source has changed. First close the functional audit and the visual review. The final build is a validation gate after the implementation is frozen, not the normal development loop.
 
-The current development work is on `dev/precompile-finalization`. The branch is intentionally not covered by the `main`-only build workflows while the design is being completed.
+The current continuation work is on `dev/precompile-finalization-dsp`, branched from the existing `dev/precompile-finalization` history to preserve its WDF candidates and the independent `main` history. This branch is intentionally not covered by the `main`-only build workflows while the design is being completed.
 
 ## Front-panel parameter audit
 
