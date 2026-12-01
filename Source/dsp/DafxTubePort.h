@@ -6,7 +6,9 @@
 namespace f670 {
 
 // WDF nonlinear triode port from DAFx-12 Eqs. 7–8.
-// Ia is the combined current of two 6386 triode sections in one push/pull half.
+// parallelSections is the number of GE 6386 triode sections represented by this
+// tube port. DAFx-12 uses a factor of two; the original schematic-derived bank
+// count may require four. Keep it explicit until the tube pin-level trace is closed.
 // R0 is the WDF port resistance calculated from the surrounding circuit; it must
 // be supplied by the caller and is not guessed here.
 struct DafxTubePort
