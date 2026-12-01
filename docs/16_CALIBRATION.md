@@ -15,6 +15,8 @@ This document records the calibration parameters consumed by the DSP. A numerica
 | `stageGainDb` | 7 dB | DOCUMENTED SPEC | Manual gain without limiting |
 | `bPlus` | 240 V | DOCUMENTED / SCHEMATIC | Regulated B+ value used by the current stage model |
 | `rk` | 730 ohm | INFERRED | R103 680 ohm plus half of R105 100 ohm |
+| `balanceL`, `balanceR` | 0 ohm | PROVISIONAL | Internal R105/R205 balance trim from centre; ±50 ohm defensive range |
+| `zeroL`, `zeroR` | 0 | PROVISIONAL | Internal meter null offset normalised to idle plate current; not a physical resistance value |
 
 ## Curve fitting and validation limits
 
@@ -73,4 +75,4 @@ zeroR=0
 2. Establish independent curve and transient validation, including a consistent attack/release measurement definition.
 3. Obtain original GE/RCA 6386 characteristic curves or clearly bound the reissue-model extrapolation.
 4. Obtain transformer measurements or keep transformer behavior ideal and explicitly provisional.
-5. Run the standalone tests, JUCE/MSVC build, VST3 validation, and DAW tests. None of those platform validations should be claimed until actually run.
+5. Run the Steinberg VST3 validator and DAW tests. Linux standalone tests and one Windows/MSVC VST3 build have passed; the latest meter-selector revision is awaiting its Windows rebuild.
