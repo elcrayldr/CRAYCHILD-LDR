@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "Fairchild670Data.h"
+#include <cmath>
 
 using APVTS = juce::AudioProcessorValueTreeState;
 
@@ -69,7 +70,8 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
     const float powerStep = 1.0f / juce::jmax (1.0f, (float) (sr * 0.010));
     for (int n = 0; n < b.getNumSamples(); ++n)
     {
-        const double dryL = l[n], dryR = r[n];
+        const double dryL = std::isfinite(l[n]) ? (double) l[n] : 0.0;
+        const double dryR = std::isfinite(r[n]) ? (double) r[n] : 0.0;
         double wetL = dryL, wetR = dryR;
         if (vl)
         {
