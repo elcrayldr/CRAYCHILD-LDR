@@ -42,6 +42,7 @@ bool Fairchild670Processor::isBusesLayoutSupported (const BusesLayout& l) const
 void Fairchild670Processor::prepareToPlay (double s, int)
 {
     sr = s;
+    powerMix = apvts.getRawParameterValue ("power")->load() >= 0.5f ? 1.0f : 0.0f;
     // Recalibration hook: optional key=value file, read here (never on the audio thread). See docs/16_CALIBRATION.md.
     f670::Calibration cal;
     const auto f = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
@@ -59,19 +60,36 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
     juce::ScopedNoDenormals nd;
     if (b.getNumChannels() < 2) return;
     auto val = [this] (const char* id) { return apvts.getRawParameterValue (id)->load(); };
-    if (val ("power") < 0.5f) return;                       // POWER off == bypass (INFERRED behaviour)
-
     chA.setControls ((int) val ("inGainL"), val ("acThrL"), 1 + (int) val ("timeCL"));
     chB.setControls ((int) val ("inGainR"), val ("acThrR"), 1 + (int) val ("timeCR"));
     const bool vl = val ("mode") > 0.5f;
     float* l = b.getWritePointer (0);
     float* r = b.getWritePointer (1);
+    const float targetPower = val ("power") >= 0.5f ? 1.0f : 0.0f;
+    const float powerStep = 1.0f / juce::jmax (1.0f, (float) std::round (sr * 0.010));
     for (int n = 0; n < b.getNumSamples(); ++n)
     {
-        double a = l[n], c = r[n];
-        if (vl) { double lat, vert; matrix.encode (a, c, lat, vert); lat = chA.process (lat); vert = chB.process (vert); matrix.decode (lat, vert, a, c); }
-        else    { a = chA.process (a); c = chB.process (c); }
-        l[n] = (float) a; r[n] = (float) c;
+        const double dryL = l[n], dryR = r[n];
+        double wetL = dryL, wetR = dryR;
+        if (vl)
+        {
+            double lat, vert;
+            matrix.encode (dryL, dryR, lat, vert);
+            lat = chA.process (lat);
+            vert = chB.process (vert);
+            matrix.decode (lat, vert, wetL, wetR);
+        }
+        else
+        {
+            wetL = chA.process (dryL);
+            wetR = chB.process (dryR);
+        }
+
+        // Linear 10 ms crossfade prevents a discontinuity when the front-panel power switch is used.
+        if (powerMix < targetPower) powerMix = juce::jmin (targetPower, powerMix + powerStep);
+        else if (powerMix > targetPower) powerMix = juce::jmax (targetPower, powerMix - powerStep);
+        l[n] = (float) (dryL + (wetL - dryL) * powerMix);
+        r[n] = (float) (dryR + (wetR - dryR) * powerMix);
     }
     // The original selector reads plate-current bank A, a zero/null position, or bank B.
     // The zero-pot value is an internal calibration offset; the meter's final VU scale remains uncalibrated.
