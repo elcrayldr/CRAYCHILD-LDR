@@ -51,25 +51,49 @@ struct Tube6386GE
         return std::isfinite(current) ? std::max(0.0, current) : 0.0;
     }
 
+    struct CurrentAndDerivatives
+    {
+        double current = 0.0;
+        double gp = 0.0;
+        double gm = 0.0;
+    };
+
+    // Analytic local slopes for the published GE characteristic. The solver
+    // uses this combined evaluation to avoid finite-difference tube-law calls.
+    static CurrentAndDerivatives ipAndDerivatives(double vak, double vgk)
+    {
+        if (!std::isfinite(vak) || !std::isfinite(vgk) || vak <= 0.0)
+            return {};
+
+        const double va = std::clamp(vak, minPlateVoltage, maxPlateVoltage);
+        const double vg = std::clamp(vgk, minGridVoltage, maxGridVoltage);
+        const double gridTerm = p3 - p4 * vg;
+        if (gridTerm <= 0.0) return {};
+
+        const double exponent = std::clamp(p7 * va - p8 * vg, -80.0, 80.0);
+        const double expTerm = std::exp(exponent);
+        const double expDen = p6 + expTerm;
+        const double denominator = std::pow(gridTerm, p5) * expDen;
+        if (!std::isfinite(denominator) || denominator <= 0.0) return {};
+
+        const double current = p1 * std::pow(va, p2) / denominator;
+        if (!std::isfinite(current) || current <= 0.0) return {};
+
+        const double plateSlope = (vak >= maxPlateVoltage)
+            ? 0.0
+            : current * (p2 / va - p7 * expTerm / expDen);
+        const double gridSlope = current * (p5 * p4 / gridTerm + p8 * expTerm / expDen);
+        return { current, std::max(0.0, plateSlope), std::max(0.0, gridSlope) };
+    }
+
     static double gm(double vak, double vgk)
     {
-        constexpr double h = 1.0e-3;
-        const double vg = std::clamp(vgk, minGridVoltage, maxGridVoltage);
-        if (vg <= minGridVoltage)
-            return (ip(vak, vg + h) - ip(vak, vg)) / h;
-        if (vg >= maxGridVoltage)
-            return (ip(vak, vg) - ip(vak, vg - h)) / h;
-        return (ip(vak, vg + h) - ip(vak, vg - h)) / (2.0 * h);
+        return ipAndDerivatives(vak, vgk).gm;
     }
 
     static double gp(double vak, double vgk)
     {
-        constexpr double h = 1.0e-2;
-        const double lo = std::max(minPlateVoltage, vak - h);
-        const double hi = std::min(maxPlateVoltage, vak + h);
-        if (hi <= lo)
-            return 0.0;
-        return (ip(hi, vgk) - ip(lo, vgk)) / (hi - lo);
+        return ipAndDerivatives(vak, vgk).gp;
     }
 
     static double rp(double vak, double vgk)
