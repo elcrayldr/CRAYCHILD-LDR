@@ -28,7 +28,7 @@ int main() {
     const double attackManualMs[7] = {0.0, 0.2, 0.2, 0.4, 0.8, 0.4, 0.2};
     for (int pos = 1; pos <= 6; ++pos) {
         LimiterChannel d; d.prepare(fs); d.setControls(13, 10.0, pos);
-        const double a = dbm2dig(15.0);
+        const double a = dbm2dig(20.0);
         const long N = (long)(0.2 * fs);
         std::vector<double> gr(static_cast<std::size_t>(N));
         for (long n = 0; n < N; ++n) {
