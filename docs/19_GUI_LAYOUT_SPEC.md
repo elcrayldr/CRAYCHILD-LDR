@@ -17,14 +17,14 @@ Main panel:
 1. ON/OFF power switch.
 2. Two vertically stacked analog meters at left.
 3. LEFT-LAT METERING: BAL / ZERO / BAL.
-4. LEFT CHANNEL INPUT GAIN: 0–20, 1 dB per step.
-5. LEFT-LAT THRESHOLD: 0–10, continuously variable.
+4. LEFT CHANNEL INPUT GAIN: 0–20, 1 dB per step, with printed scale marks every 2 dB.
+5. LEFT-LAT THRESHOLD: 0–10, continuously variable, with scale marks every 1 unit.
 6. LEFT-LAT TIME CONSTANT: positions 1–6.
 7. RIGHT-VERT METERING: BAL / ZERO / BAL.
-8. RIGHT CHANNEL INPUT GAIN: 0–20, 1 dB per step.
-9. RIGHT-VERT THRESHOLD: 0–10, continuously variable.
+8. RIGHT CHANNEL INPUT GAIN: 0–20, 1 dB per step, with printed scale marks every 2 dB.
+9. RIGHT-VERT THRESHOLD: 0–10, continuously variable, with scale marks every 1 unit.
 10. RIGHT-VERT TIME CONSTANT: positions 1–6.
-11. MODE SELECTOR: LEFT-RIGHT / LAT-VERT.
+11. AGC MODE SELECTOR: LEFT RIGHT / LAT VERT.
 12. Small ZERO screwdriver trimmer to the left beneath each metering selector.
 13. Small BALANCE screwdriver trimmer to the right beneath each metering selector.
 
@@ -59,7 +59,7 @@ The BALANCE and ZERO screwdriver trims are on the front panel and must be repres
 
 - APVTS contains the main control parameters.
 - BAL/ZERO/BAL selector logic is now implemented in the DSP meter model.
-- The GenericAudioProcessorEditor placeholder has been replaced with a custom vector-drawn hardware panel: two cream-face analog meter displays, two control rows, engraved numeric scales for input gain / threshold / time constant, three-position BAL / ZERO / BAL rotary metering selectors, small BALANCE and ZERO screwdriver trims, a two-position mode lever, and a mechanical POWER toggle with pilot lamp.
+- The GenericAudioProcessorEditor placeholder has been replaced with a custom vector-drawn hardware panel: two cream-face analog meter displays, two control rows, engraved numeric scales for input gain / threshold / time constant, three-position BAL / ZERO / BAL rotary metering selectors, small ZERO-left / BAL-right screwdriver trims, a two-position AGC lever, and a mechanical POWER toggle with pilot lamp.
 - The control layout follows the original panel hierarchy: meters at left, metering selectors and their small trims, then input gain / threshold / time constant, with the mode selector at right.
 - Resizing now preserves the 1200:640 design aspect ratio and letterboxes rather than stretching the panel.
 - The meter face deliberately has no invented dB/VU numerals; the absolute movement and scale are not calibrated. The ZERO screwdriver trim is on the left and BALANCE is on the right, matching the front-panel photograph.
