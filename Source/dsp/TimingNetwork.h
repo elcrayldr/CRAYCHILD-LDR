@@ -43,23 +43,42 @@ public:
     }
 
     // DAFx-12 Fig. 8 current-source form. The sidechain amplifier/bridge supplies Isc
-    // directly into CT || RT and the switched series-RC branches.
+    // directly into CT || RT and the switched series-RC branches. Trapezoidal
+    // (bilinear) companion models are used for CT, CU and CV.
     double stepCurrent(double isc, double dt)
     {
         if (!std::isfinite(dt) || dt <= 0.0) return vc;
         if (!std::isfinite(isc)) isc = 0.0;
         isc = std::max(0.0, isc);
 
-        const double gl = 1.0 / 220e3 + gExtra;
-        double geffSum = 0.0, num = 0.0;
-        double a1 = 0.0, a2 = 0.0, g1 = 0.0, g2 = 0.0;
-        if (hasB1) { a1 = dt / (cB1 * rB1); g1 = 1.0 / (rB1 * (1.0 + a1)); geffSum += g1; num += g1 * vb1; }
-        if (hasB2) { a2 = dt / (cB2 * rB2); g2 = 1.0 / (rB2 * (1.0 + a2)); geffSum += g2; num += g2 * vb2; }
+        const double oldV = vc;
+        const double gT = 2.0 * cDirect / dt;
+        double denominator = gT + 1.0 / 220e3 + gExtra;
+        double numerator = isc + gT * oldV + directCapCurrent;
 
-        const double cOverDt = cDirect / dt;
-        const double vn = (cOverDt * vc + num + isc) / (cOverDt + gl + geffSum);
-        if (hasB1) vb1 = (vb1 + a1 * vn) / (1.0 + a1);
-        if (hasB2) vb2 = (vb2 + a2 * vn) / (1.0 + a2);
+        double a1 = 0.0, a2 = 0.0, g1 = 0.0, g2 = 0.0;
+        double eq1 = 0.0, eq2 = 0.0;
+        if (hasB1)
+        {
+            a1 = dt / (2.0 * cB1 * rB1);
+            g1 = 1.0 / (rB1 * (1.0 + a1));
+            eq1 = a1 * oldV + (1.0 - a1) * vb1;
+            denominator += g1;
+            numerator += g1 * eq1;
+        }
+        if (hasB2)
+        {
+            a2 = dt / (2.0 * cB2 * rB2);
+            g2 = 1.0 / (rB2 * (1.0 + a2));
+            eq2 = a2 * oldV + (1.0 - a2) * vb2;
+            denominator += g2;
+            numerator += g2 * eq2;
+        }
+
+        const double vn = numerator / denominator;
+        if (hasB1) vb1 = (vb1 * (1.0 - a1) + a1 * (vn + oldV)) / (1.0 + a1);
+        if (hasB2) vb2 = (vb2 * (1.0 - a2) + a2 * (vn + oldV)) / (1.0 + a2);
+        directCapCurrent = gT * (vn - oldV) - directCapCurrent;
         vc = std::isfinite(vn) ? std::max(0.0, vn) : 0.0;
         return vc;
     }
@@ -67,12 +86,13 @@ public:
     double totalDirectC() const { return cDirect; }
 
 private:
-    int p = 3; double vc = 0.0, vb1 = 0.0, vb2 = 0.0;
+    int p = 3; double vc = 0.0, vb1 = 0.0, vb2 = 0.0, directCapCurrent = 0.0;
     double cDirect = 2e-6, gExtra = 0.0;
     bool hasB1 = false, hasB2 = false;
     double rB1 = 1.0, cB1 = 1.0, rB2 = 1.0, cB2 = 1.0;
 
     void configure() {
+        directCapCurrent = 0.0;
         cDirect = 2e-6; gExtra = 0.0; hasB1 = hasB2 = false; // C109 always
         if (p == 1) gExtra = 1.0 / 68e3;
         if (p == 2) gExtra = 1.0 / 470e3;
