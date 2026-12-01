@@ -9,6 +9,10 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
 {
     const float cx = x + w * 0.5f, cy = y + h * 0.48f;
     const float radius = std::min(w, h) * (slider.getName().startsWith("TIME_CONSTANT") ? 0.27f : 0.36f);
+    const float referenceHeight = slider.getName() == "METERING_SELECTOR" ? 88.0f
+                                : slider.getName() == "MODE_SELECTOR" ? 145.0f
+                                : radius < 25.0f ? 38.0f : 120.0f;
+    const float fontScale = h / referenceHeight;
     const float angle = start + proportion * (end - start);
 
     // The original BAL / ZERO / BAL selector is a three-position rotary switch,
@@ -30,6 +34,7 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
             const float tx = sx + std::cos(a) * (r + 10.0f);
             const float ty = sy + std::sin(a) * (r + 10.0f);
             g.setColour(Colour(0xffded9cb));
+            g.setFont(Font(8.5f * fontScale, Font::bold));
             g.drawText(i==1 ? "ZERO" : "BAL",
                        Rectangle<int>(roundToInt(tx-21), roundToInt(ty-6), 42, 12),
                        Justification::centred, false);
@@ -61,7 +66,7 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
         g.setColour(Colour(0xffd8d5ca));
         g.fillEllipse(sx + std::cos(a)*r*1.25f - 5.0f, sy + std::sin(a)*r*1.25f - 5.0f, 10.0f, 10.0f);
         g.setColour(Colour(0xffded9cb));
-        g.setFont(Font(9.0f, Font::bold));
+        g.setFont(Font(9.0f * fontScale, Font::bold));
         g.drawFittedText("LEFT RIGHT", x+1, y+h-20, w/2-2, 14, Justification::centred, 1);
         g.drawFittedText("LAT VERT", x+w/2, y+h-20, w/2-1, 14, Justification::centred, 1);
         return;
@@ -116,7 +121,7 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
     // Engraved scale values reproduce the manual's 0-20 / 0-10 / 1-6 markings.
     const int labels = isTime ? 6 : 11;
     g.setColour(Colour(0xffd9d4c8));
-    g.setFont(Font(8.5f, Font::bold));
+    g.setFont(Font(8.5f * fontScale, Font::bold));
     for (int i = 0; i < labels; ++i)
     {
         const float t = float(i) / float(labels - 1);
@@ -169,7 +174,7 @@ void Fairchild670Editor::HardwareLookAndFeel::drawToggleButton(Graphics& g, Togg
                   cy - std::cos(leverAngle) * 10.0f - 3.5f, 7.0f, 7.0f);
 
     g.setColour(Colour(0xffe6e1d5));
-    g.setFont(Font(11.0f, Font::bold));
+    g.setFont(Font(11.0f * (r.getHeight() / 34.0f), Font::bold));
     g.drawText("POWER", Rectangle<int>((int)r.getX() + 43, (int)r.getY() + 3,
                                        (int)r.getWidth() - 76, (int)r.getHeight() - 6),
                Justification::centredLeft, false);
@@ -205,6 +210,7 @@ void Fairchild670Editor::MeterView::paint(Graphics& g)
     g.drawRoundedRectangle(bounds, 5.0f, 1.4f);
 
     // Original-style cream meter face, black scale and mechanical needle.
+    const float meterScale = bounds.getHeight() / 156.0f;
     auto face = bounds.reduced(10.0f, 9.0f);
     ColourGradient paper(Colour(0xfffff1cf), face.getX(), face.getY(),
                          Colour(0xffcbbd9e), face.getRight(), face.getBottom(), false);
@@ -262,7 +268,7 @@ void Fairchild670Editor::MeterView::paint(Graphics& g)
     g.drawEllipse(cx - 3.2f, cy - 3.2f, 6.4f, 6.4f, 0.8f);
 
     g.setColour(Colour(0xff51483a));
-    g.setFont(Font(7.5f, Font::bold));
+    g.setFont(Font(7.5f * meterScale, Font::bold));
     g.drawFittedText("CRAY LDR",
                      Rectangle<int>((int)face.getX() + 4, (int)face.getBottom() - 17,
                                     (int)face.getWidth() - 8, 11),
