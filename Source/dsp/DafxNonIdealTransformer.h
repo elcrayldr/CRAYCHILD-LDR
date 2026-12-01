@@ -98,10 +98,10 @@ class DafxInputTransformer
 {
 public:
     using InputParallel = WDFParallelNode<DafxNonIdealTransformerCore, WDFResistor>;
-    using InputRoot = WDFSeriesNode<WDFVoltageSource, InputParallel>;
+    using InputRoot = WDFSeriesNode<WDFResistor, InputParallel>;
 
     explicit DafxInputTransformer(double turnsRatioNpNs)
-        : core(turnsRatioNpNs), inputParallel(core, termination), root(source, inputParallel)
+         : core(turnsRatioNpNs), inputParallel(core, termination), root(inputResistanceElement, inputParallel)
     {}
 
     bool prepare(double sampleRate, const DafxTransformerCoreParams& p,
@@ -111,9 +111,10 @@ public:
             || !std::isfinite(terminationResistance) || terminationResistance <= 0.0)
             return false;
         if (!core.prepare(sampleRate, p)) return false;
-        source.R = sourceResistance;
-        source.voltage = 0.0;
+        inputResistanceElement.R = sourceResistance;
         termination.R = terminationResistance;
+        source.R = root.resistance();
+        source.voltage = 0.0;
         fs = sampleRate;
         return std::isfinite(root.resistance()) && root.resistance() > 0.0;
     }
@@ -123,15 +124,17 @@ public:
         core.reset();
         source.lastA = source.lastB = 0.0;
         source.voltage = 0.0;
+        inputResistanceElement.lastA = inputResistanceElement.lastB = 0.0;
         termination.lastA = termination.lastB = 0.0;
     }
 
     double process(double inputVoltage)
     {
         if (!std::isfinite(inputVoltage) || fs <= 0.0) return 0.0;
+        const double aSource = root.reflected(); // upward pass: network wave arriving at the source
         source.voltage = inputVoltage;
-        const double bRoot = root.reflected();
-        if (!root.incident(-bRoot)) return 0.0; // zero-voltage source boundary
+        source.incident(aSource);                 // trunk source computes b = 2*Vin - a
+        if (!root.incident(source.reflected())) return 0.0; // downward pass
         const double y = core.outputVoltage();
         return std::isfinite(y) ? y : 0.0;
     }
@@ -143,6 +146,7 @@ private:
     DafxNonIdealTransformerCore core;
     WDFResistor termination;
     InputParallel inputParallel;
+    WDFResistor inputResistanceElement;
     WDFVoltageSource source;
     InputRoot root;
     double fs = 0.0;
