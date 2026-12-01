@@ -39,9 +39,17 @@ bool Fairchild670Processor::isBusesLayoutSupported (const BusesLayout& l) const
         && l.getMainOutputChannelSet() == juce::AudioChannelSet::stereo();
 }
 
-void Fairchild670Processor::prepareToPlay (double s, int)
+void Fairchild670Processor::prepareToPlay (double s, int samplesPerBlock)
 {
-    sr = s;
+    sr = std::isfinite(s) && s > 0.0 ? s : 44100.0;
+    oversampling = std::make_unique<juce::dsp::Oversampling<float>>(
+        2, oversamplingOrder,
+        juce::dsp::Oversampling<float>::filterHalfBandPolyphaseFIR,
+        true, true);
+    oversampling->initProcessing(static_cast<size_t>(juce::jmax(1, samplesPerBlock)));
+    oversampling->reset();
+    setLatencySamples(juce::roundToInt(oversampling->getLatencyInSamples()));
+    const double processingSampleRate = sr * 8.0;
     powerMix = apvts.getRawParameterValue ("power")->load() >= 0.5f ? 1.0f : 0.0f;
     modeMix = apvts.getRawParameterValue ("mode")->load() >= 0.5f ? 1.0f : 0.0f;
     // Recalibration hook: optional key=value file, read here (never on the audio thread). See docs/16_CALIBRATION.md.
@@ -53,14 +61,16 @@ void Fairchild670Processor::prepareToPlay (double s, int)
     meterStageL.zpp = meterStageR.zpp = cal.zpp;
     meterStageL.B = meterStageR.B = cal.bPlus;
     meterStageL.rk = meterStageR.rk = cal.rk;
-    chLeft.prepare (sr, cal); chRight.prepare (sr, cal);
-    chLat.prepare (sr, cal); chVert.prepare (sr, cal); // allocate all detector tables outside processBlock
+    chLeft.prepare (processingSampleRate, cal); chRight.prepare (processingSampleRate, cal);
+    chLat.prepare (processingSampleRate, cal); chVert.prepare (processingSampleRate, cal); // allocate tables and warm tube lookup outside processBlock
 }
 
 void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals nd;
     if (b.getNumChannels() < 2) return;
+    juce::dsp::AudioBlock<float> inputBlock (b);
+    auto processingBlock = oversampling ? oversampling->processSamplesUp (inputBlock) : inputBlock;
     auto val = [this] (const char* id) { return apvts.getRawParameterValue (id)->load(); };
     const auto gainL = (int) val ("inGainL"), gainR = (int) val ("inGainR");
     const auto thrL = val ("acThrL"), thrR = val ("acThrR");
@@ -69,11 +79,11 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
     chLeft.setControls (gainL, thrL, timeL, balL); chLat.setControls (gainL, thrL, timeL, balL);
     chRight.setControls (gainR, thrR, timeR, balR); chVert.setControls (gainR, thrR, timeR, balR);
     const float targetMode = val ("mode") > 0.5f ? 1.0f : 0.0f;
-    float* l = b.getWritePointer (0);
-    float* r = b.getWritePointer (1);
+    float* l = processingBlock.getChannelPointer (0);
+    float* r = processingBlock.getChannelPointer (1);
     const float targetPower = val ("power") >= 0.5f ? 1.0f : 0.0f;
-    const float powerStep = 1.0f / juce::jmax (1.0f, (float) (sr * 0.010));
-    for (int n = 0; n < b.getNumSamples(); ++n)
+    const float powerStep = 1.0f / juce::jmax (1.0f, (float) (processingSampleRate * 0.010));
+    for (int n = 0; n < (int) processingBlock.getNumSamples(); ++n)
     {
         const double dryL = l[n], dryR = r[n];
         double lrL = chLeft.process (dryL);
@@ -97,6 +107,8 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
         l[n] = (float) (dryL + (wetL - dryL) * powerMix);
         r[n] = (float) (dryR + (wetR - dryR) * powerMix);
     }
+    if (oversampling) oversampling->processSamplesDown (inputBlock);
+
     // The original selector reads plate-current bank A, a zero/null position, or bank B.
     // The zero-pot value is an internal calibration offset; the meter's final VU scale remains uncalibrated.
     meterStageL.balanceOhms = val("balanceL");
