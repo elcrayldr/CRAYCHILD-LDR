@@ -11,6 +11,26 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
     const float radius = std::min(w, h) * 0.36f;
     const float angle = start + proportion * (end - start);
 
+    // Small BALANCE / ZERO screwdriver trims are drawn as slotted calibration screws.
+    if (radius < 25.0f)
+    {
+        g.setColour(Colour(0x99000000));
+        g.fillEllipse(cx - radius - 1.5f, cy - radius + 1.5f, (radius + 1.5f) * 2.0f, (radius + 1.5f) * 2.0f);
+        ColourGradient screw(Colour(0xffd7d4ca), cx - radius, cy - radius,
+                             Colour(0xff34393a), cx + radius, cy + radius, false);
+        g.setGradientFill(screw);
+        g.fillEllipse(cx - radius, cy - radius, radius * 2.0f, radius * 2.0f);
+        g.setColour(Colour(0xfff0ede2));
+        g.drawEllipse(cx - radius, cy - radius, radius * 2.0f, radius * 2.0f, 1.0f);
+        g.setColour(Colour(0xff202527));
+        g.drawLine(cx - std::cos(angle) * radius * 0.62f, cy - std::sin(angle) * radius * 0.62f,
+                   cx + std::cos(angle) * radius * 0.62f, cy + std::sin(angle) * radius * 0.62f, 2.8f);
+        g.setColour(Colour(0xffd8d5ca));
+        g.drawLine(cx - std::cos(angle) * radius * 0.55f, cy - std::sin(angle) * radius * 0.55f,
+                   cx + std::cos(angle) * radius * 0.55f, cy + std::sin(angle) * radius * 0.55f, 0.8f);
+        return;
+    }
+
     g.setColour(Colour(0x99000000));
     g.fillEllipse(cx - radius - 3.0f, cy - radius + 2.0f, (radius + 3.0f) * 2.0f, (radius + 3.0f) * 2.0f);
 
@@ -154,11 +174,15 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
     };
 
     setupDial(meterSelL, 0, 2, 1, 1);
+    setupDial(balanceTrimL, -50, 50, 0.1, 0);
+    setupDial(zeroTrimL, -1, 1, 0.001, 0);
     setupDial(inputGainL, 0, 20, 1, 13);
     setupDial(thresholdL, 0, 10, 0.01, 0);
     setupDial(timeConstantL, 0, 5, 1, 2);
 
     setupDial(meterSelR, 0, 2, 1, 1);
+    setupDial(balanceTrimR, -50, 50, 0.1, 0);
+    setupDial(zeroTrimR, -1, 1, 0.001, 0);
     setupDial(inputGainR, 0, 20, 1, 13);
     setupDial(thresholdR, 0, 10, 0.01, 0);
     setupDial(timeConstantR, 0, 5, 1, 2);
@@ -172,10 +196,14 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
 
     auto& state = processor.apvts;
     meterSelLAttachment = std::make_unique<SliderAttachment>(state, "meterL", meterSelL);
+    balanceTrimLAttachment = std::make_unique<SliderAttachment>(state, "balanceL", balanceTrimL);
+    zeroTrimLAttachment = std::make_unique<SliderAttachment>(state, "zeroL", zeroTrimL);
     inputGainLAttachment = std::make_unique<SliderAttachment>(state, "inGainL", inputGainL);
     thresholdLAttachment = std::make_unique<SliderAttachment>(state, "acThrL", thresholdL);
     timeConstantLAttachment = std::make_unique<SliderAttachment>(state, "timeCL", timeConstantL);
     meterSelRAttachment = std::make_unique<SliderAttachment>(state, "meterR", meterSelR);
+    balanceTrimRAttachment = std::make_unique<SliderAttachment>(state, "balanceR", balanceTrimR);
+    zeroTrimRAttachment = std::make_unique<SliderAttachment>(state, "zeroR", zeroTrimR);
     inputGainRAttachment = std::make_unique<SliderAttachment>(state, "inGainR", inputGainR);
     thresholdRAttachment = std::make_unique<SliderAttachment>(state, "acThrR", thresholdR);
     timeConstantRAttachment = std::make_unique<SliderAttachment>(state, "timeCR", timeConstantR);
@@ -188,8 +216,8 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
 Fairchild670Editor::~Fairchild670Editor()
 {
     stopTimer();
-    for (auto* s : { &meterSelL, &inputGainL, &thresholdL, &timeConstantL,
-                     &meterSelR, &inputGainR, &thresholdR, &timeConstantR, &modeSelector })
+    for (auto* s : { &meterSelL, &balanceTrimL, &zeroTrimL, &inputGainL, &thresholdL, &timeConstantL,
+                     &meterSelR, &balanceTrimR, &zeroTrimR, &inputGainR, &thresholdR, &timeConstantR, &modeSelector })
         s->setLookAndFeel(nullptr);
     powerButton.setLookAndFeel(nullptr);
 }
@@ -281,12 +309,30 @@ void Fairchild670Editor::paint(Graphics& g)
                          Justification::centred, 1);
     };
 
-    label(255, 270, "METERING", meterModeText(roundToInt(meterSelL.getValue())));
+    g.setColour(Colour(0xffd6d2c5));
+    g.setFont(Font(9.5f * sy, Font::bold));
+    g.drawFittedText("METERING", roundToInt(255*sx), roundToInt(130*sy), roundToInt(135*sx), roundToInt(14*sy), Justification::centred, 1);
+    g.setColour(Colour(0xffaeb2ac));
+    g.setFont(Font(8.5f * sy));
+    g.drawFittedText(meterModeText(roundToInt(meterSelL.getValue())), roundToInt(255*sx), roundToInt(235*sy), roundToInt(135*sx), roundToInt(12*sy), Justification::centred, 1);
+    g.setColour(Colour(0xffd6d2c5));
+    g.setFont(Font(8.0f * sy, Font::bold));
+    g.drawFittedText("BAL", roundToInt(265*sx), roundToInt(285*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
+    g.drawFittedText("ZERO", roundToInt(327*sx), roundToInt(285*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
     label(405, 270, "INPUT GAIN", "STEP " + String(roundToInt(inputGainL.getValue())));
     label(555, 270, "LATERAL THRESHOLD", String(thresholdL.getValue(), 1));
     label(705, 270, "TIME CONSTANT", String(roundToInt(timeConstantL.getValue()) + 1));
 
-    label(255, 492, "METERING", meterModeText(roundToInt(meterSelR.getValue())));
+    g.setColour(Colour(0xffd6d2c5));
+    g.setFont(Font(9.5f * sy, Font::bold));
+    g.drawFittedText("METERING", roundToInt(255*sx), roundToInt(352*sy), roundToInt(135*sx), roundToInt(14*sy), Justification::centred, 1);
+    g.setColour(Colour(0xffaeb2ac));
+    g.setFont(Font(8.5f * sy));
+    g.drawFittedText(meterModeText(roundToInt(meterSelR.getValue())), roundToInt(255*sx), roundToInt(457*sy), roundToInt(135*sx), roundToInt(12*sy), Justification::centred, 1);
+    g.setColour(Colour(0xffd6d2c5));
+    g.setFont(Font(8.0f * sy, Font::bold));
+    g.drawFittedText("BAL", roundToInt(265*sx), roundToInt(507*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
+    g.drawFittedText("ZERO", roundToInt(327*sx), roundToInt(507*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
     label(405, 492, "INPUT GAIN", "STEP " + String(roundToInt(inputGainR.getValue())));
     label(555, 492, "VERTICAL THRESHOLD", String(thresholdR.getValue(), 1));
     label(705, 492, "TIME CONSTANT", String(roundToInt(timeConstantR.getValue()) + 1));
@@ -324,12 +370,16 @@ void Fairchild670Editor::resized()
     place(meterLeft, 42, 137, 190, 160);
     place(meterRight, 42, 362, 190, 160);
 
-    place(meterSelL, 255, 145, 135, 120);
+    place(meterSelL, 255, 145, 135, 88);
+    place(balanceTrimL, 265, 247, 50, 38);
+    place(zeroTrimL, 327, 247, 50, 38);
     place(inputGainL, 405, 145, 135, 120);
     place(thresholdL, 555, 145, 135, 120);
     place(timeConstantL, 705, 145, 135, 120);
 
-    place(meterSelR, 255, 367, 135, 120);
+    place(meterSelR, 255, 367, 135, 88);
+    place(balanceTrimR, 265, 469, 50, 38);
+    place(zeroTrimR, 327, 469, 50, 38);
     place(inputGainR, 405, 367, 135, 120);
     place(thresholdR, 555, 367, 135, 120);
     place(timeConstantR, 705, 367, 135, 120);
