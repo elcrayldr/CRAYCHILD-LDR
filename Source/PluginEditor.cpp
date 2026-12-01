@@ -314,7 +314,9 @@ void Fairchild670Editor::paint(Graphics& g)
     // Fine brushed-metal highlights, deliberately restrained.
     g.setColour(Colour(0x16ffffff));
     for (int x = 26; x < 1170; x += 7)
-        g.drawVerticalLine(roundToInt(x * sx), roundToInt(22 * sy), roundToInt(616 * sy));
+        g.drawVerticalLine(static_cast<float>(roundToInt(x * sx)),
+                           static_cast<float>(roundToInt(22 * sy)),
+                           static_cast<float>(roundToInt(616 * sy)));
 
     g.setColour(Colour(0xffd8d5ca));
     g.setFont(Font(FontOptions(25.0f * sy, Font::bold)));
@@ -333,8 +335,12 @@ void Fairchild670Editor::paint(Graphics& g)
     g.drawFittedText("RIGHT / VERTICAL", roundToInt(260*sx), roundToInt(337*sy), roundToInt(600*sx), roundToInt(20*sy),
                      Justification::centredLeft, 1);
     g.setColour(Colour(0xff656d6e));
-    g.drawHorizontalLine(roundToInt(132*sy), roundToInt(250*sx), roundToInt(875*sx));
-    g.drawHorizontalLine(roundToInt(356*sy), roundToInt(250*sx), roundToInt(875*sx));
+    g.drawHorizontalLine(static_cast<float>(roundToInt(132 * sy)),
+                          static_cast<float>(roundToInt(250 * sx)),
+                          static_cast<float>(roundToInt(875 * sx)));
+    g.drawHorizontalLine(static_cast<float>(roundToInt(356 * sy)),
+                          static_cast<float>(roundToInt(250 * sx)),
+                          static_cast<float>(roundToInt(875 * sx)));
 
     auto label = [&g, sx, sy](int x, int y, const String& title, const String& value)
     {
