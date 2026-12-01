@@ -8,7 +8,7 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
                                                                float proportion, float start, float end, Slider& slider)
 {
     const float cx = x + w * 0.5f, cy = y + h * 0.48f;
-    const float radius = std::min(w, h) * 0.36f;
+    const float radius = std::min(w, h) * (slider.getName().startsWith("TIME_CONSTANT") ? 0.27f : 0.36f);
     const float angle = start + proportion * (end - start);
 
     // The original BAL / ZERO / BAL selector is a three-position rotary switch,
