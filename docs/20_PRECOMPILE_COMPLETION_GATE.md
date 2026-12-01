@@ -18,10 +18,10 @@ The current development work is on `dev/precompile-finalization`. The branch is 
 | RIGHT time constant | `timeCR` | Six-position slider | Channel B timing network | Connected; right-side schematic values still need separate tracing |
 | LEFT metering | `meterL` | BAL / ZERO / BAL selector | Bank A / differential / bank B meter source | Connected; meter movement scale uncalibrated |
 | RIGHT metering | `meterR` | BAL / ZERO / BAL selector | Bank A / differential / bank B meter source | Connected; meter movement scale uncalibrated |
-| LEFT BAL trim | `balanceL` | Small front screwdriver trim | Differential plate-current balance | Connected to meter-bank model; audio-path asymmetry not modeled |
-| LEFT ZERO trim | `zeroL` | Small front screwdriver trim | Meter null offset | Connected; normalized offset, not physical potentiometer resistance |
-| RIGHT BAL trim | `balanceR` | Small front screwdriver trim | Differential plate-current balance | Connected to meter-bank model; audio-path asymmetry not modeled |
-| RIGHT ZERO trim | `zeroR` | Small front screwdriver trim | Meter null offset | Connected; normalized offset, not physical potentiometer resistance |
+| LEFT BAL trim | `balanceL` | Small front screwdriver trim | 100 ohm pot position mapped to complementary ±50 ohm balance legs | Connected to meter-bank model; audio-path asymmetry not modeled |
+| LEFT ZERO trim | `zeroL` | Small front screwdriver trim | 2.5 kohm pot position; -18.8 V to ground, nominal -7.2 V | Connected to meter null and legacy gain-law bias shift; actual WDF grid-bias network pending |
+| RIGHT BAL trim | `balanceR` | Small front screwdriver trim | 100 ohm pot position mapped to complementary ±50 ohm balance legs | Connected to meter-bank model; audio-path asymmetry not modeled |
+| RIGHT ZERO trim | `zeroR` | Small front screwdriver trim | 2.5 kohm pot position; -18.8 V to ground, nominal -7.2 V | Connected to meter null and legacy gain-law bias shift; actual WDF grid-bias network pending |
 | Mode selector | `mode` | Two-position lever | L/R or lateral/vertical matrix routing | Connected; exact S301 winding topology remains inferred |
 | Power | `power` | Mechanical toggle with pilot lamp | 10 ms wet/dry crossfade | Connected in source; click-free behavior not yet measured |
 
@@ -42,7 +42,7 @@ The current development work is on `dev/precompile-finalization`. The branch is 
 - [ ] Refit the 6386 model to original GE ET-T1113 transfer/plate curves at 100–300 V; the current model still uses Tung-Sol reissue weights.
 - [ ] Integrate and validate the DAFx-12 WDF push/pull signal stage using the GE tube model and nonlinear tube-port solver; the current active audio path is still a static gain-law approximation.
 - [ ] Use two 6386 triode sections per push/pull half in the WDF signal stage; the current legacy `PushPullStage` multiplicity is not the DAFx topology.
-- [ ] Connect the front-panel ZERO trim to the signal-stage grid bias (DAFx nominal Vbias=-7.2 V), not only the meter null.
+- [ ] Replace the legacy ZERO control-voltage shift with the actual grid-bias network in the WDF signal stage (DAFx nominal Vbias=-7.2 V).
 - [ ] Connect the front-panel BALANCE trim to the push/pull balance network (DAFx nominal R11=R21=705 ohm and Vbal=-3.1 V), not only the meter-bank current.
 - [ ] Validate the bilinear current-source timing update against DAFx time-domain traces and the manual's release-time criteria; the active plugin still uses the previous voltage-source path.
 - [ ] Integrate the DAFx hybrid sidechain and current-source timing network; the new candidate class is not yet active.
