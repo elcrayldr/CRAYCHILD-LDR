@@ -12,7 +12,7 @@ class TimingNetwork {
 public:
     double rSrc = 1000.0;  // UNKNOWN, placeholder only for attack shaping
     void setPosition(int pos) { p = std::clamp(pos, 1, 6); configure(); }
-    void reset(double v = 0.0) { vc = std::isfinite(v) ? std::max(0.0, v) : 0.0; vb1 = vc; vb2 = vc; }
+    void reset(double v = 0.0) { vc = std::isfinite(v) ? std::max(0.0, v) : 0.0; vb1 = vc; vb2 = vc; directCapCurrent = 0.0; }
     double voltage() const { return vc; }
 
     // vs: open-circuit control voltage the rectifier would reach (>=0). dt in seconds.
@@ -76,10 +76,15 @@ public:
         }
 
         const double vn = numerator / denominator;
+        if (!std::isfinite(vn) || vn < 0.0)
+        {
+            vc = vb1 = vb2 = directCapCurrent = 0.0;
+            return vc;
+        }
         if (hasB1) vb1 = (vb1 * (1.0 - a1) + a1 * (vn + oldV)) / (1.0 + a1);
         if (hasB2) vb2 = (vb2 * (1.0 - a2) + a2 * (vn + oldV)) / (1.0 + a2);
         directCapCurrent = gT * (vn - oldV) - directCapCurrent;
-        vc = std::isfinite(vn) ? std::max(0.0, vn) : 0.0;
+        vc = vn;
         return vc;
     }
 
