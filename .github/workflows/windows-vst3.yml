@@ -1,0 +1,33 @@
+name: Windows VST3 build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "CMakeLists.txt"
+      - "Source/**"
+      - "Tests/**"
+      - ".github/workflows/windows-vst3.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-vst3:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure with CMake and pinned JUCE
+        run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build VST3
+        run: cmake --build build --config Release --target CrayLdrFairchild670_VST3 --parallel 2
+
+      - name: Build standalone DSP tests
+        run: cmake --build build --config Release --target test_dsp test_stage test_limiter --parallel 2
+
+      - name: Run standalone DSP tests
+        run: ctest --test-dir build -C Release --output-on-failure
