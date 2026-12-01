@@ -15,8 +15,8 @@ This document records the calibration parameters consumed by the DSP. A numerica
 | `stageGainDb` | 7 dB | DOCUMENTED SPEC | Manual gain without limiting |
 | `bPlus` | 240 V | DOCUMENTED / SCHEMATIC | Regulated B+ value used by the current stage model |
 | `rk` | 730 ohm | INFERRED | R103 680 ohm plus half of R105 100 ohm |
-| `balanceL`, `balanceR` | 0 ohm | PROVISIONAL | Front-panel R105/R205 balance screwdriver trim from centre; ±50 ohm equivalent range |
-| `zeroL`, `zeroR` | 0 | PROVISIONAL | Internal meter null offset normalised to idle plate current; not a physical resistance value |
+| `balanceL`, `balanceR` | 0.5 position | SCHEMATIC-DERIVED / PROVISIONAL | 100 ohm front-panel R105/R205 pots; mapped to complementary ±50 ohm offsets around nominal 705 ohm balance legs |
+| `zeroL`, `zeroR` | 0.383 position | SCHEMATIC-DERIVED / PROVISIONAL | 2.5 kohm linear front-panel pot between -18.8 V and ground; nominal wiper -7.2 V (DAFx-12 grid-bias reference) |
 
 ## Curve fitting and validation limits
 
@@ -47,7 +47,7 @@ The file uses one `key=value` pair per line. It is read in `prepareToPlay`, neve
 | `bPlus` | 50–500 |
 | `rk` | 10–10,000 |
 
-These are defensive input limits, not claims about valid Fairchild component tolerances. The front-panel BALANCE and ZERO screwdriver trimmers are APVTS parameters saved with the plugin state, not calibration.cfg entries.
+These are defensive input limits, not claims about valid Fairchild component tolerances. The front-panel BALANCE and ZERO screwdriver trimmers are APVTS parameters saved with the plugin state, not calibration.cfg entries. BALANCE is represented as a 0–1 pot position (0.5 nominal); ZERO is represented as a 0–1 pot position (7.2/18.8 nominal).
 
 Example:
 ```ini
@@ -66,10 +66,11 @@ rk=730
 ## Front-panel meter trims
 
 The small BALANCE and ZERO screwdriver trims beneath each metering selector are front-panel controls:
-- `balanceL`, `balanceR`: ±50 ohm equivalent balance travel around the centre of the 100 ohm R105/R205 adjustment.
-- `zeroL`, `zeroR`: normalised meter-null offsets in the current meter model; these are not physical potentiometer resistance values.
+- `balanceL`, `balanceR`: 0–1 position of the 100 ohm R105/R205 trimmer pair; the current meter model maps this to complementary ±50 ohm offsets around 705 ohm nominal legs.
+- `zeroL`, `zeroR`: 0–1 position of the 2.5 kohm ZERO trimmer between -18.8 V and ground. Position 7.2/18.8 gives the DAFx-12 nominal -7.2 V grid bias.
+- The legacy gain-law path converts ZERO movement into an equivalent control-voltage shift with 5 ms smoothing. This is a functional approximation; the full WDF signal stage must apply the actual grid bias and cathode/balance network.
 
-They are saved as APVTS parameters in the plugin state and are not read from `calibration.cfg`. The BALANCE trim currently affects the meter-bank model only; audio-path asymmetry is not modelled yet.
+They are saved as APVTS parameters in the plugin state and are not read from `calibration.cfg`. The BALANCE trim currently affects the meter-bank model only; push/pull audio-path asymmetry is not yet modeled. The exact R105/R205 transfer law remains provisional until the schematic is traced pin by pin.
 
 ## Remaining work
 
