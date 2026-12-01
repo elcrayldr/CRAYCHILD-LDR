@@ -74,3 +74,4 @@ These values are now transcribed into `Source/dsp/TransformerProfiles.h` as expl
 - GroupDIY, “Winding Specs Of Audio Transformers For The Fairchild 670” (Jan 2008): https://groupdiy.com/threads/winding-specs-of-audio-transfomerers-for-the-fairchild-670.26024/
 - GroupDIY, “Fairchild 660/670 Transformers” (Mar 2010): https://groupdiy.com/threads/fairchild-660-670-transformers.38020/
 - Sowter, “Vintage Compressor Transformers A to K” (replacement designs 8344E/8345E/8346E/9643S): https://www.sowter.co.uk/acatalog/VINTAGE-COMPRESSOR-TRANSFORMERS-A-to-K.html
+- Triad Magnetics, HS-52 manufacturer datasheet, publish date 29 February 2024: https://www.triadmagnetics.com/Asset/HS-52_2-29-24-1-.pdf
