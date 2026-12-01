@@ -14,10 +14,10 @@ namespace f670 {
 // Deliberately NOT yet a complete Fairchild signal amplifier: the T101/T102
 // transformer networks, inter-bank cathode bypass capacitor and measured
 // input/output voltage calibration are not included here. An optional static
-// plate-to-plate load-line term can be supplied, but has no default because
-// the original T102 load remains unknown. The output is differential plate current in amperes, not
-// calibrated audio volts. Keep this core isolated until those blocks are
-// connected and validated.
+// plate-to-plate load-line term can be supplied. The generic core defaults to
+// no load; TubeLimiterPath supplies a provisional 20 kΩ value from the Triad
+// HS-52 datasheet, pending confirmation of the original Fairchild tap wiring.
+// The output is differential plate current in amperes, not calibrated audio volts.
 class PushPullAudioStage {
 public:
     double bPlus = 240.0;
