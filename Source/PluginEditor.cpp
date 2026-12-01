@@ -395,15 +395,11 @@ void Fairchild670Editor::paint(Graphics& g)
     g.drawHorizontalLine(roundToInt(132*sy), roundToInt(250*sx), roundToInt(875*sx));
     g.drawHorizontalLine(roundToInt(356*sy), roundToInt(250*sx), roundToInt(875*sx));
 
-    auto label = [&g, sx, sy](int x, int titleY, int valueY, const String& title, const String& value)
+    auto label = [&g, sx, sy](int x, int titleY, const String& title)
     {
         g.setColour(Colour(0xffd6d2c5));
         g.setFont(Font(8.5f * sy, Font::bold));
         g.drawFittedText(title, roundToInt(x*sx), roundToInt(titleY*sy), roundToInt(135*sx), roundToInt(14*sy),
-                         Justification::centred, 1);
-        g.setColour(Colour(0xff9fa39f));
-        g.setFont(Font(9.0f * sy));
-        g.drawFittedText(value, roundToInt(x*sx), roundToInt(valueY*sy), roundToInt(135*sx), roundToInt(15*sy),
                          Justification::centred, 1);
     };
 
@@ -416,9 +412,9 @@ void Fairchild670Editor::paint(Graphics& g)
     g.setFont(Font(8.0f * sy, Font::bold));
     g.drawFittedText("ZERO", roundToInt(265*sx), roundToInt(285*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
     g.drawFittedText("BAL", roundToInt(327*sx), roundToInt(285*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
-    label(405, 130, 270, "LEFT CHANNEL INPUT GAIN", "STEP " + String(roundToInt(inputGainL.getValue())));
-    label(555, 130, 270, "LEFT-LAT THRESHOLD", String(thresholdL.getValue(), 1));
-    label(705, 130, 270, "LEFT-LAT TIME CONSTANT", String(roundToInt(timeConstantL.getValue()) + 1));
+    label(405, 130, "LEFT CHANNEL INPUT GAIN");
+    label(555, 130, "LEFT-LAT THRESHOLD");
+    label(705, 130, "LEFT-LAT TIME CONSTANT");
 
     g.setColour(Colour(0xffd6d2c5));
     g.setFont(Font(9.5f * sy, Font::bold));
@@ -429,18 +425,13 @@ void Fairchild670Editor::paint(Graphics& g)
     g.setFont(Font(8.0f * sy, Font::bold));
     g.drawFittedText("ZERO", roundToInt(265*sx), roundToInt(507*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
     g.drawFittedText("BAL", roundToInt(327*sx), roundToInt(507*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
-    label(405, 352, 492, "RIGHT CHANNEL INPUT GAIN", "STEP " + String(roundToInt(inputGainR.getValue())));
-    label(555, 352, 492, "RIGHT-VERT THRESHOLD", String(thresholdR.getValue(), 1));
-    label(705, 352, 492, "RIGHT-VERT TIME CONSTANT", String(roundToInt(timeConstantR.getValue()) + 1));
+    label(405, 352, "RIGHT CHANNEL INPUT GAIN");
+    label(555, 352, "RIGHT-VERT THRESHOLD");
+    label(705, 352, "RIGHT-VERT TIME CONSTANT");
 
     g.setColour(Colour(0xffd7d2c5));
     g.setFont(Font(10.5f * sy, Font::bold));
     g.drawFittedText("AGC", roundToInt(935*sx), roundToInt(230*sy), roundToInt(165*sx), roundToInt(18*sy),
-                     Justification::centred, 1);
-    g.setColour(Colour(0xffaeb2ac));
-    g.setFont(Font(9.5f * sy));
-    g.drawFittedText(modeSelector.getValue() < 0.5 ? "LEFT RIGHT" : "LAT VERT",
-                     roundToInt(935*sx), roundToInt(405*sy), roundToInt(165*sx), roundToInt(18*sy),
                      Justification::centred, 1);
 
     // Replace the original Fairchild wordmark in its lower-panel position.
