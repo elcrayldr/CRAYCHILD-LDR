@@ -103,23 +103,51 @@ int main() {
         CHECK(invalid, "WDF transformer: invalid turns ratio rejected");
     }
 
-    // WDF three-port adaptors and passive one-port memory elements.
+    // WDF two-pass series/parallel adaptors and passive one-port memory elements.
     {
-        const double a1 = 1.3, a2 = -0.4, a3 = 0.8;
-        const double r1 = 23.0, r2 = 91.0, r3 = 47.0;
-        WDFWaves3 s, p;
-        const bool okS = WDFAdaptors::series3(a1, a2, a3, r1, r2, r3, s);
-        const bool okP = WDFAdaptors::parallel3(a1, a2, a3, r1, r2, r3, p);
-        const double pin = a1*a1/r1 + a2*a2/r2 + a3*a3/r3;
-        const double ps = s.b1*s.b1/r1 + s.b2*s.b2/r2 + s.b3*s.b3/r3;
-        const double pp = p.b1*p.b1/r1 + p.b2*p.b2/r2 + p.b3*p.b3/r3;
-        CHECK(okS && std::fabs(pin - ps) < 1.0e-12,
-              "WDF series adaptor: conserves wave power");
-        CHECK(okP && std::fabs(pin - pp) < 1.0e-12,
-              "WDF parallel adaptor: conserves wave power");
-        CHECK(WDFAdaptors::seriesReflectionFreePort3(23.0, 91.0, 114.0)
-              && WDFAdaptors::parallelReflectionFreePort3(23.0, 91.0, 1.0/(1.0/23.0+1.0/91.0)),
-              "WDF adaptors: reflection-free port resistance conditions");
+        const double aParent = 1.2, bLeft = 0.8, bRight = -0.3;
+        const double rLeft = 23.0, rRight = 91.0;
+        const double rSeries = WDFAdaptors::seriesParentResistance(rLeft, rRight);
+        const double rParallel = WDFAdaptors::parallelParentResistance(rLeft, rRight);
+        double bSeries = 0.0, bParallel = 0.0;
+        WDFIncident2 s, p;
+        const bool okS = WDFAdaptors::seriesReflected(bLeft, bRight, bSeries)
+            && WDFAdaptors::seriesIncident(aParent, bLeft, bRight, rLeft, rRight, s);
+        const bool okP = WDFAdaptors::parallelReflected(bLeft, bRight, rLeft, rRight, bParallel)
+            && WDFAdaptors::parallelIncident(aParent, bLeft, bRight, rLeft, rRight, p);
+
+        const double eSeries = (bSeries*bSeries - aParent*aParent)/rSeries
+            + (s.left*s.left - bLeft*bLeft)/rLeft
+            + (s.right*s.right - bRight*bRight)/rRight;
+        const double eParallel = (bParallel*bParallel - aParent*aParent)/rParallel
+            + (p.left*p.left - bLeft*bLeft)/rLeft
+            + (p.right*p.right - bRight*bRight)/rRight;
+        CHECK(okS && std::fabs(eSeries) < 1.0e-12,
+              "WDF series adaptor: two-pass waves conserve power");
+        CHECK(okP && std::fabs(eParallel) < 1.0e-12,
+              "WDF parallel adaptor: two-pass waves conserve power");
+
+        const double vP = 0.5 * (aParent + bSeries);
+        const double vL = 0.5 * (s.left + bLeft);
+        const double vR = 0.5 * (s.right + bRight);
+        const double iP = (aParent - bSeries) / (2.0 * rSeries);
+        const double iL = (s.left - bLeft) / (2.0 * rLeft);
+        const double iR = (s.right - bRight) / (2.0 * rRight);
+        CHECK(std::fabs(vP + vL + vR) < 1.0e-12
+              && std::fabs(iL - iR) < 1.0e-12
+              && std::fabs(iL + iP) < 1.0e-12,
+              "WDF series adaptor: voltage sum and series-current constraint");
+
+        const double vpP = 0.5 * (aParent + bParallel);
+        const double vpL = 0.5 * (p.left + bLeft);
+        const double vpR = 0.5 * (p.right + bRight);
+        const double ipP = (aParent - bParallel) / (2.0 * rParallel);
+        const double ipL = (p.left - bLeft) / (2.0 * rLeft);
+        const double ipR = (p.right - bRight) / (2.0 * rRight);
+        CHECK(std::fabs(vpP - vpL) < 1.0e-12
+              && std::fabs(vpP - vpR) < 1.0e-12
+              && std::fabs(ipP - ipL - ipR) < 1.0e-12,
+              "WDF parallel adaptor: common voltage and current sum");
 
         WDFCapacitor cap; WDFInductor ind;
         CHECK(cap.prepare(1.0e-6, 48000.0) && std::fabs(cap.R - 10.4166666667) < 1.0e-8,
