@@ -1,6 +1,7 @@
 #include "../Source/dsp/PushPullStage.h"
 #include "../Source/dsp/Tube6386GE.h"
 #include "../Source/dsp/DafxTubePort.h"
+#include "../Source/dsp/WDFIdealTransformer.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -81,6 +82,23 @@ int main() {
         CHECK(allConverged, "DAFx tube port: Newton solve converges over representative operating grid");
         CHECK(!invalid.converged && !noRoot.converged,
               "DAFx tube port: invalid resistance and out-of-domain no-root states rejected");
+    }
+
+    // WDF ideal transformer: matched-ratio transfer and lossless wave-power conservation.
+    {
+        double bp = 0.0, bs = 0.0;
+        const bool ok = WDFIdealTransformer::scatter(1.0, 0.0, 48600.0, 600.0, 9.0, bp, bs);
+        CHECK(ok && std::fabs(bp) < 1.0e-12 && std::fabs(bs - 1.0 / 9.0) < 1.0e-12,
+              "WDF transformer: matched 9:1 voltage transfer");
+        const double rp = 37.0, rs = 820.0, n = 1.0 / 17.0;
+        const double ap = 2.3, as = -0.7;
+        WDFIdealTransformer::scatter(ap, as, rp, rs, n, bp, bs);
+        const double pin = ap * ap / rp + as * as / rs;
+        const double pout = bp * bp / rp + bs * bs / rs;
+        const bool invalid = !WDFIdealTransformer::scatter(1.0, 0.0, rp, rs, 0.0, bp, bs);
+        CHECK(std::fabs(pin - pout) < 1.0e-12,
+              "WDF transformer: scattering conserves wave power for arbitrary port resistances");
+        CHECK(invalid, "WDF transformer: invalid turns ratio rejected");
     }
 
     // 1. Tube fit vs reissue datasheet points
