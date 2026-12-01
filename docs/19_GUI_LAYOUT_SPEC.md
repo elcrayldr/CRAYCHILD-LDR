@@ -25,8 +25,8 @@ Main panel:
 9. RIGHT-VERT THRESHOLD: 0–10, continuously variable.
 10. RIGHT-VERT TIME CONSTANT: positions 1–6.
 11. MODE SELECTOR: LEFT-RIGHT / LAT-VERT.
-12. Small BALANCE screwdriver trimmer beneath each metering selector.
-13. Small ZERO screwdriver trimmer beneath each metering selector.
+12. Small ZERO screwdriver trimmer to the left beneath each metering selector.
+13. Small BALANCE screwdriver trimmer to the right beneath each metering selector.
 
 Beneath-panel/service controls:
 - DC THRESHOLD screwdriver adjustment per channel.
@@ -50,7 +50,7 @@ The BALANCE and ZERO screwdriver trims are on the front panel and must be repres
 - Two large analog meters stacked vertically on the left.
 - Two horizontal control rows: LEFT-LAT above, RIGHT-VERT below.
 - Mode selector at the right side, power switch at the left.
-- Reproduce the original dark control panel, restrained metal chassis, original rotary-control hierarchy and all-caps legends. Replace only the FAIRCHILD brand mark with CRAY LDR branding.
+- Reproduce the original dark control panel, restrained metal chassis, original rotary-control hierarchy and all-caps legends. Replace only the FAIRCHILD wordmark at the lower centre of the panel with the CRAY LDR wordmark; retain the MODEL 670 identification and control legends.
 - Do not use a generic modern compressor layout, spectrum display, extra EQ, mix, sidechain or oversampling controls.
 - Build the GUI with vector-drawn controls and hardware-style shading; use no low-resolution third-party panel image as a background.
 - Make the editor resizable while preserving panel proportions; all controls must remain legible at the minimum size.
@@ -62,6 +62,6 @@ The BALANCE and ZERO screwdriver trims are on the front panel and must be repres
 - The GenericAudioProcessorEditor placeholder has been replaced with a custom vector-drawn hardware panel: two cream-face analog meter displays, two control rows, engraved numeric scales for input gain / threshold / time constant, three-position BAL / ZERO / BAL rotary metering selectors, small BALANCE and ZERO screwdriver trims, a two-position mode lever, and a mechanical POWER toggle with pilot lamp.
 - The control layout follows the original panel hierarchy: meters at left, metering selectors and their small trims, then input gain / threshold / time constant, with the mode selector at right.
 - Resizing now preserves the 1200:640 design aspect ratio and letterboxes rather than stretching the panel.
-- The meter face deliberately has no invented dB/VU numerals; the absolute movement and scale are not calibrated.
-- The source-level layout has been compared with available front-panel photographs, but an actual JUCE render/screenshot review and Windows build are still pending.
+- The meter face deliberately has no invented dB/VU numerals; the absolute movement and scale are not calibrated. The ZERO screwdriver trim is on the left and BALANCE is on the right, matching the front-panel photograph.
+- The source-level layout has been compared with available front-panel photographs, but an actual JUCE render/screenshot review and Windows build are still pending. The CRAY LDR wordmark has been moved to the original lower-panel branding position.
 - The meter movement and VU scale are not yet calibrated.
