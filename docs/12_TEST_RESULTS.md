@@ -58,8 +58,10 @@ Latest revision:
 
 - 5 ms one-pole smoothing for input gain and AC-threshold automation.
 - 10 ms linear crossfade for POWER on/off instead of an instantaneous bypass.
+- Host-reported tail length set to the documented 25-second maximum release.
+- Nonlinear meter-current calculations moved from the audio callback to the editor timer.
 - Regression test added for input-gain smoothing; not executed yet.
-- Custom vector editor refinements: cream meter faces, physical BAL/ZERO/BAL selector positions, engraved scales, two-position mode lever, power toggle and aspect-ratio-preserving resize.
+- Custom vector editor refinements: cream meter faces, physical BAL/ZERO/BAL selector positions, ZERO-left / BAL-right trims, exact 0–20 (2 dB), 0–10 (1-unit) and 1–6 scales, two-position AGC lever, power toggle and aspect-ratio-preserving resize.
 - The APVTS meter choices now distinguish BAL A / ZERO / BAL B for host automation while the panel itself retains the original BAL / ZERO / BAL legends.
 
 ## Known deviations and missing validation
