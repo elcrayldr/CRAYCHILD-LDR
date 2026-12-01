@@ -8,7 +8,7 @@
 7. Duplicate/typo designators: C107 x2, R120 x2, V144, A136, R3C6, V1068, R220K, A243, R238/C238 at timing deck.
 8. Left/right sidechain value differences: R134 860 vs R234 560; C105 20 nF vs C205 10 MMF; R137 220K vs R237 220; R230 150M vs R130 150K. Misprints or real: undecided.
 9. S301 deck-by-deck wiring (A-K) not yet traced.
-10. NOTE 3 / C301 not yet read. Transformer ratios and magnetic parameters are only partially constrained by secondary original-unit reports; exact winding connections and complete electrical data remain UNKNOWN (docs/18_TRANSFORMER_RESEARCH.md). A generic linear equivalent and separate DAFx-12 research profiles now exist in code, but neither establishes original Fairchild transformer specifications or is active in the signal path.
+10. NOTE 3 / C301 not yet read. T102/T202 are now strongly identified as Triad HS-52 by an original-unit report cross-checked against the current manufacturer datasheet: 5.6:1, 20k/5k primary options, 600/250/150/62.5 secondary taps, 360 H minimum. Exact 1959 pin/tap connection and leakage/capacitance/core-loss parameters remain unresolved. T101/T103/T104 still have incomplete electrical data (docs/18_TRANSFORMER_RESEARCH.md). A generic linear equivalent and separate DAFx-12 profiles exist in code, but neither is active in the signal path.
 11. IM graph legend (p.6) partly illegible.
 12. Tap labelling differs between T104 and T204.
 13. 6386 symbols: confirm that "V101A V102A" means two A halves in parallel by reading the heater/cathode wiring; electrode names need the 6386 datasheet.
