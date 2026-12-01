@@ -18,7 +18,7 @@ This is a peer-reviewed engineering model and a strong implementation reference.
 | Germanium bridge and current saturation | Eqs. 12–14, Vd=0.3 V, λ=10, Rout=160 Ω, Imax=0.5 A | `DafxSidechain.h` | Candidate only |
 | Six-position timing network | Fig. 8 / Table 3 | `TimingNetwork::stepCurrent()` | Candidate current-source drive; old limiter still uses voltage-source `step()` |
 | Signal amplifier push/pull stage | Figs. 5–6, Eqs. 4–9 | Not integrated | Next major DSP task |
-| WDF passive primitives | DAFx-12 Sec. 3, Figs. 3–4 | `WDFAdaptors.h`, `WDFLinearElements.h`, `WDFIdealTransformer.h` | Energy-conserving adaptors and ideal elements exist; complete transformer tree not assembled |
+| WDF passive primitives | DAFx-12 Sec. 3, Figs. 3–4 | `WDFAdaptors.h`, `WDFLinearElements.h`, `WDFIdealTransformer.h` | Energy-conserving scattering primitives exist and pass power-conservation tests; port orientation/reflection-free conditions still need validation in the assembled transformer tree |
 | Signal and sidechain transformers | Table 2 | `WDFIdealTransformer.h` provides the lossless ideal two-port primitive | Winding loss/leakage/core loss and circuit tree are not integrated; model values are secondary evidence, not original-unit measurements |
 
 ## GE 6386 equation
