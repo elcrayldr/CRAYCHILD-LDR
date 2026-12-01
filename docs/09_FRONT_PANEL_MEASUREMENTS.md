@@ -2,7 +2,7 @@
 
 ## Corrected source finding
 
-The December 1959 instruction-manual scan hosted at The History of Recording contains a front-panel photograph on printed page 3 (PDF page 3 in the browser's page numbering), together with an interior chassis photograph. The earlier note claiming that the manual contains no front-panel photograph was incorrect and is superseded by this document.
+The December 1959 instruction-manual scan hosted at The History of Recording contains a front-panel photograph on PDF page 3 of the hosted scan (the printed-page label is not reliably associated with the flattened text extraction), together with an interior chassis photograph. The earlier note claiming that the manual contains no front-panel photograph was incorrect and is superseded by this document.
 
 Reference:
 - December 1959 Fairchild 670 instruction manual and schematic: https://thehistoryofrecording.com/Manuals/Fairchild/Fairchild_670_stereo_limiting_amplifier_instructions_Schematics.pdf
