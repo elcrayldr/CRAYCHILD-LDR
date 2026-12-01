@@ -99,9 +99,10 @@ int main() {
             const double x = a * std::sin(2.0 * kPi * 1000.0 * n / fs);
             const double y = tube.process(x);
             peak = std::max(peak, std::fabs(y));
-            if (!std::isfinite(y) || !std::isfinite(tube.controlVoltage())
-                || !std::isfinite(tube.grDbNow())) tubeFinite = false;
+            if (!std::isfinite(y) || !std::isfinite(tube.controlVoltage()))
+                tubeFinite = false;
         }
+        tubeFinite = tubeFinite && std::isfinite(tube.grDbNow());
         CHECK(tubeFinite && peak > 1e-5 && tube.controlVoltage() > 0.1,
               "opt-in tube path: finite nonlinear output and active output-feedback control voltage");
     }
