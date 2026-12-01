@@ -248,6 +248,27 @@ int main() {
               "DAFx input transformer: both documented ratio conventions remain finite and transfer signal");
     }
 
+    // Input-transformer stability across supported sample rates.
+    {
+        const auto params = DafxTransformerCoreParams::signalInput();
+        bool allRatesFinite = true;
+        for (double fs : {44100.0, 48000.0, 88200.0, 96000.0, 192000.0}) {
+            DafxInputTransformer transformer(1.0 / 9.0);
+            allRatesFinite = transformer.prepare(fs, params, 600.0, 1360.0) && allRatesFinite;
+            double energy = 0.0;
+            const int count = (int) fs;
+            for (int n = 0; n < count; ++n) {
+                const double x = 0.1 * std::sin(2.0 * 3.14159265358979323846 * 997.0 * n / fs);
+                const double y = transformer.process(x);
+                allRatesFinite = allRatesFinite && std::isfinite(y);
+                if (n > count / 2) energy += y * y;
+            }
+            allRatesFinite = allRatesFinite && energy > 1.0e-12;
+        }
+        CHECK(allRatesFinite,
+              "DAFx input transformer: finite, nonzero 997 Hz response from 44.1 to 192 kHz");
+    }
+
     // Sidechain input transformer uses its own DAFx-12 Table 2 parameter set.
     {
         const auto params = DafxTransformerCoreParams::sidechainInput();
