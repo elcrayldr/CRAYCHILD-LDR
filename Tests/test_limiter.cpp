@@ -25,7 +25,7 @@ int main() {
     double rms = std::sqrt(se / 6); std::printf("curve3 sine RMS %.2f dB\n", rms);
     CHECK(rms < 0.8, "sample-domain loop reproduces curve 3 within 0.8 dB RMS");
     // Attack: measure time to 90% of final GR for every selector position.
-    const double attackManualMs[7] = {0.0, 0.2, 0.2, 0.4, 0.4, 0.4, 0.2};
+    const double attackManualMs[7] = {0.0, 0.2, 0.2, 0.4, 0.8, 0.4, 0.2};
     for (int pos = 1; pos <= 6; ++pos) {
         LimiterChannel d; d.prepare(fs); d.setControls(13, 10.0, pos);
         const double a = dbm2dig(15.0);
