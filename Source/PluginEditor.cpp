@@ -1,1 +1,347 @@
 #include "PluginEditor.h"
+#include <algorithm>
+#include <cmath>
+
+using namespace juce;
+
+void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int x, int y, int w, int h,
+                                                               float proportion, float start, float end, Slider&)
+{
+    const float cx = x + w * 0.5f, cy = y + h * 0.48f;
+    const float radius = std::min(w, h) * 0.36f;
+    const float angle = start + proportion * (end - start);
+
+    g.setColour(Colour(0x99000000));
+    g.fillEllipse(cx - radius - 3.0f, cy - radius + 2.0f, (radius + 3.0f) * 2.0f, (radius + 3.0f) * 2.0f);
+
+    ColourGradient body(Colour(0xffd5d4cb), cx - radius, cy - radius,
+                        Colour(0xff292d30), cx + radius, cy + radius, false);
+    body.addColour(0.48, Colour(0xff777b7b));
+    g.setGradientFill(body);
+    g.fillEllipse(cx - radius, cy - radius, radius * 2.0f, radius * 2.0f);
+
+    g.setColour(Colour(0xffe6e3d8));
+    g.drawEllipse(cx - radius, cy - radius, radius * 2.0f, radius * 2.0f, 1.4f);
+    g.setColour(Colour(0xff16191b));
+    g.drawEllipse(cx - radius + 4.0f, cy - radius + 4.0f, (radius - 4.0f) * 2.0f, (radius - 4.0f) * 2.0f, 1.0f);
+
+    for (int i = 0; i <= 10; ++i)
+    {
+        const float a = start + (end - start) * (float(i) / 10.0f);
+        const float r1 = radius + 5.0f, r2 = radius + (i % 5 == 0 ? 13.0f : 9.0f);
+        g.setColour(i % 5 == 0 ? Colour(0xffe0d9c8) : Colour(0xff8e918f));
+        g.drawLine(cx + std::cos(a) * r1, cy + std::sin(a) * r1,
+                   cx + std::cos(a) * r2, cy + std::sin(a) * r2, i % 5 == 0 ? 1.8f : 1.0f);
+    }
+
+    g.setColour(Colour(0xff111416));
+    g.drawLine(cx, cy, cx + std::cos(angle) * radius * 0.76f,
+               cy + std::sin(angle) * radius * 0.76f, 4.0f);
+    g.setColour(Colour(0xfff0eee4));
+    g.drawLine(cx, cy, cx + std::cos(angle) * radius * 0.76f - 1.0f,
+               cy + std::sin(angle) * radius * 0.76f - 1.0f, 1.2f);
+    g.setColour(Colour(0xff202426));
+    g.fillEllipse(cx - 5.0f, cy - 5.0f, 10.0f, 10.0f);
+    g.setColour(Colour(0xffbfc0b8));
+    g.drawEllipse(cx - 5.0f, cy - 5.0f, 10.0f, 10.0f, 1.0f);
+}
+
+void Fairchild670Editor::HardwareLookAndFeel::drawToggleButton(Graphics& g, ToggleButton& b,
+                                                               bool highlighted, bool down)
+{
+    auto r = b.getLocalBounds().toFloat().reduced(2.0f);
+    g.setColour(Colour(0xff090b0c));
+    g.fillRoundedRectangle(r.translated(0.0f, 2.0f), 5.0f);
+    ColourGradient plate(Colour(0xff555a5c), r.getX(), r.getY(),
+                         Colour(0xff171a1c), r.getX(), r.getBottom(), false);
+    g.setGradientFill(plate);
+    g.fillRoundedRectangle(r, 5.0f);
+    g.setColour(highlighted ? Colour(0xffd7c6a0) : Colour(0xff858985));
+    g.drawRoundedRectangle(r, 5.0f, 1.0f);
+
+    const bool on = b.getToggleState();
+    auto lamp = Rectangle<float>(r.getX() + 9.0f, r.getCentreY() - 5.0f, 10.0f, 10.0f);
+    g.setColour(on ? Colour(0xffd64b31) : Colour(0xff343a3b));
+    g.fillEllipse(lamp);
+    g.setColour(Colour(0xffc7c5bb));
+    g.drawEllipse(lamp, 1.0f);
+    g.setColour(Colour(0xffe8e4d8));
+    g.setFont(Font(13.0f, Font::bold));
+    g.drawFittedText(on ? "POWER  ON" : "POWER  OFF",
+                     b.getLocalBounds().reduced(26, 0), Justification::centred, 1);
+    if (down) g.setColour(Colour(0x22000000));
+}
+
+void Fairchild670Editor::MeterView::paint(Graphics& g)
+{
+    auto bounds = getLocalBounds().toFloat().reduced(2.0f);
+    g.setColour(Colour(0xff080a0b));
+    g.fillRoundedRectangle(bounds.translated(0.0f, 3.0f), 8.0f);
+
+    ColourGradient housing(Colour(0xffb9b8af), bounds.getX(), bounds.getY(),
+                           Colour(0xff424749), bounds.getRight(), bounds.getBottom(), false);
+    g.setGradientFill(housing);
+    g.fillRoundedRectangle(bounds, 8.0f);
+    g.setColour(Colour(0xffd7d2c4));
+    g.drawRoundedRectangle(bounds, 8.0f, 1.2f);
+
+    auto face = bounds.reduced(7.0f);
+    g.setColour(Colour(0xff101719));
+    g.fillRoundedRectangle(face, 5.0f);
+    g.setColour(Colour(0xffd5d0bd));
+    g.drawRoundedRectangle(face, 5.0f, 1.0f);
+
+    const float cx = face.getCentreX();
+    const float cy = face.getBottom() - 15.0f;
+    const float radius = std::min(face.getWidth() * 0.43f, face.getHeight() * 0.78f);
+    const float start = MathConstants<float>::pi * (200.0f / 180.0f);
+    const float finish = MathConstants<float>::pi * (340.0f / 180.0f);
+
+    Path arc;
+    for (int i = 0; i <= 48; ++i)
+    {
+        const float a = start + (finish - start) * (float(i) / 48.0f);
+        const Point<float> p(cx + std::cos(a) * radius, cy + std::sin(a) * radius * 0.82f);
+        if (i == 0) arc.startNewSubPath(p); else arc.lineTo(p);
+    }
+    g.setColour(Colour(0xffd9d4c6));
+    g.strokePath(arc, PathStrokeType(1.5f));
+
+    for (int i = 0; i <= 10; ++i)
+    {
+        const float t = float(i) / 10.0f;
+        const float a = start + (finish - start) * t;
+        const float r1 = radius - 2.0f;
+        const float r2 = radius - (i % 5 == 0 ? 13.0f : 8.0f);
+        g.drawLine(cx + std::cos(a) * r1, cy + std::sin(a) * r1 * 0.82f,
+                   cx + std::cos(a) * r2, cy + std::sin(a) * r2 * 0.82f,
+                   i % 5 == 0 ? 1.5f : 0.8f);
+    }
+
+    const float raw = value.load(std::memory_order_relaxed);
+    const float t = selector == 1 ? jlimit(0.0f, 1.0f, 0.5f + raw * 0.5f)
+                                  : jlimit(0.0f, 1.0f, raw);
+    const float needleAngle = start + (finish - start) * t;
+    g.setColour(Colour(0xffc83c2e));
+    g.drawLine(cx, cy, cx + std::cos(needleAngle) * radius * 0.82f,
+               cy + std::sin(needleAngle) * radius * 0.82f, 2.0f);
+    g.setColour(Colour(0xffd5d0bd));
+    g.fillEllipse(cx - 4.0f, cy - 4.0f, 8.0f, 8.0f);
+
+    g.setColour(Colour(0xffe6e0d0));
+    g.setFont(Font(9.5f, Font::bold));
+    g.drawFittedText(selector == 1 ? "BALANCE ZERO" : "PLATE CURRENT",
+                     face.toNearestInt().withHeight(17).translated(0, 5),
+                     Justification::centred, 1);
+    g.setFont(Font(8.5f));
+    g.drawFittedText(selector == 1 ? "-       0       +" : "MIN     RELATIVE     IDLE",
+                     Rectangle<int>((int)face.getX() + 4, (int)cy + 1, (int)face.getWidth() - 8, 13),
+                     Justification::centred, 1);
+}
+
+Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
+    : AudioProcessorEditor(&p), processor(p), meterLeft(p.meterL), meterRight(p.meterR)
+{
+    setSize(1200, 640);
+    setResizable(true, true);
+    setResizeLimits(960, 512, 1800, 960);
+
+    auto setupDial = [this](Slider& s, double min, double max, double step, double initial)
+    {
+        configureDial(s, min, max, step, initial);
+        s.setLookAndFeel(&hardwareLook);
+        addAndMakeVisible(s);
+    };
+
+    setupDial(meterSelL, 0, 2, 1, 1);
+    setupDial(inputGainL, 0, 20, 1, 13);
+    setupDial(thresholdL, 0, 10, 0.01, 0);
+    setupDial(timeConstantL, 0, 5, 1, 2);
+
+    setupDial(meterSelR, 0, 2, 1, 1);
+    setupDial(inputGainR, 0, 20, 1, 13);
+    setupDial(thresholdR, 0, 10, 0.01, 0);
+    setupDial(timeConstantR, 0, 5, 1, 2);
+    setupDial(modeSelector, 0, 1, 1, 0);
+
+    powerButton.setLookAndFeel(&hardwareLook);
+    powerButton.setClickingTogglesState(true);
+    addAndMakeVisible(powerButton);
+    addAndMakeVisible(meterLeft);
+    addAndMakeVisible(meterRight);
+
+    auto& state = processor.apvts;
+    meterSelLAttachment = std::make_unique<SliderAttachment>(state, "meterL", meterSelL);
+    inputGainLAttachment = std::make_unique<SliderAttachment>(state, "inGainL", inputGainL);
+    thresholdLAttachment = std::make_unique<SliderAttachment>(state, "acThrL", thresholdL);
+    timeConstantLAttachment = std::make_unique<SliderAttachment>(state, "timeCL", timeConstantL);
+    meterSelRAttachment = std::make_unique<SliderAttachment>(state, "meterR", meterSelR);
+    inputGainRAttachment = std::make_unique<SliderAttachment>(state, "inGainR", inputGainR);
+    thresholdRAttachment = std::make_unique<SliderAttachment>(state, "acThrR", thresholdR);
+    timeConstantRAttachment = std::make_unique<SliderAttachment>(state, "timeCR", timeConstantR);
+    modeAttachment = std::make_unique<SliderAttachment>(state, "mode", modeSelector);
+    powerAttachment = std::make_unique<ButtonAttachment>(state, "power", powerButton);
+
+    startTimerHz(30);
+}
+
+Fairchild670Editor::~Fairchild670Editor()
+{
+    stopTimer();
+    for (auto* s : { &meterSelL, &inputGainL, &thresholdL, &timeConstantL,
+                     &meterSelR, &inputGainR, &thresholdR, &timeConstantR, &modeSelector })
+        s->setLookAndFeel(nullptr);
+    powerButton.setLookAndFeel(nullptr);
+}
+
+void Fairchild670Editor::configureDial(Slider& s, double min, double max, double step, double initial)
+{
+    s.setSliderStyle(Slider::RotaryVerticalDrag);
+    s.setTextBoxStyle(Slider::NoTextBox, false, 0, 0);
+    s.setRange(min, max, step);
+    s.setValue(initial, dontSendNotification);
+    s.setMouseDragSensitivity(180);
+    s.setVelocityBasedMode(false);
+    s.setScrollWheelEnabled(false);
+    s.setPopupDisplayEnabled(false, false, this);
+    s.setDoubleClickReturnValue(true, initial);
+}
+
+String Fairchild670Editor::meterModeText(int v) const
+{
+    return v == 1 ? "ZERO" : "BAL";
+}
+
+String Fairchild670Editor::channelValueText(const Slider& gain, const Slider& threshold,
+                                            const Slider& time, const Slider& meter) const
+{
+    return "GAIN STEP " + String(roundToInt(gain.getValue()))
+         + "    THR " + String(threshold.getValue(), 1)
+         + "    TC " + String(roundToInt(time.getValue()) + 1)
+         + "    METER " + meterModeText(roundToInt(meter.getValue()));
+}
+
+void Fairchild670Editor::paint(Graphics& g)
+{
+    const float sx = getWidth() / 1200.0f, sy = getHeight() / 640.0f;
+    g.fillAll(Colour(0xff25292b));
+
+    auto chassis = getLocalBounds().toFloat().reduced(12.0f * std::min(sx, sy));
+    ColourGradient metal(Colour(0xff8e9290), chassis.getX(), chassis.getY(),
+                         Colour(0xff33383a), chassis.getRight(), chassis.getBottom(), false);
+    metal.addColour(0.42, Colour(0xff555b5d));
+    g.setGradientFill(metal);
+    g.fillRoundedRectangle(chassis, 12.0f * std::min(sx, sy));
+    g.setColour(Colour(0xffc5c6bf));
+    g.drawRoundedRectangle(chassis, 12.0f * std::min(sx, sy), 1.5f);
+
+    auto panel = chassis.reduced(10.0f * std::min(sx, sy));
+    ColourGradient face(Colour(0xff111517), panel.getX(), panel.getY(),
+                        Colour(0xff303638), panel.getRight(), panel.getBottom(), false);
+    face.addColour(0.5, Colour(0xff1d2224));
+    g.setGradientFill(face);
+    g.fillRoundedRectangle(panel, 7.0f * std::min(sx, sy));
+    g.setColour(Colour(0xff050708));
+    g.drawRoundedRectangle(panel, 7.0f * std::min(sx, sy), 2.0f);
+
+    // Fine brushed-metal highlights, deliberately restrained.
+    g.setColour(Colour(0x16ffffff));
+    for (int x = 26; x < 1170; x += 7)
+        g.drawVerticalLine(roundToInt(x * sx), roundToInt(22 * sy), roundToInt(616 * sy));
+
+    g.setColour(Colour(0xffd8d5ca));
+    g.setFont(Font(25.0f * sy, Font::bold));
+    g.drawFittedText("CRAY LDR", roundToInt(440*sx), roundToInt(27*sy), roundToInt(300*sx), roundToInt(34*sy),
+                     Justification::centred, 1);
+    g.setColour(Colour(0xffb8b8af));
+    g.setFont(Font(11.0f * sy, Font::bold));
+    g.drawFittedText("FAIRCHILD 670  /  STEREO LIMITING AMPLIFIER",
+                     roundToInt(360*sx), roundToInt(61*sy), roundToInt(460*sx), roundToInt(20*sy),
+                     Justification::centred, 1);
+
+    g.setColour(Colour(0xffb7b6ac));
+    g.setFont(Font(13.0f * sy, Font::bold));
+    g.drawFittedText("LEFT / LATERAL", roundToInt(260*sx), roundToInt(113*sy), roundToInt(600*sx), roundToInt(20*sy),
+                     Justification::centredLeft, 1);
+    g.drawFittedText("RIGHT / VERTICAL", roundToInt(260*sx), roundToInt(337*sy), roundToInt(600*sx), roundToInt(20*sy),
+                     Justification::centredLeft, 1);
+    g.setColour(Colour(0xff656d6e));
+    g.drawHorizontalLine(roundToInt(132*sy), roundToInt(250*sx), roundToInt(875*sx));
+    g.drawHorizontalLine(roundToInt(356*sy), roundToInt(250*sx), roundToInt(875*sx));
+
+    auto label = [&g, sx, sy](int x, int y, const String& title, const String& value)
+    {
+        g.setColour(Colour(0xffd6d2c5));
+        g.setFont(Font(10.5f * sy, Font::bold));
+        g.drawFittedText(title, roundToInt(x*sx), roundToInt(y*sy), roundToInt(135*sx), roundToInt(17*sy),
+                         Justification::centred, 1);
+        g.setColour(Colour(0xff9fa39f));
+        g.setFont(Font(9.0f * sy));
+        g.drawFittedText(value, roundToInt(x*sx), roundToInt((y+17)*sy), roundToInt(135*sx), roundToInt(15*sy),
+                         Justification::centred, 1);
+    };
+
+    label(255, 270, "METERING", meterModeText(roundToInt(meterSelL.getValue())));
+    label(405, 270, "INPUT GAIN", "STEP " + String(roundToInt(inputGainL.getValue())));
+    label(555, 270, "LATERAL THRESHOLD", String(thresholdL.getValue(), 1));
+    label(705, 270, "TIME CONSTANT", String(roundToInt(timeConstantL.getValue()) + 1));
+
+    label(255, 492, "METERING", meterModeText(roundToInt(meterSelR.getValue())));
+    label(405, 492, "INPUT GAIN", "STEP " + String(roundToInt(inputGainR.getValue())));
+    label(555, 492, "VERTICAL THRESHOLD", String(thresholdR.getValue(), 1));
+    label(705, 492, "TIME CONSTANT", String(roundToInt(timeConstantR.getValue()) + 1));
+
+    g.setColour(Colour(0xffd7d2c5));
+    g.setFont(Font(10.5f * sy, Font::bold));
+    g.drawFittedText("MODE SELECTOR", roundToInt(935*sx), roundToInt(418*sy), roundToInt(165*sx), roundToInt(18*sy),
+                     Justification::centred, 1);
+    g.setColour(Colour(0xffaeb2ac));
+    g.setFont(Font(9.5f * sy));
+    g.drawFittedText(modeSelector.getValue() < 0.5 ? "LEFT - RIGHT" : "LATERAL - VERTICAL",
+                     roundToInt(935*sx), roundToInt(437*sy), roundToInt(165*sx), roundToInt(18*sy),
+                     Justification::centred, 1);
+
+    g.setColour(Colour(0xff8e918a));
+    g.setFont(Font(8.5f * sy));
+    g.drawFittedText("DC THRESHOLD / BALANCE / ZERO ARE INTERNAL CALIBRATIONS",
+                     roundToInt(335*sx), roundToInt(588*sy), roundToInt(540*sx), roundToInt(14*sy),
+                     Justification::centred, 1);
+    g.setColour(Colour(0xff777d7c));
+    g.drawFittedText("CRAY LDR  •  ANALOG MODEL  •  BUILD 0.1",
+                     roundToInt(900*sx), roundToInt(588*sy), roundToInt(240*sx), roundToInt(14*sy),
+                     Justification::centredRight, 1);
+}
+
+void Fairchild670Editor::resized()
+{
+    const float sx = getWidth() / 1200.0f, sy = getHeight() / 640.0f;
+    auto place = [sx, sy](Component& c, int x, int y, int w, int h)
+    {
+        c.setBounds(roundToInt(x*sx), roundToInt(y*sy), roundToInt(w*sx), roundToInt(h*sy));
+    };
+
+    place(powerButton, 48, 47, 125, 38);
+    place(meterLeft, 42, 137, 190, 160);
+    place(meterRight, 42, 362, 190, 160);
+
+    place(meterSelL, 255, 145, 135, 120);
+    place(inputGainL, 405, 145, 135, 120);
+    place(thresholdL, 555, 145, 135, 120);
+    place(timeConstantL, 705, 145, 135, 120);
+
+    place(meterSelR, 255, 367, 135, 120);
+    place(inputGainR, 405, 367, 135, 120);
+    place(thresholdR, 555, 367, 135, 120);
+    place(timeConstantR, 705, 367, 135, 120);
+
+    place(modeSelector, 950, 250, 145, 145);
+}
+
+void Fairchild670Editor::timerCallback()
+{
+    const int leftMode = roundToInt(processor.apvts.getRawParameterValue("meterL")->load());
+    const int rightMode = roundToInt(processor.apvts.getRawParameterValue("meterR")->load());
+    meterLeft.setSelector(leftMode);
+    meterRight.setSelector(rightMode);
+    repaint();
+}
