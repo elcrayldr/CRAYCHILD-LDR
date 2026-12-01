@@ -58,5 +58,11 @@ int main() {
           "meter: internal BALANCE trim produces different readings in the two BAL positions");
     CHECK(std::fabs(meterModel.meterCurrentZero(0.0) - (bankA - bankB)) < 1e-12,
           "meter: ZERO position reads the differential between the two plate-current banks");
+    CHECK(std::fabs(meterModel.meterReading(0.0, 0) - 1.0) < 1e-12
+          && std::fabs(meterModel.meterReading(0.0, 1) - meterModel.meterCurrentZero(0.0) / meterModel.meterCurrentSide(0.0, 0)) < 1e-12
+          && std::fabs(meterModel.meterReading(0.0, 2) - bankB / meterModel.meterCurrentSide(0.0, 0)) < 1e-12,
+          "meter: BAL/ZERO/BAL selector returns the correct normalised bank readings");
+    CHECK(std::fabs(meterModel.meterReading(0.0, 1, 0.1) - (meterModel.meterCurrentZero(0.0) / meterModel.meterCurrentSide(0.0, 0) - 0.1)) < 1e-12,
+          "meter: internal ZERO trim nulls the differential reading");
     std::printf("\n%s (%d failures)\n", fails ? "FAILED" : "ALL PASSED", fails); return fails;
 }
