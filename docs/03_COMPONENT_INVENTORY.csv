@@ -1,0 +1,110 @@
+ref,type,value,tolerance,rating,section,function_status,confidence,note
+T101,transformer,,,,Input L,"input transformer, pins 1-4 / 5-8, 6-7 crossed",DOCUMENTED,turns ratio UNKNOWN
+R101,resistor,180,1%,,Input L,shunt across T101 pri 1-2,DOCUMENTED,
+R102,resistor,180,1%,,Input L,shunt across T101 pri 3-4,DOCUMENTED,
+AT101,attenuator,600 ohm T,,,Input L,INPUT GAIN step attenuator,DOCUMENTED,step count UNKNOWN; manual: 1 dB/step
+AT102,attenuator,600 ohm T,,,Input R,INPUT GAIN right (legend says AT201),DOCUMENTED,designator conflict with legend
+V101-V104,tube,6386,,,Gain stage L,"dual triodes, sections labeled A/B",DOCUMENTED,pin map pending
+R103,resistor,680,,1W,Bias/balance L,,DOCUMENTED,
+R104,resistor,680,,1W,Bias/balance L,,DOCUMENTED,
+R105A/B,potentiometer,100,,,Bias/balance L,BALANCE,DOCUMENTED,
+C114,capacitor,variable symbol,,,Gain stage L,trimmer-type symbol; right channel shows WIRING CAPAC.,DOCUMENTED,value UNKNOWN
+T102,transformer,,,,Output L,bridge output / meter + sidechain feed,INFERRED,ratio UNKNOWN
+S101A/B,switch,3 pos,,,Metering L,BAL / ZERO / BAL,DOCUMENTED,
+R106,resistor,4700,1%,,Metering L,meter series,DOCUMENTED,
+R107,resistor,30,1%,,Metering L,,DOCUMENTED,
+R108,resistor,30,1%,,Metering L,,DOCUMENTED,
+T103,transformer,,,,Sidechain L,sidechain input,INFERRED,ratio UNKNOWN
+R145,resistor,150,5%,,Sidechain L,pad,DOCUMENTED,
+R146,resistor,150,5%,,Sidechain L,pad,DOCUMENTED,
+R147,resistor,150,5%,,Sidechain L,pad,DOCUMENTED,
+R148,resistor,150,5%,,Sidechain L,pad,DOCUMENTED,
+R149,resistor,680,5%,,Sidechain L,pad,DOCUMENTED,
+R150,resistor,680,5%,,Sidechain L,pad,DOCUMENTED,
+R113,resistor,24K,5%,,AC thr L,,DOCUMENTED,
+R114,resistor,24K,5%,,AC thr L,,DOCUMENTED,
+R115A,potentiometer,100K lin,,,AC thr L,AC THRESHOLD front panel,DOCUMENTED,
+R115B,potentiometer,180K lin,,,AC thr L,AC THRESHOLD ganged,DOCUMENTED,
+R116,resistor,270K,,,Sidechain L,,DOCUMENTED,
+R117,potentiometer,100K,,,DC thr L,DC THRESHOLD screwdriver,DOCUMENTED,function from legend/manual
+R118,resistor,1M,,,Sidechain L,,DOCUMENTED,
+R119,resistor,18K,,,Sidechain L,,DOCUMENTED,
+V105A/B,tube,12AX7,,,Sidechain L,,DOCUMENTED,role INFERRED
+R120,resistor,100K,5%,1W,Sidechain L,plate load; designator duplicated with 2700 ohm,DOCUMENTED,designator conflict
+R121,resistor,100K,5%,1W,Sidechain L,,DOCUMENTED,
+R122,resistor,1M,,,Sidechain L,,DOCUMENTED,
+R123,resistor,1M,,,Sidechain L,,DOCUMENTED,
+C103,capacitor,0.05 uF,,400V,Sidechain L,,DOCUMENTED,
+C104,capacitor,0.05 uF,,400V,Sidechain L,,DOCUMENTED,
+V106A/B,tube,12BH7A,,,Sidechain L,,DOCUMENTED,role INFERRED
+R124,resistor,1000,5%,1W,Sidechain L,,DOCUMENTED,
+R125,resistor,1000,5%,1W,Sidechain L,,DOCUMENTED,
+R126,resistor,100K,,2W,Sidechain L,,DOCUMENTED,
+R127,resistor,100K,,2W,Sidechain L,,DOCUMENTED,
+C107,capacitor,0.1 uF,,600V,Sidechain L,designator duplicated with 20 nF 1.6 kV,DOCUMENTED,designator conflict
+C108,capacitor,,,600V,Sidechain L,value unreadable,UNKNOWN,
+R130,resistor,150K,,,Sidechain L,,DOCUMENTED,
+R131,resistor,150K,,,Sidechain L,,DOCUMENTED,
+R132,resistor,560,,,Sidechain L,,DOCUMENTED,
+R133,resistor,560,,,Sidechain L,,DOCUMENTED,
+R143,resistor,47K,,,Sidechain L,,DOCUMENTED,
+R144,resistor,47K,,,Sidechain L,printed V144,DOCUMENTED,label typo
+C105,capacitor,20 nF,,1.6 kV,Sidechain L,,DOCUMENTED,
+C107b,capacitor,20 nF,,1.6 kV,Sidechain L,printed as C107,DOCUMENTED,designator conflict
+V107,tube,6973,,,Sidechain L,,DOCUMENTED,role INFERRED
+V108,tube,6973,,,Sidechain L,,DOCUMENTED,role INFERRED
+R129,resistor,2700,5%,1W,Sidechain L,,DOCUMENTED,
+R120b,resistor,2700,5%,1W,Sidechain L,printed as R120,DOCUMENTED,designator conflict
+R134,resistor,860,,1W,Sidechain L,,DOCUMENTED,
+R135,resistor,560,,1W,Sidechain L,,DOCUMENTED,
+T104,transformer,,,,Sidechain L,"taps BL, G-Y, G, R, BR; sec A-Y/BK",DOCUMENTED,ratio UNKNOWN
+CR101-CR104,diode,1N538,,,CV generation L,bridge rectifier,DOCUMENTED,
+R136,resistor,3900,,1W,CV generation L,printed A136,DOCUMENTED,label typo
+R137,resistor,220K,,,Timing L,,DOCUMENTED,
+C109,capacitor,2 uF,,200V,Timing L,,DOCUMENTED,
+S102,switch,"6 pos, 2 decks",,,Timing L,TIME CONSTANT,DOCUMENTED,per-position logic INFERRED
+R141,resistor,68K,,,Timing L,S102 deck A pos 1,DOCUMENTED,
+C113,capacitor,2 uF,,200V,Timing L,S102 deck A pos 3-5 tied,DOCUMENTED,
+R140,resistor,100K,,,Timing L,S102 deck A pos 6,DOCUMENTED,
+C112,capacitor,20 uF,,150V,Timing L,S102 deck A pos 6,DOCUMENTED,
+R138,resistor,470K,,,Timing L,S102 deck B pos 2,DOCUMENTED,
+C111,capacitor,4 uF,,150V,Timing L,S102 deck B pos 4,DOCUMENTED,
+R139,resistor,100K,,,Timing L,S102 deck B pos 5-6 tied,DOCUMENTED,
+C110,capacitor,8 uF,,150V,Timing L,S102 deck B pos 5-6,DOCUMENTED,
+R142,potentiometer,2500,,,Metering L,ZERO,DOCUMENTED,
+C115,capacitor,,,200V,Metering L,value unreadable,UNKNOWN,
+T201,transformer,,,,Input R,mirror of T101,DOCUMENTED,
+R201,resistor,180,1%,,Input R,,DOCUMENTED,
+R202,resistor,180,1%,,Input R,,DOCUMENTED,
+R203,resistor,680,,1W,Bias/balance R,,DOCUMENTED,
+R204,resistor,680,,1W,Bias/balance R,,DOCUMENTED,
+R205A,potentiometer,100,,,Bias/balance R,BALANCE,DOCUMENTED,
+R211,resistor,33,,1W,Supply/return,,DOCUMENTED,
+V201-V204,tube,6386,,,Gain stage R,,DOCUMENTED,pin map pending
+T302,transformer,,,,Power,power transformer,DOCUMENTED,
+T303,transformer,,,,Power,6386 heater supply,INFERRED,
+V301,tube,GZ34 (printed 6234),,,Power,rectifier,DOCUMENTED,manual says GZ34/5V4
+L301,inductor,,,,Power,choke,DOCUMENTED,value UNKNOWN
+C304,capacitor,4 uF,,440 VAC (printed),Power,,DOCUMENTED,rating suspect
+R305,resistor,100K,,1W,Power,,DOCUMENTED,
+R306,resistor,100K,,1W,Power,printed R3C6,DOCUMENTED,label typo
+C305,capacitor,140 uF,,350V,Power,,DOCUMENTED,
+C306,capacitor,140 uF,,350V,Power,,DOCUMENTED,
+V302,tube,EL34,,,B+ regulator,series pass,DOCUMENTED,pin 8 = 240 V (manual)
+R309,resistor,470K,,1W,B+ regulator,,DOCUMENTED,
+V303,tube,6084,,,B+ regulator,error amp,INFERRED,
+V304,tube,5651,,,B+ regulator,reference,INFERRED,
+R310,resistor,100K,,,B+ regulator,,DOCUMENTED,
+R311,resistor,270K,,,B+ regulator,,DOCUMENTED,
+R312,resistor,150K,,1W,B+ regulator,,DOCUMENTED,
+R313,potentiometer,250K,,,B+ regulator,REG B+ ADJ,DOCUMENTED,
+R314,resistor,100K,,1W,B+ regulator,,DOCUMENTED,
+R315,resistor,27K,,1W,B+ regulator,,DOCUMENTED,
+R316,resistor,100K,,1W,B+ regulator,,DOCUMENTED,
+C307A,capacitor,80 uF,,450V,B+ regulator,,DOCUMENTED,
+R304,resistor,68,,,Heaters,,DOCUMENTED,
+I301,lamp,,,,Heaters,pilot,DOCUMENTED,rating UNKNOWN
+F301,fuse,,,,Power,value UNKNOWN on schematic (photo 5A),DOCUMENTED,
+S302,switch,ON-OFF,,,Power,,DOCUMENTED,
+C301,capacitor,,,,Power,see NOTE 3,UNKNOWN,NOTE 3 not yet read
+S301,switch,"2 pos, multi-deck",,,Matrix,1 LEFT&RIGHT / 2 LATERAL&VERTICAL,DOCUMENTED,deck wiring pending

@@ -1,0 +1,27 @@
+tube @100V: Ip 10.71 mA gm 3995 uS rp 4456 ohm mu 17.8 gm(-16V) 100 uS
+ok:   tube: Ip within 15% of reissue typical
+ok:   tube: gm within 5%
+ok:   tube: rp within 10%
+ok:   tube: gm at -16 V within 10% (remote cutoff)
+op: Ip_side 26.3 mA Vp 220 V Vg -19.2 V, plate dissipation/section 1.45 W
+ok:   stage: section dissipation at idle is below ~1.5 W
+ok:   stage: gain reduction increases monotonically with control voltage
+GR at Vcv 10,20,30,40 V: 2.0 3.6 7.6 10.4 dB
+in  -5.0  model  -5.00  manual  -5.00
+in   0.0  model  -0.00  manual  -0.10
+in   2.0  model   1.87  manual   1.60
+in   3.0  model   2.33  manual   2.30
+in   5.0  model   2.89  manual   3.10
+in   7.5  model   3.90  manual   3.90
+in  10.0  model   4.52  manual   4.50
+in  12.5  model   4.85  manual   5.00
+in  15.0  model   5.51  manual   5.40
+in  17.5  model   5.81  manual   5.70
+in  20.0  model   5.91  manual   5.90
+in  24.0  model   5.99  manual   6.00
+curve3 RMS 0.12 dB, max 0.27 dB
+ok:   loop: factory curve 3 reproduced within 0.35 dB RMS (CALIBRATED, 2 free parameters)
+ok:   loop: below threshold the stage is unity (curve 1)
+ok:   meter: side plate current decreases as control voltage rises
+
+ALL PASSED (0 failures)

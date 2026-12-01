@@ -1,0 +1,52 @@
+#include "../Source/dsp/PushPullStage.h"
+#include <cstdio>
+#include <vector>
+using namespace f670;
+static int fails = 0;
+#define CHECK(c, msg) do { if (!(c)) { std::printf("FAIL: %s\n", msg); ++fails; } else std::printf("ok:   %s\n", msg); } while (0)
+static double amp(double dbm) { return std::sqrt(2.0 * 1e-3 * std::pow(10.0, dbm / 10.0) * 600.0); }
+
+struct Table { std::vector<double> g; double dv; };
+static Table makeTable(const PushPullStage& s, double vmax, int n) {
+    Table t; t.dv = vmax / (n - 1); for (int i = 0; i < n; ++i) t.g.push_back(std::min(s.grDb(i * t.dv), 80.0)); return t;
+}
+static double lookup(const Table& t, double v) {
+    double x = v / t.dv; if (x <= 0) return t.g[0]; size_t i = (size_t)x; if (i + 1 >= t.g.size()) return t.g.back();
+    double f = x - i; return t.g[i] * (1 - f) + t.g[i + 1] * f;
+}
+// static feedback law: CV = max(0, k*A(out) - Vdc); out = in - GR(CV)
+static double outDbm(const Table& t, double in, double k, double vdc) {
+    double lo = in - 80, hi = in + 1;
+    for (int it = 0; it < 80; ++it) { double o = 0.5 * (lo + hi); double f = o - (in - lookup(t, std::max(0.0, k * amp(o) - vdc))); (f > 0 ? hi : lo) = o; }
+    return 0.5 * (lo + hi);
+}
+int main() {
+    // 1. Tube fit vs reissue datasheet points
+    double vg0 = -9.6e-3 * 200.0;
+    double ip = Tube6386::ip(100, vg0), gm = Tube6386::gm(100, vg0), rp = 1.0 / Tube6386::gp(100, vg0), gm16 = Tube6386::gm(100, -16);
+    std::printf("tube @100V: Ip %.2f mA gm %.0f uS rp %.0f ohm mu %.1f gm(-16V) %.0f uS\n", ip * 1e3, gm * 1e6, rp, gm * rp, gm16 * 1e6);
+    CHECK(std::fabs(ip - 9.6e-3) / 9.6e-3 < 0.15, "tube: Ip within 15% of reissue typical");
+    CHECK(std::fabs(gm - 4000e-6) / 4000e-6 < 0.05, "tube: gm within 5%");
+    CHECK(std::fabs(rp - 4250) / 4250 < 0.10, "tube: rp within 10%");
+    CHECK(std::fabs(gm16 - 100e-6) / 100e-6 < 0.10, "tube: gm at -16 V within 10% (remote cutoff)");
+    // 2. Operating point sanity
+    PushPullStage s; auto o = s.operatingPoint(0);
+    std::printf("op: Ip_side %.1f mA Vp %.0f V Vg %.1f V, plate dissipation/section %.2f W\n", o.ipSide * 1e3, o.vp, o.vg, o.vp * o.ipSide / 4);
+    CHECK(o.vp * o.ipSide / 4 < 1.6, "stage: section dissipation at idle is below ~1.5 W");
+    // 3. GR monotonic and finite
+    bool mono = true; double prev = -1; for (int i = 0; i <= 400; ++i) { double g = s.grDb(i * 0.25); if (!std::isfinite(g) || g < prev - 1e-9) mono = false; prev = g; }
+    CHECK(mono, "stage: gain reduction increases monotonically with control voltage");
+    std::printf("GR at Vcv 10,20,30,40 V: %.1f %.1f %.1f %.1f dB\n", s.grDb(10), s.grDb(20), s.grDb(30), s.grDb(40));
+    // 4. Closed loop vs manual curve 3 (digitized by eye, +-0.3 dB), k and Vdc fitted offline
+    Table t = makeTable(s, 160, 641);
+    const double k = 51.5, vdc = 68.5;
+    const double ref[][2] = { {-5,-5.0},{0,-0.1},{2,1.6},{3,2.3},{5,3.1},{7.5,3.9},{10,4.5},{12.5,5.0},{15,5.4},{17.5,5.7},{20,5.9},{24,6.0} };
+    double se = 0, mx = 0; for (auto& r : ref) { double y = outDbm(t, r[0], k, vdc); double e = y - r[1]; se += e * e; mx = std::max(mx, std::fabs(e)); std::printf("in %5.1f  model %6.2f  manual %6.2f\n", r[0], y, r[1]); }
+    double rms = std::sqrt(se / 12);
+    std::printf("curve3 RMS %.2f dB, max %.2f dB\n", rms, mx);
+    CHECK(rms < 0.35, "loop: factory curve 3 reproduced within 0.35 dB RMS (CALIBRATED, 2 free parameters)");
+    CHECK(std::fabs(outDbm(t, -10, k, vdc) + 10) < 0.05, "loop: below threshold the stage is unity (curve 1)");
+    // 5. Meter source falls with control voltage
+    CHECK(s.meterCurrentSide(30) < s.meterCurrentSide(0), "meter: side plate current decreases as control voltage rises");
+    std::printf("\n%s (%d failures)\n", fails ? "FAILED" : "ALL PASSED", fails); return fails;
+}

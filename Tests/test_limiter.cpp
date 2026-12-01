@@ -1,0 +1,45 @@
+#include "../Source/dsp/LimiterChannel.h"
+#include <cstdio>
+using namespace f670;
+static int fails = 0;
+#define CHECK(c, msg) do { if (!(c)) { std::printf("FAIL: %s\n", msg); ++fails; } else std::printf("ok:   %s\n", msg); } while (0)
+static double dbm2dig(double dbm) { return std::pow(10.0, (dbm - 27.0) / 20.0); }   // peak digital for sine of given dBm at 600 ohm
+static double steady(LimiterChannel& c, double inDbm, double secs, double fs, double f0 = 1000.0) {
+    double a = dbm2dig(inDbm), peak = 0; long N = (long)(secs * fs);
+    for (long n = 0; n < N; ++n) { double y = c.process(a * std::sin(2 * M_PI * f0 * n / fs)); if (n > N - (long)(fs * 0.05)) peak = std::max(peak, std::fabs(y)); }
+    return 20 * std::log10(peak) + 27.0;
+}
+int main() {
+    const double fs = 96000;
+    // unity: step 13 => 7 dB attenuation, net 0 dB; AC threshold 0 => no limiting (curve 1)
+    LimiterChannel c; c.prepare(fs); c.setControls(13, 0.0, 3);
+    double o = steady(c, 0.0, 0.5, fs); CHECK(std::fabs(o - 0.0) < 0.05, "AC threshold 0: unity straight amplifier (curve 1)");
+    // factory curve 3 at AC fully CW (documented: factory = AC fully CW), time constant 3
+    const double ref[][2] = { {-5,-5.0},{0,-0.1},{5,3.1},{10,4.5},{15,5.4},{20,5.9} };
+    double se = 0;
+    for (auto& r : ref) { LimiterChannel d; d.prepare(fs); d.setControls(13, 10.0, 3); double y = steady(d, r[0], 6.0, fs); double e = y - r[1]; se += e * e; std::printf("in %5.1f  model %6.2f  manual %6.2f\n", r[0], y, r[1]); }
+    double rms = std::sqrt(se / 6); std::printf("curve3 sine RMS %.2f dB\n", rms);
+    CHECK(rms < 0.8, "sample-domain loop reproduces curve 3 within 0.8 dB RMS");
+    // attack: 20 dB step above threshold, measure time to reach 90% of final GR, position 1 vs 3
+    for (int pos : {1, 3}) {
+        LimiterChannel d; d.prepare(fs); d.setControls(13, 10.0, pos);
+        double a = dbm2dig(15.0); long N = (long)(0.2 * fs); std::vector<double> gr(N);
+        for (long n = 0; n < N; ++n) { d.process(a * std::sin(2 * M_PI * 1000.0 * n / fs)); gr[n] = d.grDbNow(); }
+        double fin = gr[N - 1], t90 = -1; for (long n = 0; n < N; ++n) if (gr[n] >= 0.9 * fin) { t90 = n / fs * 1000; break; }
+        std::printf("pos %d: final GR %.1f dB, time to 90%% = %.2f ms (manual attack %.1f ms)\n", pos, fin, t90, pos == 1 ? 0.2 : 0.4);
+    }
+    // release timing from ~10 dB GR (manual p.4) for positions 1-4
+    const double man[5] = {0, 0.3, 0.8, 2.0, 5.0};
+    for (int pos = 1; pos <= 4; ++pos) {
+        LimiterChannel d; d.prepare(fs); d.setControls(13, 10.0, pos);
+        double a = dbm2dig(20.0); long N = (long)(20 * fs);
+        for (long n = 0; n < N; ++n) d.process(a * std::sin(2 * M_PI * 1000.0 * n / fs));
+        double gr0 = d.grDbNow();
+        // find input level giving ~10 dB GR instead if needed: report what we got
+        long M = (long)(60 * fs); double t = -1; for (long n = 0; n < M; ++n) { d.process(0.0); if (d.grDbNow() < 0.1 * gr0) { t = n / fs; break; } }
+        std::printf("pos %d: GR before release %.1f dB, time to recover to 10%% = %.2f s (manual %.1f s from 10 dB)\n", pos, gr0, t, man[pos]);
+    }
+    LimiterChannel z; z.prepare(fs); z.setControls(20, 10.0, 6); bool fin = true; for (int n = 0; n < 200000; ++n) { double y = z.process((n / 500) % 2 ? 0.9 : -0.9); if (!std::isfinite(y)) fin = false; }
+    CHECK(fin, "finite output under hard square-wave input at maximum drive");
+    std::printf("\n%s (%d failures)\n", fails ? "FAILED" : "ALL PASSED", fails); return fails;
+}

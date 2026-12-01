@@ -1,0 +1,41 @@
+cmake_minimum_required(VERSION 3.22)
+project(CrayLdrFairchild670 VERSION 0.0.1 LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# JUCE 8.0.6 expected at ./JUCE (git submodule or copy). Not bundled here.
+add_subdirectory(JUCE)
+
+juce_add_plugin(CrayLdrFairchild670
+    COMPANY_NAME "CRAY LDR"
+    PLUGIN_MANUFACTURER_CODE Cray
+    PLUGIN_CODE Fc67
+    FORMATS VST3
+    PRODUCT_NAME "CRAY LDR FAIRCHILD 670"
+    IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE NEEDS_MIDI_OUTPUT FALSE
+    COPY_PLUGIN_AFTER_BUILD FALSE)
+
+target_sources(CrayLdrFairchild670 PRIVATE
+    Source/PluginProcessor.cpp
+    Source/PluginEditor.cpp)
+
+target_compile_definitions(CrayLdrFairchild670 PUBLIC
+    JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
+
+target_link_libraries(CrayLdrFairchild670 PRIVATE
+    juce::juce_audio_utils juce::juce_dsp
+    PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+
+# Standalone DSP unit tests (no JUCE needed)
+enable_testing()
+add_executable(test_dsp Tests/test_dsp.cpp)
+target_compile_features(test_dsp PRIVATE cxx_std_17)
+add_test(NAME dsp COMMAND test_dsp)
+add_executable(test_stage Tests/test_stage.cpp)
+target_compile_features(test_stage PRIVATE cxx_std_17)
+add_test(NAME stage COMMAND test_stage)
+add_executable(test_limiter Tests/test_limiter.cpp)
+target_compile_features(test_limiter PRIVATE cxx_std_17)
+add_test(NAME limiter COMMAND test_limiter)
+add_executable(calibrate tools/calibrate.cpp)
+target_compile_features(calibrate PRIVATE cxx_std_17)

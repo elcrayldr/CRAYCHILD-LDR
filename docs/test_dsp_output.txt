@@ -1,0 +1,31 @@
+ok:   matrix: encode->decode is identity (unity gain unlimited)
+ok:   matrix: out-of-phase input is purely vertical
+ok:   matrix: in-phase input is purely lateral
+
+pos | tau_est(s) | t(-10dB) s | spec release s (p.4)
+ 1  |     0.104  |     0.120  | 0.3
+ 2  |     0.300  |     0.345  | 0.8
+ 3  |    -1.000  |     1.013  | 2
+ 4  |    -1.000  |     2.026  | 5
+ 5  |    -1.000  |     3.016  | 2/10 auto
+ 6  |    -1.000  |     7.593  | 0.3/10/25 auto
+ok:   timing: fixed positions 1<2<3<4 as in manual
+ok:   timing: positions 5,6 are slower multi-RC networks
+pos 1: model/manual = 0.40
+pos 2: model/manual = 0.43
+pos 3: model/manual = 0.51
+pos 4: model/manual = 0.41
+
+Auto behaviour: time to fall 10 dB after charging for T seconds
+pos 5  charge  0.02s -> t(-10dB) = 0.420 s
+pos 5  charge  2.00s -> t(-10dB) = 2.813 s
+pos 5  charge 40.00s -> t(-10dB) = 3.016 s
+pos 6  charge  0.02s -> t(-10dB) = 0.102 s
+pos 6  charge  2.00s -> t(-10dB) = 4.889 s
+pos 6  charge 40.00s -> t(-10dB) = 7.593 s
+ok:   pos6: recovery lengthens with sustained level (automatic behaviour)
+ok:   pos5: recovery lengthens with sustained level (automatic behaviour)
+ok:   calibration: text round trip, unknown keys ignored
+ok:   timing: finite after hard switching
+
+ALL PASSED (0 failures)
