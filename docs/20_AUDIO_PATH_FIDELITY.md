@@ -35,9 +35,12 @@ Implemented in source:
 - The differential small-signal gain law is calculated from both bank operating points, and the limiter gain tables are precomputed at -50, 0 and +50 ohm-equivalent trim; piecewise interpolation preserves the exact centre/factory curve while varying the two extremes. This avoids rebuilding expensive tube tables on the audio thread.
 - BAL/ZERO/BAL meter current calculations continue to use the same opposing bank resistance offsets.
 - A DSP unit test checks that the two trim endpoints change the modeled differential gain law and remain normalised to zero gain reduction at zero control voltage.
+- In the opt-in `TubeLimiterPath`, `PushPullAudioStage` solves the two 6386 bank currents separately for every sample using opposite grid drive and opposite cathode-resistance trim. This makes BALANCE generate real modeled push-pull asymmetry and H2, rather than only changing a static gain table.
+- The integrated limiter test checks H2 cancellation at centre and measurable H2 at +50 ohm-equivalent trim; another test checks 5 ms BALANCE automation for a large sample discontinuity. A 5 Hz DC blocker removes the trim-induced DC component.
 
 Limit:
-- This implements the trim's effect on the modeled differential stage gain and compression law. It does not yet calculate instantaneous bank-current imbalance for every audio sample, so it is not a full even-order harmonic/asymmetry model of the physical push-pull stage.
+- The default legacy path still uses the static differential gain/GR lookup and therefore does not generate tube-stage H2. Instantaneous asymmetry exists only in the opt-in experimental tube path.
+- The experimental H2 behavior is a circuit-model result, not a measured match to an original Fairchild 670; it still needs THD-versus-trim comparison against an original unit or a trusted circuit-level reference.
 - The absolute relationship between front-panel screwdriver travel and resistance is inferred from the 100-ohm balance element and centre setting; it still needs confirmation against the original schematic/pot tolerance or an original unit.
 
 ## Validation still required
