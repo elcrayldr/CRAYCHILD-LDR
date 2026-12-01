@@ -56,6 +56,26 @@ int main() {
         CHECK(late > early && late > 1.0, "AC threshold parameter changes ramp smoothly into compression");
     }
 
+    // BALANCE trim is routed through LimiterChannel into the differential 6386 gain law.
+    {
+        LimiterChannel bankA, bankB;
+        bankA.prepare(fs); bankB.prepare(fs);
+        bankA.setControls(13, 10.0, 3, -50.0);
+        bankB.setControls(13, 10.0, 3,  50.0);
+        const double a = dbm2dig(20.0);
+        double peakA = 0.0, peakB = 0.0;
+        for (int n = 0; n < (int)(6.0 * fs); ++n) {
+            const double x = a * std::sin(2 * kPi * 1000.0 * n / fs);
+            const double ya = bankA.process(x), yb = bankB.process(x);
+            if (n > (int)(5.95 * fs)) {
+                peakA = std::max(peakA, std::fabs(ya));
+                peakB = std::max(peakB, std::fabs(yb));
+            }
+        }
+        CHECK(std::isfinite(peakA) && std::isfinite(peakB) && std::fabs(peakA - peakB) > 1e-8,
+              "BALANCE trim changes the limiter audio gain response through the 6386 bank model");
+    }
+
     LimiterChannel z; z.prepare(fs); z.setControls(20, 10.0, 6); bool fin = true; for (int n = 0; n < 200000; ++n) { double y = z.process((n / 500) % 2 ? 0.9 : -0.9); if (!std::isfinite(y)) fin = false; }
     CHECK(fin, "finite output under hard square-wave input at maximum drive");
 
