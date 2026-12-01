@@ -11,7 +11,7 @@
 | Fairchild ref | Reported original type | Reported details | Confidence / caveat |
 |---|---|---|---|
 | T101/T201 signal input | UTC A-26 used backwards, with A-33 shield can | GroupDIY reports 2,000 turns #43 + 530 turns #37 + 2,000 turns #43; 50/50 core, 21 EI laminations, 1/2 x 7/8 in stack. Another post describes two 2,000-turn #43 sections and a 528/530-turn #37 winding. | Strong secondary report from a person handling an original transformer; exact terminal series/parallel and shielding effect still need a pin-level trace. |
-| T102/T202 signal output | Triad HS-52 | Reported winding sections: 255 turns #31, 1,425 turns #39, 1,425 turns #39, 255 turns #31; 50/50 core, 21 EI laminations, 1/2 x 7/8 in stack. | Strong secondary report, but the winding connection and impedance ratio are not fully established from the text alone. Do not infer the final ratio by simply dividing turn counts. |
+| T102/T202 signal output | Triad HS-52 | Original-unit report: 255 turns #31, 1,425 turns #39, 1,425 turns #39, 255 turns #31; 50/50 core, 21 EI laminations, 1/2 x 7/8 in stack. Current Triad datasheet (29 Feb 2024): push-pull plates to universal line; 20 kΩ CT / 5 kΩ primary options; 600/250/150/62.5 Ω secondary taps; 5.6:1 turns ratio; 360 H minimum inductance at 1 V/60 Hz; primary section DCR 410/615 Ω and secondary section DCR 3.23/5.82/7.37/4.50 Ω. | Strong evidence for HS-52 identity and published model interface; exact 1959 production revision and Fairchild pin/tap connection still need confirmation. |
 | T103/T203 control-amplifier input | UTC Y-6431 | Reported as an approximately 10 H transformer. Winding report lists 500 turns #38 and 4,800 turns #43 on each of two coils; UI31 laminations, 15/32 in stack, 49% nickel alloy and triple shielding. | Detailed secondary winding report. Exact winding assignment/series-parallel connection must be traced from the original pinout before deriving the effective ratio. |
 | T104/T204 control-amplifier output | Chicago Transformer PSO-150 | Original type reported by an owner/rewinder; exact original winding data not found in the cited posts. | Type identification is secondary evidence; electrical parameters remain unknown. |
 
@@ -41,6 +41,10 @@ The simulator's timing-network notes agree with the general roles of C109/R137, 
 
 Reference: https://bench.swellamps.com/compressor-varimu-stereo-1959/
 
+## Manufacturer data — Triad HS-52
+
+The original-unit report identifying T102/T202 as Triad HS-52 can now be cross-checked against Triad's current manufacturer datasheet (publish date 29 February 2024). It explicitly lists the application as push-pull plates to universal line and publishes the 5.6:1 ratio, primary/secondary impedance options, winding-section DCR, 360 H minimum inductance at 1 V/60 Hz, frequency-response points (-1.35 dB at 20 Hz and 0 dB at 20 kHz relative to 1 kHz), phase (+8.3° at 20 Hz; +0.06° at 20 kHz), and THD+N examples. These are specifications for the current HS-52 model, not a guarantee that every 1959 Fairchild-fitted HS-52 had identical production details or tap wiring. The original-unit winding report and manufacturer's current pinout must still be reconciled against the Fairchild schematic before assigning individual pins.
+
 ## Published circuit-model parameter set (DAFx-12) — a separate hypothesis
 
 Raffensperger's 2012 DAFx-12 paper publishes a WDF model parameter set for its simplified signal amplifier. It is useful as a reproducible research baseline, but it is not a Fairchild factory transformer specification and does not resolve the conflicts between reported original iron and replacement data.
@@ -60,7 +64,7 @@ These values are now transcribed into `Source/dsp/TransformerProfiles.h` as expl
 - No transformer saturation curve, B-H loop, core area/stack, primary DCR, secondary DCR, magnetising inductance, leakage inductance or interwinding capacitance is yet established well enough for a faithful nonlinear transformer model.
 - Accordingly, the default DSP deliberately does not add transformer coloration. This is not an omission disguised as a model: it avoids inventing frequency response, saturation, phase shift or loss that the Fairchild manual does not specify. The schematic's transformer locations and 600-ohm system interfaces are documented, but they are insufficient to derive each transformer's transfer function.
 - T101 and T103 have reported winding/core details that can guide a later parameterised model, but the winding connections must be reconciled with the schematic first.
-- T102 has a reported winding section count and core description, but not a verified winding connection.
+- T102/T202 are now strongly identified as Triad HS-52 by an original-unit report cross-checked against the manufacturer's current datasheet. The 5.6:1 interface and 360 H inductance are published; the exact 1959 pin/tap connection, production revision, and leakage/capacitance/core-loss parameters remain unresolved.
 - T104 has the weakest original electrical evidence; its replacement's 10 kohm CT / 600 ohm interface must remain a replacement reference only.
 - Until a transformer is measured or its winding/pin topology is fully resolved, the safe implementation is to keep transformer behavior ideal (unity transfer in the digital signal path) and expose any experimental model as explicitly non-default. Do not add arbitrary saturation, low-frequency roll-off or HF resonance merely to make the plugin sound coloured.
 
