@@ -51,8 +51,10 @@ int main() {
     const double grTrimA = s.grDb(30.0, -50.0);
     const double grTrimB = s.grDb(30.0, 50.0);
     CHECK(std::isfinite(grTrimA) && std::isfinite(grTrimB)
-          && std::fabs(grTrimA - grTrimB) > 1e-6,
-          "stage: BALANCE trim changes differential 6386 audio-path gain law");
+          && std::fabs(grTrimA - grBalanced) > 1e-6
+          && std::fabs(grTrimB - grBalanced) > 1e-6
+          && std::fabs(grTrimA - grTrimB) < 1e-9,
+          "stage: BALANCE magnitude changes differential gain; polarity is symmetric in this static model");
     CHECK(std::fabs(s.grDb(0.0, -50.0)) < 1e-9
           && std::fabs(s.grDb(0.0, 50.0)) < 1e-9
           && std::isfinite(grBalanced),
