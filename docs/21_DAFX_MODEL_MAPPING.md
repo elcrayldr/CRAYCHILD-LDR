@@ -1,0 +1,101 @@
+# 21 — DAFx-12 MODEL MAPPING
+
+## Source status
+
+Raffensperger, Peter, "A Wave Digital Filter Model of the Fairchild 670 Limiter", DAFx-12 (2012), full eight-page paper reviewed:
+https://www.dafx.de/paper-archive/2012/papers/dafx12_submission_9.pdf
+
+This is a peer-reviewed engineering model and a strong implementation reference. It is not a measurement of an original hardware unit. The paper compares its equations with circuit-simulation results and with digitized manual curves; its conclusion explicitly calls for comparison with original hardware.
+
+## Model elements now added as isolated candidates
+
+| DAFx element | Equation / data | Repository implementation | Integration status |
+|---|---|---|---|
+| GE 6386 remote-cutoff triode | Eq. 1 / Table 1, fitted to GE 6386 curves | `Source/dsp/Tube6386GE.h` | Candidate only; active limiter still uses old Koren-weighted model |
+| Sidechain Class-B first stage | Eq. 10, φAC and φDC | `Source/dsp/DafxSidechain.h` | Candidate only |
+| Sidechain Class-A stages | Eq. 11, gain 8.4, ±100 V clip | `DafxSidechain.h` | Candidate only |
+| Germanium bridge and current saturation | Eqs. 12–14, Vd=0.3 V, λ=10, Rout=160 Ω, Imax=0.5 A | `DafxSidechain.h` | Candidate only |
+| Six-position timing network | Fig. 8 / Table 3 | `TimingNetwork::stepCurrent()` | Candidate current-source drive; old limiter still uses voltage-source `step()` |
+| Signal amplifier push/pull stage | Figs. 5–6, Eqs. 4–9 | Not integrated | Next major DSP task |
+| Signal and sidechain transformers | Table 2 | Not integrated | Model values are secondary evidence, not original-unit measurements |
+
+## GE 6386 equation
+
+The candidate `Tube6386GE` implements the published single-section model:
+
+[
+I_a = rac{p_1 V_{ak}^{p_2}}
+{(p_3-p_4V_{gk})^{p_5},[p_6+exp(p_7V_{ak}-p_8V_{gk})]}
+]
+
+with the eight parameters from DAFx-12 Table 1. The fitted data points are taken from the original GE 6386 datasheet. The candidate is bounded to the manufacturer's 0–300 V plate-voltage range and -70–0 V grid-voltage range.
+
+The current `Tube6386.h` model remains active until the complete signal-stage topology is replaced and validated. Do not change the active tube model in isolation: the current `PushPullStage` has a simplified bias/load equation that is not the DAFx WDF topology.
+
+## Signal amplifier facts from DAFx-12
+
+- B+ is shown as 240 V.
+- The model uses two 6386 triodes per push/pull half; the tube equation itself represents one triode section.
+- The simplified bias/balance network uses R11=R21=705 Ω and Vbal=-3.1 V.
+- R12=R22=33 Ω are sensing resistors.
+- RL1=RL2=100 kΩ model the sidechain loading and grid impedance.
+- C1=4 µF is treated specially to avoid a delay-free loop.
+- The grid bias includes Vbias=-7.2 V, attributed to the front-panel ZERO adjustment.
+- The paper solves the tube/transformer WDF equations using Newton–Raphson and a unit delay in selected feedback paths.
+- The output is the difference between the push and pull half outputs.
+
+This shows why the present static scalar-gain limiter is not yet a full Fairchild signal amplifier. In particular, the front-panel ZERO and BALANCE controls must eventually affect the modeled bias/balance network, not only the meter display.
+
+## Transformer values in the DAFx model
+
+Table 2 gives the following WDF model values. These are parameters used by the paper's simulation, not factory winding measurements:
+
+| Transformer | Rp | Lp | Rs | Ls | Cw | Turns ratio stated in paper |
+|---|---:|---:|---:|---:|---:|---:|
+| Signal input | 10 Ω | 4 mH | 50 Ω | 1 mH | 210 pF | Np/Ns=9 |
+| Signal output | 5 Ω | 100 µH | 1 Ω | 400 µH | 1 pF | Np/Ns=1/9 |
+| Sidechain input | 10 Ω | 2 mH | 50 Ω | 1 mH | 10 pF | Np/Ns=1/17 |
+
+The output ratio notation conflicts with some modern replacement catalogue interpretations. Preserve the paper's exact notation and do not silently substitute it for an original Triad HS-52 winding ratio.
+
+## Sidechain mapping
+
+The paper treats the AC threshold control as an effective voltage-divider ratio φAC in [0,1]. It reports that the paired 100 kΩ pots and 24 kΩ resistors produce an effective 76 kΩ piecewise-linear taper. The DC threshold is a 100 kΩ linear internal screw adjustment, represented by φDC. The model uses:
+
+- φDC' = 12.2(φDC + 0.1)
+- Vpot = φAC * VRload / 2
+- Vstage1 = softplus(Vpot-φDC') - softplus(-Vpot-φDC')
+- Vstage3 = clamp(8.4 * Vstage1, -100 V, +100 V)
+- Vdiff = |Vstage3| - previous Vsc
+- Bridge current and current saturation from Eqs. 12–14.
+
+The candidate code accepts VRload from a future sidechain input-transformer model. It does not invent the transformer gain or loading.
+
+## Timing network cross-check
+
+DAFx-12 Table 3 independently confirms the six-position timing-network component values already encoded in `TimingNetwork::configure()`:
+
+| Position | CT | CU | CV | RT | RU | RV |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 2 µF | 8 µF | 20 µF | 51.9 kΩ | open | open |
+| 2 | 2 µF | 8 µF | 20 µF | 149.9 kΩ | open | open |
+| 3 | 4 µF | 8 µF | 20 µF | 220 kΩ | open | open |
+| 4 | 8 µF | 8 µF | 20 µF | 220 kΩ | open | open |
+| 5 | 4 µF | 8 µF | 20 µF | 220 kΩ | 100 kΩ | open |
+| 6 | 2 µF | 8 µF | 20 µF | 220 kΩ | 100 kΩ | 100 kΩ |
+
+The current-source timing-network method was added as a candidate. The existing voltage-source method remains active until the DAFx sidechain is calibrated and integrated.
+
+## Oversampling and model limitations
+
+DAFx-12 renders at 44.1 kHz with 8x oversampling and explains that oversampling reduces aliasing and errors caused by bilinear discretization and fictitious feedback delays. It also notes transient errors from the sidechain unit delay, and that its no-limiting gain differs from the manual. The paper reports substantial odd-harmonic distortion in its model and explicitly says hardware comparison is needed.
+
+Therefore:
+- 8x is the published reference setting, not an automatically accepted final setting. Measure aliasing and CPU before fixing it.
+- Do not claim hardware fidelity from a match to the paper's circuit simulation.
+- Compare no-limiting gain, static curves, transient response and distortion against the 1959 manual and, if possible, an original 670.
+- Keep the current active path until the candidate WDF signal stage and sidechain are integrated and pass regression tests.
+
+## Current status
+
+The candidate GE triode model, current-source timing-network method and DAFx sidechain equations have been added to the development branch. They are not yet connected to the active plugin signal path, have not been compiled, and have not been numerically validated. No Windows build is authorized until the pre-compile gate in `docs/20_PRECOMPILE_COMPLETION_GATE.md` is closed.
