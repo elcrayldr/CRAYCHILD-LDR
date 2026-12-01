@@ -20,6 +20,8 @@ Decision:
 
 The manual gives transformer designators and schematic placement, plus the 600-ohm system input/output specification. It does not publish sufficient original transformer winding, inductance, leakage, DCR, capacitance or core data to calculate their transfer functions.
 
+A parameterised `TransformerModel` has now been added as a separate DSP component. It solves a linear two-winding equivalent circuit with primary/secondary winding resistance and leakage inductance, magnetising inductance, core-loss resistance, inter-winding capacitance and a reflected load using trapezoidal state-space integration. It is intentionally parameter-only: there are no baked-in Fairchild values, no saturation/hysteresis, and it is not connected to the active plugin path. A new standalone test target covers preparation, passband gain, finite response and invalid-parameter rejection; these tests have not yet been compiled or run.
+
 Decision:
 - The default path remains neutral (unity transfer); no undocumented LF roll-off, HF resonance, phase shift, hysteresis or saturation is added.
 - Secondary winding reports and replacement catalogue values remain evidence references only, not factory specifications.
@@ -44,6 +46,7 @@ Limit:
 - Rebuild current HEAD with Windows MSVC/JUCE 8.0.6.
 - Run all standalone DSP tests, including the new BALANCE trim test.
 - Verify that all four limiter instances receive the correct channel trim and that changing BALANCE produces no clicks or block-boundary discontinuity.
+- Validate the new transformer state-space implementation in the final Windows/DSP test pass; then parameterise a clearly identified DAFx-12 research profile and keep it separate from original-unit data.
 - Integrate the experimental differential tube-bank core with a defensible T101/T102 load and voltage mapping; add transformer loading and cathode-bypass dynamics before making it the active audio path.
 - Measure THD and frequency response only after the nonlinear audio path and transformer data are implemented; current values must not be represented as original-unit specifications.
 - Load and audition in FL Studio 26 and Cubase 13. No DAW validation is claimed by this document.
