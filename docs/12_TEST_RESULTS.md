@@ -9,9 +9,9 @@ The last recorded run, before the DSP input-hardening changes dated 2026-12-01, 
 
 Environment: g++ 17 (-O2 -Wall -Wextra) on Linux, standalone DSP headers. Raw outputs: test_dsp_output.txt, test_stage_output.txt, test_limiter_output.txt.
 
-Three additional checks have since been added: test_dsp now checks rejection of non-finite/out-of-range calibration values and invalid timing inputs/positions; test_limiter now includes a finite-state/output smoke test at 44.1, 48, 88.2, 96 and 192 kHz. None of these new checks has been executed. The source hardening changes also have NOT yet been compiled. Do not describe the current working tree as test-passing until those checks are run.
+CI run 46634770968 compiled and executed the hardened source: test_dsp, test_stage and test_limiter all completed with 0 failures. The new checks cover rejection of non-finite/out-of-range calibration values, invalid timing inputs/positions and finite limiter state/output at 44.1, 48, 88.2, 96 and 192 kHz. The offline calibration tool also compiled.
 
-## Historical test coverage
+## Latest CI calibration diagnostics (run 46634872573)\n\n- Factory curve 3 fit: k=51.54, Vdc=68.45 V, RMS=0.120 dB (12 points). This is calibration, not independent validation.\n- Curve 4 fit: k=42.35, Vdc=0.00 V, RMS=0.297 dB (8 points).\n- Curve 5 fit: k=11.96, Vdc=4.30 V, RMS=0.206 dB (4 points). The sparse curve and differing fitted parameters do not establish the control mapping.\n- Attack fitter at +20 dBm, 90%-of-final-GR criterion: best effective rSrc=200 ohm, RMS error 0.052 ms for positions 1, 2, 3, 5 and 6. Position 4 remains 0.818 ms versus 0.4 ms manual and was excluded from the fit.\n- Separate informational test_limiter burst at +15 dBm measured 0.27 ms at position 1 and 0.80 ms at position 3. This is a different burst level from the +20 dBm attack fit; the manual's exact attack measurement condition remains unresolved.\n\n## Historical test coverage
 
 | Module | Test | Last recorded result |
 |---|---|---|
