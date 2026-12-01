@@ -43,6 +43,23 @@ int main() {
     LimiterChannel z; z.prepare(fs); z.setControls(20, 10.0, 6); bool fin = true; for (int n = 0; n < 200000; ++n) { double y = z.process((n / 500) % 2 ? 0.9 : -0.9); if (!std::isfinite(y)) fin = false; }
     CHECK(fin, "finite output under hard square-wave input at maximum drive");
 
+    // Front-panel gain changes are smoothed to avoid zipper steps when the input attenuator moves.
+    {
+        LimiterChannel ramp;
+        ramp.prepare(fs);
+        ramp.setControls(13, 0.0, 3); // unity net gain, no limiting
+        for (int n = 0; n < 2000; ++n) ramp.process(0.1);
+        ramp.setControls(20, 0.0, 3); // +7 dB target change
+        double previous = ramp.process(0.1), maxStep = 0.0;
+        for (int n = 0; n < 1000; ++n) {
+            const double current = ramp.process(0.1);
+            maxStep = std::max(maxStep, std::fabs(current - previous));
+            previous = current;
+        }
+        CHECK(maxStep < 0.005 && previous > 0.20,
+              "front-panel input gain: 5 ms smoothing avoids a hard sample discontinuity and reaches target");
+    }
+
     // Sample-rate smoke test. This checks finite state/output, not sonic equivalence or aliasing.
     bool allRatesFinite = true;
     for (double rate : { 44100.0, 48000.0, 88200.0, 96000.0, 192000.0 }) {
