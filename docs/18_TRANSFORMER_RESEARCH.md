@@ -41,6 +41,19 @@ The simulator's timing-network notes agree with the general roles of C109/R137, 
 
 Reference: https://bench.swellamps.com/compressor-varimu-stereo-1959/
 
+## Published circuit-model parameter set (DAFx-12) — a separate hypothesis
+
+Raffensperger's 2012 DAFx-12 paper publishes a WDF model parameter set for its simplified signal amplifier. It is useful as a reproducible research baseline, but it is not a Fairchild factory transformer specification and does not resolve the conflicts between reported original iron and replacement data.
+
+For that paper's signal-amplifier model:
+- Input transformer ratio is stated as Np/Ns = 9; output transformer ratio is stated as Np/Ns = 1/9 (retain the paper's port convention; do not silently reinterpret it).
+- Both signal transformers use Rc = 10 kΩ and Lm = 35.7 H in the paper's circuit model.
+- Table 2 input: Rp = 10 Ω, Lp = 4 mH, Rs = 50 Ω, Ls = 1 mH, Cw = 210 pF.
+- Table 2 output: Rp = 5 Ω, Lp = 100 µH, Rs = 1 Ω, Ls = 400 µH, Cw = 1 pF.
+- Its sidechain-input transformer uses Rp = 10 Ω, Lp = 2 mH, Rs = 50 Ω, Ls = 1 mH, Cw = 10 pF; the paper states Rc = 50 kΩ, Lm = 5.7 H and Np/Ns = 1/17 for that sidechain input model.
+
+These values are suitable for an explicitly labelled **DAFx-12 reference model** and A/B research branch. They are not measurements of T101/T102/T103/T104. The paper itself describes a simplified model and reports modelling choices; do not silently promote these numbers to original Fairchild component values or combine them with the UTC/Triad winding reports as if they were the same unit.
+
 ## Consequences for the DSP model
 
 - The present `zpp=10 kohm` value in `Calibration.h` remains an UNKNOWN model placeholder. The 60 kohm CT value of Sowter 8344E is a replacement design datum, not proof of the original T102 load. Do not change `zpp` solely on that basis.
