@@ -17,6 +17,9 @@ public:
     void prepare(double sampleRate, const Calibration& c = Calibration{}) {
         fs = std::isfinite(sampleRate) && sampleRate > 0.0 ? sampleRate : 48000.0;
         cal = c; dt = 1.0 / fs;
+        controlSmooth = 1.0 - std::exp (-1.0 / (0.005 * fs)); // 5 ms one-pole smoothing for front-panel gain/threshold
+        netGainSmoothed = netGainLin;
+        kSmoothed = k;
         PushPullStage s; s.zpp = cal.zpp; s.B = cal.bPlus; s.rk = cal.rk;
         const int n = 1281; vmax = 160.0; dv = vmax / (n - 1); gainTab.resize(n);
         for (int i = 0; i < n; ++i) gainTab[i] = std::pow(10.0, -std::min(s.grDb(i * dv), 80.0) / 20.0);
@@ -36,8 +39,10 @@ public:
 
     double process(double x) {
         if (!std::isfinite(x)) x = 0.0;
-        const double y = x * netGainLin * gainLin;
-        const double vs = std::max(0.0, k * std::fabs(y) * vOut27 - cal.vdc);
+        netGainSmoothed += controlSmooth * (netGainLin - netGainSmoothed);
+        kSmoothed += controlSmooth * (k - kSmoothed);
+        const double y = x * netGainSmoothed * gainLin;
+        const double vs = std::max(0.0, kSmoothed * std::fabs(y) * vOut27 - cal.vdc);
         const double vc = net.step(vs, dt);
         const double safeVc = std::isfinite(vc) ? std::clamp(vc, 0.0, vmax) : 0.0;
         const double idx = std::min(safeVc, vmax - 1e-9) / dv;
@@ -54,7 +59,8 @@ public:
 
 private:
     double fs = 48000.0, dt = 1.0 / 48000.0, vmax = 160.0, dv = 0.125;
-    double k = 0.0, vOut27 = 24.5, gainLin = 1.0, netGainLin = 1.0, lastVc = 0.0;
+    double k = 0.0, kSmoothed = 0.0, controlSmooth = 1.0;
+    double vOut27 = 24.5, gainLin = 1.0, netGainLin = 1.0, netGainSmoothed = 1.0, lastVc = 0.0;
     Calibration cal; int pos = 3; TimingNetwork net; std::vector<double> gainTab;
 };
 }
