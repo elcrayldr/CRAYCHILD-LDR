@@ -26,8 +26,16 @@ jobs:
       - name: Build VST3
         run: cmake --build build --config Release --target CrayLdrFairchild670_VST3 --parallel 2
 
-      - name: Build standalone DSP tests
-        run: cmake --build build --config Release --target test_dsp test_stage test_limiter --parallel 2
+      - name: Upload Windows VST3 bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: CRAY-LDR-FAIRCHILD-670-Windows-x64-VST3
+          path: build/*_artefacts/Release/VST3/*.vst3
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Build standalone DSP tests and calibration tool
+        run: cmake --build build --config Release --target test_dsp test_stage test_limiter calibrate --parallel 2
 
       - name: Run standalone DSP tests
         run: ctest --test-dir build -C Release --output-on-failure
