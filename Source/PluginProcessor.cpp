@@ -42,14 +42,7 @@ bool Fairchild670Processor::isBusesLayoutSupported (const BusesLayout& l) const
 void Fairchild670Processor::prepareToPlay (double s, int samplesPerBlock)
 {
     sr = std::isfinite(s) && s > 0.0 ? s : 44100.0;
-    oversampling = std::make_unique<juce::dsp::Oversampling<float>>(
-        2, oversamplingOrder,
-        juce::dsp::Oversampling<float>::filterHalfBandFIREquiripple,
-        true, true);
-    oversampling->initProcessing(static_cast<size_t>(juce::jmax(1, samplesPerBlock)));
-    oversampling->reset();
-    setLatencySamples(juce::roundToInt(oversampling->getLatencyInSamples()));
-    const double processingSampleRate = sr * 8.0;
+    double processingSampleRate = sr;
     powerMix = apvts.getRawParameterValue ("power")->load() >= 0.5f ? 1.0f : 0.0f;
     modeMix = apvts.getRawParameterValue ("mode")->load() >= 0.5f ? 1.0f : 0.0f;
     // Recalibration hook: optional key=value file, read here (never on the audio thread). See docs/16_CALIBRATION.md.
@@ -57,6 +50,23 @@ void Fairchild670Processor::prepareToPlay (double s, int samplesPerBlock)
     const auto f = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
                        .getChildFile ("CRAY LDR").getChildFile ("Fairchild670").getChildFile ("calibration.cfg");
     if (f.existsAsFile()) cal.fromText (f.loadFileAsString().toStdString());
+
+    // Only the nonlinear experimental tube path requires 8x FIR oversampling.
+    // The legacy static path stays zero-latency and avoids unnecessary CPU load.
+    if (cal.tubePathEnabled >= 0.5) {
+        oversampling = std::make_unique<juce::dsp::Oversampling<float>>(
+            2, oversamplingOrder,
+            juce::dsp::Oversampling<float>::filterHalfBandFIREquiripple,
+            true, true);
+        oversampling->initProcessing(static_cast<size_t>(juce::jmax(1, samplesPerBlock)));
+        oversampling->reset();
+        setLatencySamples(juce::roundToInt(oversampling->getLatencyInSamples()));
+        processingSampleRate = sr * 8.0;
+    } else {
+        oversampling.reset();
+        setLatencySamples(0);
+    }
+
     matrix.sIn = cal.matrixScale;
     meterStageL.zpp = meterStageR.zpp = cal.zpp;
     meterStageL.B = meterStageR.B = cal.bPlus;
@@ -71,7 +81,7 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
     if (b.getNumChannels() < 2) return;
     juce::dsp::AudioBlock<float> inputBlock (b);
     auto processingBlock = oversampling ? oversampling->processSamplesUp (inputBlock) : inputBlock;
-    const double processingSampleRate = sr * 8.0;
+    const double processingSampleRate = sr * (oversampling ? 8.0 : 1.0);
     auto val = [this] (const char* id) { return apvts.getRawParameterValue (id)->load(); };
     const auto gainL = (int) val ("inGainL"), gainR = (int) val ("inGainR");
     const auto thrL = val ("acThrL"), thrR = val ("acThrR");
