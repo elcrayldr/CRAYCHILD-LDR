@@ -66,7 +66,7 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
     float* l = b.getWritePointer (0);
     float* r = b.getWritePointer (1);
     const float targetPower = val ("power") >= 0.5f ? 1.0f : 0.0f;
-    const float powerStep = 1.0f / juce::jmax (1.0f, (float) std::round (sr * 0.010));
+    const float powerStep = 1.0f / juce::jmax (1.0f, (float) (sr * 0.010));
     for (int n = 0; n < b.getNumSamples(); ++n)
     {
         const double dryL = l[n], dryR = r[n];
@@ -97,8 +97,8 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
     meterStageR.balanceOhms = val("balanceR");
     const int meterSelL = juce::jlimit(0, 2, juce::roundToInt(val("meterL")));
     const int meterSelR = juce::jlimit(0, 2, juce::roundToInt(val("meterR")));
-    meterL.store((float) meterStageL.meterReading(chA.controlVoltage(), meterSelL, val("zeroL")));
-    meterR.store((float) meterStageR.meterReading(chB.controlVoltage(), meterSelR, val("zeroR")));
+    meterL.store((float) (meterStageL.meterReading(chA.controlVoltage(), meterSelL, val("zeroL")) * powerMix));
+    meterR.store((float) (meterStageR.meterReading(chB.controlVoltage(), meterSelR, val("zeroR")) * powerMix));
 }
 
 juce::AudioProcessorEditor* Fairchild670Processor::createEditor() { return new Fairchild670Editor (*this); }
