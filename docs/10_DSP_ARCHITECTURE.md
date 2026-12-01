@@ -8,7 +8,7 @@ Status legend: DOCUMENTED / INFERRED / FITTED / UNKNOWN.
 - `processBlock` runs two sample-domain `LimiterChannel` feedback models in L/R or lateral/vertical mode. It is no longer a pass-through placeholder.
 - The gain-control curve is generated from the fitted 6386 static model and a feedback law. It is not a full nonlinear simulation of the complete audio amplifier.
 - `TimingNetwork` models the inferred S102 RC network with one-way charging. Its timing does not yet match the manual's absolute attack/release figures; see docs/07 and docs/12.
-- Meter atomics are updated from two modeled 6386 plate-current banks. BAL / ZERO / BAL selector logic and front-panel balance/zero trim parameters are implemented; the exact shunt/movement transfer and VU scale are not calibrated.
+- The GUI timer calculates meter movement from two modeled 6386 plate-current banks; only control voltage and power state are published atomically by the audio callback. BAL / ZERO / BAL selector logic and front-panel balance/zero trim parameters are implemented; the exact shunt/movement transfer and VU scale are not calibrated.
 - Gain tables are built in `prepareToPlay`; the current process path does not allocate memory.
 - Optional calibration is read in `prepareToPlay`; calibration values are range-checked before being applied.
 
