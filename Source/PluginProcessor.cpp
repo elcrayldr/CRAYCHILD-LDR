@@ -71,6 +71,7 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
     if (b.getNumChannels() < 2) return;
     juce::dsp::AudioBlock<float> inputBlock (b);
     auto processingBlock = oversampling ? oversampling->processSamplesUp (inputBlock) : inputBlock;
+    const double processingSampleRate = sr * 8.0;
     auto val = [this] (const char* id) { return apvts.getRawParameterValue (id)->load(); };
     const auto gainL = (int) val ("inGainL"), gainR = (int) val ("inGainR");
     const auto thrL = val ("acThrL"), thrR = val ("acThrR");
