@@ -60,7 +60,6 @@ public:
         if (tubePath.isEnabled()) {
             const double output = tubePath.process(x);
             lastVc = tubePath.controlVoltage();
-            gainLin = std::pow(10.0, -tubePath.grDbNow() / 20.0);
             return std::isfinite(output) ? output : 0.0;
         }
         // 5 ms one-pole smoothing for continuous gain and AC-threshold controls.
