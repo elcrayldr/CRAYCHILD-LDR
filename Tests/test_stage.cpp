@@ -5,6 +5,8 @@
 #include "../Source/dsp/WDFAdaptors.h"
 #include "../Source/dsp/WDFLinearElements.h"
 #include "../Source/dsp/DafxBiasNetwork.h"
+#include "../Source/dsp/DafxNonIdealTransformer.h"
+#include "../Source/dsp/WDFNodes.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -182,6 +184,49 @@ int main() {
               && std::fabs(DafxBiasNetwork::r11Ohms(1.0) - 755.0) < 1.0e-12
               && std::fabs(DafxBiasNetwork::r21Ohms(1.0) - 655.0) < 1.0e-12,
               "Dafx bias network: BALANCE pot moves the two 705-ohm legs in opposite directions");
+    }
+
+    // WDF tree end-to-end validation against a first-order RC voltage divider.
+    {
+        WDFResistor seriesR, loadR;
+        WDFCapacitor cap;
+        seriesR.R = 1000.0; loadR.R = 1000.0;
+        const bool prepared = cap.prepare(1.0e-6, 48000.0);
+        WDFParallelNode<WDFResistor, WDFCapacitor> shunt(loadR, cap);
+        WDFSeriesNode<WDFResistor, decltype(shunt)> network(seriesR, shunt);
+        WDFVoltageSource source; source.R = network.resistance();
+        source.voltage = 1.0;
+        double first = 0.0, last = 0.0;
+        bool finite = prepared && network.resistance() > 0.0;
+        for (int n = 0; n < 48000; ++n) {
+            const double aSource = network.reflected();
+            source.incident(aSource);
+            finite = network.incident(source.reflected()) && finite;
+            last = loadR.voltage();
+            if (n == 0) first = last;
+            finite = finite && std::isfinite(last);
+        }
+        CHECK(finite && std::fabs(first - 0.01020408163265) < 1.0e-9
+              && std::fabs(last - 0.5) < 1.0e-8,
+              "WDF tree: RC source/load step response matches analytic divider and settles");
+    }
+
+    // DAFx-12 input-transformer tree smoke test (published parameter set, not original-iron measurement).
+    {
+        DafxTransformerCoreParams params;
+        params.secondaryLoad = 100000.0;
+        DafxInputTransformer inputTransformer(9.0);
+        const bool prepared = inputTransformer.prepare(48000.0, params, 600.0, 1360.0);
+        bool finite = prepared;
+        double energy = 0.0;
+        for (int n = 0; n < 48000; ++n) {
+            const double x = 0.1 * std::sin(2.0 * 3.14159265358979323846 * 997.0 * n / 48000.0);
+            const double y = inputTransformer.process(x);
+            finite = finite && std::isfinite(y);
+            if (n > 24000) energy += y * y;
+        }
+        CHECK(finite && energy > 1.0e-12,
+              "DAFx input transformer: WDF tree remains finite and transfers a 997 Hz signal");
     }
 
     // 1. Tube fit vs reissue datasheet points
