@@ -39,6 +39,15 @@ CI run 46634770968 compiled and executed the hardened source: test_dsp, test_sta
 - `M_PI` has been replaced with a C++17 `constexpr` pi constant in `Tests/test_limiter.cpp` and `tools/calibrate.cpp`. A new Windows run is pending to verify the corrected test build, calibration tool and artifact packaging.
 - The successful VST3 target build is not yet a DAW load test. FL Studio 26 and Cubase 13 remain untested.
 
+## Successful Windows build — run 46635736600
+
+- Runner: `windows-latest`, Visual Studio/MSVC x64, CMake, JUCE 8.0.6 fetched by FetchContent.
+- `CrayLdrFairchild670_VST3` built successfully.
+- Standalone targets `test_dsp`, `test_stage`, `test_limiter` and `calibrate` all compiled successfully with MSVC.
+- CTest result: 100% tests passed (3/3).
+- Windows VST3 artifact: `CRAY-LDR-FAIRCHILD-670-Windows-x64-VST3`, artifact ID `15480709556`, 2,846,056 bytes. It expires 2026-12-31.
+- The artifact is a Windows x64 VST3 build, not a verified installation or host-load test. FL Studio 26 and Cubase 13 still need manual validation.
+
 ## Validation levels
 
 L0 compile, L1 unit tests, L2 numerical tests, L3 manual specification comparison, L4 DAW load, L5 comparison against a real hardware unit must be reported separately. None of L0-L5 is currently verified for the latest source revision.
