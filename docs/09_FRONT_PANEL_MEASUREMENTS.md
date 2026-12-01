@@ -21,9 +21,9 @@ The exact meter selector positions are also listed in the schematic notes: S101/
 
 ## Geometry and limitations
 
-Documented mechanical geometry: standard 19-inch rack, 14-inch panel space, 11-inch depth behind panel, approximately 65 lb.
+Documented mechanical geometry: standard 19-inch rack, 14-inch panel space (8 rack units), 11-inch depth behind panel, approximately 65 lb. A 2014 owner/build discussion reports the main front control plate at about 16 x 8.375 inches and a lower access plate; an earlier panel-measurement post gives approximate plates of 17 x 9 inches and 17 x 4.75 inches. Treat these forum dimensions as secondary/approximate, not factory drawings. The 14-inch rack height is consistent with 8U (8 x 1.75 inches).
 
-The manual photograph is the primary visual reference, but it is a printed/raster image rather than a dimensioned front-panel drawing. No pixel-to-inch calibration or individual control-center measurements have yet been completed. Do not invent exact knob coordinates, diameters, fonts or panel cutout dimensions from this photograph alone.
+The manual photograph is the primary visual reference, but it is a printed/raster image rather than a dimensioned front-panel drawing. No pixel-to-inch calibration or individual control-center measurements have yet been completed. Do not invent exact knob coordinates, diameters, fonts or panel cutout dimensions from this photograph alone. The lower access plate and internal screwdriver adjustments (DC threshold, balance and zero) must be represented separately from the six main audio controls if the complete two-plate hardware front is reproduced.
 
 A modern reproduction photo (IMG_7713, front + rear) remains a secondary layout cross-check only. It must not replace the original manual photograph where they differ.
 
