@@ -18,6 +18,11 @@ APVTS::ParameterLayout Fairchild670Processor::createLayout()
         l.add (std::make_unique<AudioParameterChoice>(ParameterID { "timeC" + suffix, 1 }, panelName + " TIME CONSTANT", StringArray { "1", "2", "3", "4", "5", "6" }, 2));
         l.add (std::make_unique<AudioParameterChoice>(ParameterID { "meter" + suffix, 1 }, panelName + " METERING", StringArray { "BAL", "ZERO", "BAL" }, 1));
     }
+    // Small front-panel screwdriver trimmers beneath each metering selector.
+    l.add (std::make_unique<AudioParameterFloat>(ParameterID { "balanceL", 1 }, "LEFT-LAT BALANCE", NormalisableRange<float>(-50.0f, 50.0f, 0.1f), 0.0f));
+    l.add (std::make_unique<AudioParameterFloat>(ParameterID { "zeroL", 1 }, "LEFT-LAT ZERO", NormalisableRange<float>(-1.0f, 1.0f, 0.001f), 0.0f));
+    l.add (std::make_unique<AudioParameterFloat>(ParameterID { "balanceR", 1 }, "RIGHT-VERT BALANCE", NormalisableRange<float>(-50.0f, 50.0f, 0.1f), 0.0f));
+    l.add (std::make_unique<AudioParameterFloat>(ParameterID { "zeroR", 1 }, "RIGHT-VERT ZERO", NormalisableRange<float>(-1.0f, 1.0f, 0.001f), 0.0f));
     l.add (std::make_unique<AudioParameterChoice>(ParameterID { "mode", 1 }, "MODE SELECTOR", StringArray { "LEFT-RIGHT", "LATERAL-VERTICAL" }, 0));
     l.add (std::make_unique<AudioParameterBool>  (ParameterID { "power", 1 }, "Power", true));
     return l;
@@ -46,10 +51,6 @@ void Fairchild670Processor::prepareToPlay (double s, int)
     meterStageL.zpp = meterStageR.zpp = cal.zpp;
     meterStageL.B = meterStageR.B = cal.bPlus;
     meterStageL.rk = meterStageR.rk = cal.rk;
-    meterStageL.balanceOhms = cal.balanceL;
-    meterStageR.balanceOhms = cal.balanceR;
-    meterZeroL = cal.zeroL;
-    meterZeroR = cal.zeroR;
     chA.prepare (sr, cal); chB.prepare (sr, cal);   // allocates gain tables here, never in processBlock
 }
 
@@ -74,10 +75,12 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
     }
     // The original selector reads plate-current bank A, a zero/null position, or bank B.
     // The zero-pot value is an internal calibration offset; the meter's final VU scale remains uncalibrated.
+    meterStageL.balanceOhms = val("balanceL");
+    meterStageR.balanceOhms = val("balanceR");
     const int meterSelL = juce::jlimit(0, 2, juce::roundToInt(val("meterL")));
     const int meterSelR = juce::jlimit(0, 2, juce::roundToInt(val("meterR")));
-    meterL.store((float) meterStageL.meterReading(chA.controlVoltage(), meterSelL, meterZeroL));
-    meterR.store((float) meterStageR.meterReading(chB.controlVoltage(), meterSelR, meterZeroR));
+    meterL.store((float) meterStageL.meterReading(chA.controlVoltage(), meterSelL, val("zeroL")));
+    meterR.store((float) meterStageR.meterReading(chB.controlVoltage(), meterSelR, val("zeroR")));
 }
 
 juce::AudioProcessorEditor* Fairchild670Processor::createEditor() { return new Fairchild670Editor (*this); }
