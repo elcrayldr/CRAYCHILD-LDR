@@ -80,6 +80,19 @@ Latest revision:
 - The limiter test's release measurement starts from roughly 14 dB GR and measures to 10% of the starting GR, whereas the manual's stated times are from 10 dB limiting. These are not directly comparable.
 - Not run: Steinberg VST3 validator, FL Studio 26, Cubase 13, aliasing/oversampling study, frequency response, distortion tests and comparison against a real 670.
 
+## Added but not yet executed in CI
+
+The current development branch adds regression cases for:
+- GE 6386 tube-port Newton convergence with both 2- and 4-section configurations, plus invalid/no-root rejection.
+- DAFx sidechain AC/DC threshold ordering, stage-three clipping and finite state from 44.1 to 192 kHz.
+- WDF series/parallel adaptor power conservation and voltage/current constraints.
+- WDF capacitor/inductor port resistances and delayed-wave polarity.
+- WDF ideal-transformer matched ratio and power conservation.
+- ZERO/BALANCE physical trimmer mapping.
+- ZERO trimmer's effective bias shift changing the legacy limiter gain.
+
+These tests are source additions only. They have not been compiled or run. They must pass before any VST3 packaging.
+
 ## Validation levels
 
 L0 compile, L1 unit tests, L2 numerical tests, L3 manual specification comparison, L4 DAW load, L5 comparison against a real hardware unit must be reported separately. The earlier standalone DSP tests and Windows VST3 build passed on older commits. The current development branch has not been compiled or executed; all new changes remain unverified until the final validation phase.
