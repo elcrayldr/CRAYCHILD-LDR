@@ -27,7 +27,7 @@ struct Tube6386GE
 
     static constexpr double minPlateVoltage = 0.0;
     static constexpr double maxPlateVoltage = 300.0;
-    static constexpr double minGridVoltage = -70.0;
+    static constexpr double minGridVoltage = -50.0;
     static constexpr double maxGridVoltage = 0.0;
 
     // Plate current in amperes for one triode section. Vgk is negative.
