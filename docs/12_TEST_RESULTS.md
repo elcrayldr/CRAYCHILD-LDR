@@ -18,7 +18,7 @@ The BAL / ZERO / BAL selector now has a two-bank 6386 plate-current model:
 - ZERO reads the bank-A minus bank-B differential, with an internal normalised zero offset.
 - BAL position 3 reads bank B current.
 - Per-channel R105/R205 balance trim changes the bank currents independently.
-- Linux CI run 46636819786 compiled and passed the updated meter-selector checks with 0 failures. The latest meter-selector revision also passed Windows/MSVC in run 46636819944: VST3 target built, all standalone test/calibration targets compiled, CTest 3/3 passed. Artifact ID 15483640002 (2,846,652 bytes; expires 2026-12-31).
+- Linux CI run 46636819786 compiled and passed the updated meter-selector checks with 0 failures. The meter-selector DSP revision passed Windows/MSVC in run 46636819944: VST3 target built, all standalone test/calibration targets compiled, CTest 3/3 passed. Artifact ID 15483640002 (2,846,652 bytes; expires 2026-12-31). The later APVTS front-panel BALANCE/ZERO trim and custom-editor revision is awaiting its Windows rebuild.
 
 The absolute movement current, original shunt calibration and VU scale are still not calibrated. The model implements the selector logic and differential balance behavior, not a fully measured meter movement.
 
