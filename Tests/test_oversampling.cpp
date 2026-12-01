@@ -71,7 +71,7 @@ int main() {
             const int absolute = offset + n;
             input[n] = static_cast<float>(0.9 * std::sin(2.0 * 3.14159265358979323846 * tone * absolute / fs));
         }
-        auto highRate = linearOversampling.processSamplesUp(block);
+        linearOversampling.processSamplesUp(block);
         linearOversampling.processSamplesDown(block);
     }
     std::vector<float> linear(static_cast<std::size_t>(totalSamples));
