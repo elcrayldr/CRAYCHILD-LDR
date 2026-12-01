@@ -107,11 +107,10 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
     {
         const float a = start + (end - start) * (float(i) / float(tickIntervals));
         const float r1 = radius + 5.0f;
-        const bool major = isTime || (i % 5 == 0);
-        const float r2 = radius + (major ? 13.0f : 9.0f);
-        g.setColour(major ? Colour(0xffe0d9c8) : Colour(0xff8e918f));
+        const float r2 = radius + 12.0f;
+        g.setColour(Colour(0xffe0d9c8));
         g.drawLine(cx + std::cos(a) * r1, cy + std::sin(a) * r1,
-                   cx + std::cos(a) * r2, cy + std::sin(a) * r2, major ? 1.8f : 1.0f);
+                   cx + std::cos(a) * r2, cy + std::sin(a) * r2, 1.5f);
     }
 
     // Engraved scale values reproduce the manual's 0-20 / 0-10 / 1-6 markings.
