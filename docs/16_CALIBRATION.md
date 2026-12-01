@@ -25,7 +25,7 @@ This document records the calibration parameters consumed by the DSP. A numerica
 - The different fitted k/Vdc pairs show that the present model does not establish a physical AC/DC threshold-control mapping across curves 2, 3, 4 and 5. Curve 5 has only four points and cannot uniquely identify a continuous control law.
 - Curve digitisation uncertainty is approximately ±0.3 dB according to the current project notes.
 - `rSrc` depends on the selected attack-time measurement criterion and burst level. Do not label 200 ohm as the physical source impedance.
-- The tube model is fitted to Tung-Sol 6386 reissue typical data at 100 V. Its plate-voltage dependence away from 100 V is extrapolated.
+- The current tube model is fitted to Tung-Sol 6386 reissue typical data at 100 V. Its plate-voltage dependence away from 100 V is extrapolated. Original GE ET-T1113 (8-54) transfer and plate curves at 100–300 V have now been located; refitting to these original curves is required before claiming accuracy near the Fairchild operating region.
 - Transformer turns ratios, inductances, winding resistances, leakage inductance and core characteristics are not specified by the available manual data. Do not invent these values.
 
 ## External calibration file
@@ -75,6 +75,6 @@ They are saved as APVTS parameters in the plugin state and are not read from `ca
 
 1. Trace S102/S202 and T101–T104 wiring from the original schematic.
 2. Establish independent curve and transient validation, including a consistent attack/release measurement definition.
-3. Obtain original GE/RCA 6386 characteristic curves or clearly bound the reissue-model extrapolation.
+3. Digitize the original GE 6386 ET-T1113 transfer/plate curves at 100–300 V, refit the Koren-section model, and validate against held-out curve points.
 4. Obtain transformer measurements or keep transformer behavior ideal and explicitly provisional.
 5. Run the Steinberg VST3 validator and DAW tests. Linux standalone tests and one Windows/MSVC VST3 build have passed; the meter selector and DSP passed Windows/MSVC in run 46636819944; the newer APVTS front-panel BALANCE/ZERO trim and custom editor revision is awaiting Windows validation.
