@@ -10,7 +10,7 @@ struct Calibration {
     double k = 51.5;            // sidechain gain, V of control voltage per V peak at output. FITTED to manual curve 3.
     double vdc = 68.5;          // Effective DC offset, volts. FITTED to factory curve 3; other curves require different effective settings.
     double rSrc = 200.0;        // effective charging source resistance, ohm. FITTED using assumed 90% GR criterion; not a measured part.
-    double zpp = 10000.0;       // T102 plate-to-plate reflected load, ohm. UNKNOWN; curve fit insensitive (docs/16).
+    double zpp = 20000.0;       // Provisional T102 plate-to-plate load from Triad HS-52 20 kΩ CT datasheet; verify original tap.
     double matrixScale = 0.5;   // V/L matrix input scale. UNKNOWN (0.5 or 0.7071 plausible). Shifts V/L threshold by up to 3 dB.
     double dbfsToDbm = 27.0;    // 0 dBFS in dBm. Documented clip point used; user-selectable reference level.
     double stageGainDb = 7.0;   // documented gain without limiting
@@ -18,9 +18,9 @@ struct Calibration {
     double rk = 730.0;          // R103 680 + half of R105 100 (INFERRED)
     double tubePathEnabled = 0.0; // 0 = legacy static path; 1 = experimental instantaneous tube path.
     double tubeGridDrive = 38.7298; // 24.524 V/FS * sqrt(30k/600) * 10^(-7/20) / 2; A-26 reversed, 7 dB default pad, CT half-winding.
-    double tubeOutputScale = 25.1086; // Fitted digital peak per differential ampere; includes unknown T102 gain/loss.
-    double tubeK = 61.1034;      // Fitted to manual curve 3 with the experimental tube path.
-    double tubeVdc = 79.6354;    // Fitted to manual curve 3 with the experimental tube path.
+    double tubeOutputScale = 30.3778; // Fitted digital peak per differential ampere; includes unknown T102 gain/loss.
+    double tubeK = 61.7957;      // Fitted to manual curve 3 with the experimental tube path.
+    double tubeVdc = 79.5012;    // Fitted to manual curve 3 with the experimental tube path.
 
     static bool validValue(const std::string& key, double v) {
         if (!std::isfinite(v)) return false;
