@@ -129,10 +129,10 @@ int main() {
         PushPullAudioStage tubePath;
         tubePath.prepare();
         tubePath.plateToPlateLoadOhms = 10000.0;
-        constexpr double gridDrive = 2.72;       // 24.5 V peak / 9:1 input port ratio hypothesis
-        constexpr double outputScale = 356.24;   // calibrated digital peak per differential ampere
-        constexpr double sidechainK = 59.91;     // fitted to manual curve 3
-        constexpr double sidechainVdc = 78.88;   // fitted to manual curve 3
+        constexpr double gridDrive = 3.4648;     // 24.5 V peak / sqrt(30k/600), UTC A-26 reversed
+        constexpr double outputScale = 279.66;   // calibrated digital peak per differential ampere
+        constexpr double sidechainK = 60.04;     // fitted to manual curve 3
+        constexpr double sidechainVdc = 78.98;   // fitted to manual curve 3
         const double tubeRef[][2] = { {-5,-5.0},{0,-0.1},{2,1.6},{3,2.3},{5,3.1},{7.5,3.9},{10,4.5},{12.5,5.0},{15,5.4},{17.5,5.7},{20,5.9},{24,6.0} };
         const double vOut27 = std::sqrt(2.0e-3 * std::pow(10.0, 27.0 / 10.0) * 600.0);
         double seTube = 0.0;
