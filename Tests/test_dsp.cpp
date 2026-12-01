@@ -1,5 +1,6 @@
 #include "../Source/dsp/StereoMatrix.h"
 #include "../Source/dsp/TimingNetwork.h"
+#include "../Source/dsp/PushPullStage.h"
 #include "../Source/dsp/Calibration.h"
 #include <cstdio>
 #include <cmath>
@@ -21,24 +22,39 @@ int main() {
     m.encode(0.5, 0.5, lat, vert);
     CHECK(std::fabs(vert) < 1e-12 && std::fabs(lat) > 0.1, "matrix: in-phase input is purely lateral");
 
-    // --- Timing network: release behavior, 10 dB recovery times
+    // --- Timing network: release from 10 dB gain reduction to 1 dB.
+    // The manual specifies release "from 10 dB of limiting"; 1 dB is the explicit
+    // project endpoint convention. Convert CV to GR through the static tube-stage law.
     const double fs = 96000.0, dt = 1.0 / fs;
-    std::printf("\npos | tau_est(s) | t(-10dB) s | spec release s (p.4)\n");
-    double t10[7]; const char* spec[7] = {"", "0.3", "0.8", "2", "5", "2/10 auto", "0.3/10/25 auto"};
-    for (int pos = 1; pos <= 6; ++pos) {
-        TimingNetwork n; n.setPosition(pos); n.reset(0.0);
-        for (int i = 0; i < (int)(40 * fs); ++i) n.step(1.0, dt);     // charge to steady state
-        double v0 = n.voltage(); double target = v0 * std::pow(10.0, -10.0 / 20.0);
-        long k = 0; while (n.voltage() > target && k < (long)(300 * fs)) { n.step(0.0, dt); ++k; }
-        t10[pos] = k * dt;
-        double tau = (pos == 1) ? 2e-6 / (1 / 220e3 + 1 / 68e3) : (pos == 2) ? 2e-6 / (1 / 220e3 + 1 / 470e3) : 0;
-        std::printf(" %d  |  %8.3f  | %9.3f  | %s\n", pos, tau > 0 ? tau : -1.0, t10[pos], spec[pos]);
+    PushPullStage timingStage; timingStage.zpp = 20000.0;
+    const auto cvForGr = [&timingStage](double targetGr) {
+        double lo = 0.0, hi = 160.0;
+        for (int i = 0; i < 64; ++i) {
+            const double mid = 0.5 * (lo + hi);
+            if (timingStage.grDb(mid) > targetGr) hi = mid; else lo = mid;
+        }
+        return 0.5 * (lo + hi);
+    };
+    const double cv10 = cvForGr(10.0);
+    const double man[5] = {0, 0.3, 0.8, 2.0, 5.0};
+    double releaseTo1dB[5] = {};
+    std::printf("\npos | GR start | time to 1 dB GR | manual release (s)\n");
+    for (int pos = 1; pos <= 4; ++pos) {
+        TimingNetwork n; n.setPosition(pos); n.reset(cv10);
+        long k = 0;
+        while (timingStage.grDb(n.voltage()) > 1.0 && k < (long)(30 * fs)) {
+            n.step(0.0, dt);
+            ++k;
+        }
+        releaseTo1dB[pos] = k * dt;
+        std::printf(" %d  |  %7.2f  | %15.3f  | %8.2f\n",
+                    pos, timingStage.grDb(cv10), releaseTo1dB[pos], man[pos]);
+        CHECK(releaseTo1dB[pos] >= man[pos] * 0.5 && releaseTo1dB[pos] <= man[pos] * 1.6,
+              "timing: 10 dB to 1 dB recovery is within broad manual-time tolerance");
     }
-    CHECK(t10[1] < t10[2] && t10[2] < t10[3] && t10[3] < t10[4], "timing: fixed positions 1<2<3<4 as in manual");
-    CHECK(t10[5] > t10[4] * 0.5 && t10[6] > t10[3], "timing: positions 5,6 are slower multi-RC networks");
-    // ratio of the model's 10 dB time to the manual's number for fixed positions
-    double man[5] = {0, 0.3, 0.8, 2.0, 5.0};
-    for (int i = 1; i <= 4; ++i) std::printf("pos %d: model/manual = %.2f\n", i, t10[i] / man[i]);
+    CHECK(releaseTo1dB[1] < releaseTo1dB[2] && releaseTo1dB[2] < releaseTo1dB[3]
+          && releaseTo1dB[3] < releaseTo1dB[4],
+          "timing: fixed positions 1<2<3<4 as in manual");
 
     // --- Automatic recovery (pos 5,6): release depends on how long the network was charged
     std::printf("\nAuto behaviour: time to fall 10 dB after charging for T seconds\n");
