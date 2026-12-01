@@ -1,6 +1,8 @@
 #include "../Source/dsp/PushPullStage.h"
 #include "../Source/dsp/Tube6386GE.h"
 #include "../Source/dsp/DafxTubePort.h"
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <vector>
 using namespace f670;
