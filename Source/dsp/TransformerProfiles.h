@@ -59,9 +59,10 @@ struct TransformerProfiles {
     }
 
     // Chicago Transformer PSO-150 control-amplifier output.
-    // 1958 catalogue: 10 kΩ CT primary to 600 Ω line tap, 3.94:1,
-    // 15 W, 200 mA DC, 50 Hz–10 kHz. Magnetising/leakage and DCR values
-    // are not supplied by that catalogue and must be caller inputs.
+    // Chicago 1958 catalogue: 10 kΩ CT primary to 600 Ω line tap,
+    // 15 W, 200 mA DC, 50 Hz–10 kHz. Stancor catalogue no. 207 lists
+    // the PSO-150 turns ratio as 3.94:1. Magnetising/leakage and DCR values
+    // are not supplied by those catalogues and must be caller inputs.
     static TransformerModel::Parameters chicagoPSO150ControlOutput(
         double sourceOhms, double loadOhms,
         double primaryResistance, double secondaryResistance,
