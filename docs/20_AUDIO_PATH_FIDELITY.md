@@ -30,7 +30,7 @@ Decision:
 Implemented in source:
 - BALANCE trim is passed from the APVTS front-panel parameter into both LEFT-RIGHT and LAT-VERT limiter paths.
 - The trim is clamped to +/-50 ohm-equivalent, smoothed with the existing 5 ms parameter smoothing, and applied to the two 6386 bank operating resistances in opposite directions.
-- The differential small-signal gain law is calculated from both bank operating points, and the limiter gain tables are precomputed at both trim endpoints and interpolated during processing. This avoids rebuilding expensive tube tables on the audio thread.
+- The differential small-signal gain law is calculated from both bank operating points, and the limiter gain tables are precomputed at -50, 0 and +50 ohm-equivalent trim; piecewise interpolation preserves the exact centre/factory curve while varying the two extremes. This avoids rebuilding expensive tube tables on the audio thread.
 - BAL/ZERO/BAL meter current calculations continue to use the same opposing bank resistance offsets.
 - A DSP unit test checks that the two trim endpoints change the modeled differential gain law and remain normalised to zero gain reduction at zero control voltage.
 
