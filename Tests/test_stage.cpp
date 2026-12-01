@@ -55,9 +55,27 @@ int main() {
           && std::isfinite(Tube6386Published::ip(400.0, -70.0)),
           "published GE-curve fit: invalid inputs and extreme operating points remain finite");
 
-    // 1c. Instantaneous differential tube-bank core: balanced symmetry and BALANCE-generated H2.
+    // 1c. Warm and validate the interpolated tube-current table before the audio-core tests.
+    Tube6386Published::prepareLookup();
+    double maxLookupRelError = 0.0;
+    for (int vi = 0; vi <= 40; ++vi) {
+        const double vp = 100.0 + 5.0 * vi;
+        for (int gi = 0; gi <= 65; ++gi) {
+            const double vg = -65.0 + gi;
+            const double exact = Tube6386Published::ip(vp + 0.37, vg + 0.13);
+            const double fast = Tube6386Published::ipFast(vp + 0.37, vg + 0.13);
+            maxLookupRelError = std::max(maxLookupRelError,
+                std::fabs(fast - exact) / std::max(exact, 1.0e-12));
+        }
+    }
+    std::printf("6386 lookup maximum relative error %.4f%%\\n", maxLookupRelError * 100.0);
+    CHECK(maxLookupRelError < 0.002,
+          "published 6386 lookup: interpolation error stays below 0.2% in the normal operating region");
+
+    // 1d. Instantaneous differential tube-bank core: balanced symmetry and BALANCE-generated H2.
     {
         PushPullAudioStage audioStage;
+        audioStage.prepare();
         // Synthetic 10 kΩ plate-to-plate load-line fixture; not a claimed T102 value.
         audioStage.plateToPlateLoadOhms = 10000.0;
         CHECK(std::fabs(audioStage.processGridVolts(0.0, 0.0, 0.0)) < 1e-10,
