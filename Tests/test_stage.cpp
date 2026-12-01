@@ -213,8 +213,7 @@ int main() {
 
     // DAFx-12 input-transformer tree smoke test (published parameter set, not original-iron measurement).
     {
-        DafxTransformerCoreParams params;
-        params.secondaryLoad = 100000.0;
+        DafxTransformerCoreParams params = DafxTransformerCoreParams::signalInput();
         DafxInputTransformer tableLiteralRatio(9.0);
         DafxInputTransformer stepUpRatio(1.0 / 9.0);
         const bool preparedA = tableLiteralRatio.prepare(48000.0, params, 600.0, 1360.0);
@@ -230,6 +229,46 @@ int main() {
         }
         CHECK(finite && energyA > 1.0e-12 && energyB > 1.0e-12,
               "DAFx input transformer: both documented ratio conventions remain finite and transfer signal");
+    }
+
+    // Sidechain input transformer uses its own DAFx-12 Table 2 parameter set.
+    {
+        const auto params = DafxTransformerCoreParams::sidechainInput();
+        DafxInputTransformer sidechainInput(1.0 / 17.0);
+        const bool prepared = sidechainInput.prepare(48000.0, params, 600.0, 1360.0);
+        bool finite = prepared;
+        double energy = 0.0;
+        for (int n = 0; n < 48000; ++n) {
+            const double x = 0.1 * std::sin(2.0 * 3.14159265358979323846 * 997.0 * n / 48000.0);
+            const double y = sidechainInput.process(x);
+            finite = finite && std::isfinite(y);
+            if (n > 24000) energy += y * y;
+        }
+        CHECK(finite && energy > 1.0e-12,
+              "DAFx sidechain input transformer: finite 997 Hz transfer");
+    }
+
+    // Signal output transformer core with a matched source port and 600-ohm load.
+    {
+        DafxNonIdealTransformerCore outputTransformer(1.0 / 9.0);
+        const auto params = DafxTransformerCoreParams::signalOutput(600.0);
+        const bool prepared = outputTransformer.prepare(48000.0, params);
+        WDFVoltageSource source;
+        source.R = outputTransformer.inputResistance();
+        bool finite = prepared;
+        double energy = 0.0;
+        for (int n = 0; n < 48000; ++n) {
+            const double x = 0.1 * std::sin(2.0 * 3.14159265358979323846 * 997.0 * n / 48000.0);
+            const double aSource = outputTransformer.reflected();
+            source.voltage = x;
+            source.incident(aSource);
+            finite = outputTransformer.incident(source.reflected()) && finite;
+            const double y = outputTransformer.outputVoltage();
+            finite = finite && std::isfinite(y);
+            if (n > 24000) energy += y * y;
+        }
+        CHECK(finite && energy > 1.0e-12,
+              "DAFx signal output transformer: finite 997 Hz transfer into 600 ohms");
     }
 
     // 1. Tube fit vs reissue datasheet points
