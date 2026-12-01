@@ -48,5 +48,15 @@ int main() {
     CHECK(std::fabs(outDbm(t, -10, k, vdc) + 10) < 0.05, "loop: below threshold the stage is unity (curve 1)");
     // 5. Meter source falls with control voltage
     CHECK(s.meterCurrentSide(30) < s.meterCurrentSide(0), "meter: side plate current decreases as control voltage rises");
+    PushPullStage meterModel;
+    CHECK(std::fabs(meterModel.meterCurrentZero(0.0)) < 1e-12,
+          "meter: ZERO position reads zero when the two plate-current banks are balanced");
+    meterModel.balanceOhms = 25.0;
+    const double bankA = meterModel.meterCurrentSide(0.0, 0);
+    const double bankB = meterModel.meterCurrentSide(0.0, 1);
+    CHECK(std::fabs(bankA - bankB) > 1e-6,
+          "meter: internal BALANCE trim produces different readings in the two BAL positions");
+    CHECK(std::fabs(meterModel.meterCurrentZero(0.0) - (bankA - bankB)) < 1e-12,
+          "meter: ZERO position reads the differential between the two plate-current banks");
     std::printf("\n%s (%d failures)\n", fails ? "FAILED" : "ALL PASSED", fails); return fails;
 }
