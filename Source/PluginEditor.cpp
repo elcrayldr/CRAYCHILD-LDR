@@ -396,14 +396,6 @@ void Fairchild670Editor::paint(Graphics& g)
     g.setFont(Font(8.5f * sy, Font::bold));
     g.drawFittedText("5A", 80, 100, 28, 14, Justification::centredLeft, 1);
 
-    g.setColour(Colour(0xffb7b6ac));
-    g.setFont(Font(13.0f * sy, Font::bold));
-    g.drawFittedText("LEFT-LAT", roundToInt(260*sx), roundToInt(113*sy), roundToInt(600*sx), roundToInt(20*sy),
-                     Justification::centredLeft, 1);
-    g.drawFittedText("RIGHT-VERT", roundToInt(260*sx), roundToInt(337*sy), roundToInt(600*sx), roundToInt(20*sy),
-                     Justification::centredLeft, 1);
-    g.setColour(Colour(0xff656d6e));
-
     auto label = [&g, sx, sy](int x, int titleY, const String& title)
     {
         g.setColour(Colour(0xffd6d2c5));
@@ -426,8 +418,6 @@ void Fairchild670Editor::paint(Graphics& g)
     g.setColour(Colour(0xffd6d2c5));
     g.setFont(Font(9.5f * sy, Font::bold));
     g.drawFittedText("RIGHT-VERT METERING", roundToInt(255*sx), roundToInt(352*sy), roundToInt(135*sx), roundToInt(14*sy), Justification::centred, 1);
-    g.setColour(Colour(0xffaeb2ac));
-    g.setFont(Font(8.5f * sy));
     g.setColour(Colour(0xffd6d2c5));
     g.setFont(Font(8.0f * sy, Font::bold));
     g.drawFittedText("ZERO", roundToInt(265*sx), roundToInt(507*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
