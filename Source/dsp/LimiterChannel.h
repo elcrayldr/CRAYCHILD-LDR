@@ -27,7 +27,9 @@ public:
         vmax = 160.0; dv = vmax / 1280.0;
         vOut27 = std::sqrt(2.0 * 1e-3 * std::pow(10.0, cal.dbfsToDbm / 10.0) * 600.0);
         gainLin = 1.0;
-        if (cal.tubePathEnabled < 0.5) {
+        const bool useTubePath = std::isfinite(cal.tubePathEnabled)
+                               && cal.tubePathEnabled >= 0.5 && cal.tubePathEnabled <= 1.0;
+        if (!useTubePath) {
             PushPullStage s; s.zpp = cal.zpp; s.B = cal.bPlus; s.rk = cal.rk;
             const int n = 1281;
             gainTabA.resize(n); gainTabCenter.resize(n); gainTabB.resize(n);
