@@ -1,6 +1,7 @@
 #include "../Source/dsp/PushPullStage.h"
 #include "../Source/dsp/Tube6386Published.h"
 #include <cstdio>
+#include <limits>
 #include <vector>
 using namespace f670;
 static int fails = 0;
