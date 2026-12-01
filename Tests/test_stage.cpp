@@ -123,9 +123,10 @@ int main() {
         constexpr double outputScale = 356.24;   // calibrated digital peak per differential ampere
         constexpr double sidechainK = 59.91;     // fitted to manual curve 3
         constexpr double sidechainVdc = 78.88;   // fitted to manual curve 3
+        const double tubeRef[][2] = { {-5,-5.0},{0,-0.1},{2,1.6},{3,2.3},{5,3.1},{7.5,3.9},{10,4.5},{12.5,5.0},{15,5.4},{17.5,5.7},{20,5.9},{24,6.0} };
         const double vOut27 = std::sqrt(2.0e-3 * std::pow(10.0, 27.0 / 10.0) * 600.0);
         double seTube = 0.0;
-        for (const auto& point : ref) {
+        for (const auto& point : tubeRef) {
             const double inputPeak = std::pow(10.0, (point[0] - 27.0) / 20.0);
             const double gridPeak = inputPeak * gridDrive;
             double lo = 0.0, hi = 160.0;
