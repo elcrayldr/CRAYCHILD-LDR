@@ -39,6 +39,7 @@ The current development work is on `dev/precompile-finalization`. The branch is 
 - [ ] Resolve the input gain 7 dB / approximately 10 dB attenuation discrepancy.
 - [ ] Establish the physical AC threshold control law across manual curves; current linear taper is an inference.
 - [ ] Reconcile time-constant attack/release figures with the manual; do not treat ordering-only agreement as full calibration.
+- [ ] Refit the 6386 model to original GE ET-T1113 transfer/plate curves at 100–300 V; the current model still uses Tung-Sol reissue weights.
 - [ ] Complete the nonlinear audio path and transformer/sidechain models, or explicitly freeze and label any remaining approximations before release.
 - [ ] Validate L/R and L/V matrix behavior with mono, dual-mono, in-phase and out-of-phase test signals.
 - [ ] Test automation, preset/state save-restore, sample-rate changes, denormals, NaN/Inf input and long-duration stability.
