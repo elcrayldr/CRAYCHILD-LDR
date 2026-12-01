@@ -48,6 +48,8 @@ void Fairchild670Processor::prepareToPlay (double s, int)
     meterStageL.rk = meterStageR.rk = cal.rk;
     meterStageL.balanceOhms = cal.balanceL;
     meterStageR.balanceOhms = cal.balanceR;
+    meterZeroL = cal.zeroL;
+    meterZeroR = cal.zeroR;
     chA.prepare (sr, cal); chB.prepare (sr, cal);   // allocates gain tables here, never in processBlock
 }
 
@@ -80,8 +82,8 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
     };
     const int meterSelL = juce::jlimit(0, 2, juce::roundToInt(val("meterL")));
     const int meterSelR = juce::jlimit(0, 2, juce::roundToInt(val("meterR")));
-    meterL.store((float) readMeter(meterStageL, chA.controlVoltage(), meterSelL, 0.0));
-    meterR.store((float) readMeter(meterStageR, chB.controlVoltage(), meterSelR, 0.0));
+    meterL.store((float) readMeter(meterStageL, chA.controlVoltage(), meterSelL, meterZeroL));
+    meterR.store((float) readMeter(meterStageR, chB.controlVoltage(), meterSelR, meterZeroR));
 }
 
 juce::AudioProcessorEditor* Fairchild670Processor::createEditor() { return new Fairchild670Editor (*this); }
