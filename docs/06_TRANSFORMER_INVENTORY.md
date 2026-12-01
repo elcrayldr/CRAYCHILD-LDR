@@ -1,12 +1,29 @@
-# 06 TRANSFORMER INVENTORY (preliminary)
-No turns ratios, inductances or core data appear in the manual. All such values: UNK. Do not use generic values.
+# 06 TRANSFORMER INVENTORY
 
-| Ref | Where | Seen on schematic | Role | Status |
+The December 1959 Fairchild manual establishes the transformer reference designators, positions and some pin connections, but does not publish winding ratios, magnetising inductance, leakage inductance, winding DCR or core data. Secondary reports from original-unit owners provide partial original iron identifications and winding information; modern replacement catalogue data provides interface references only. Full evidence grading is in docs/18_TRANSFORMER_RESEARCH.md.
+
+| Ref | Schematic role | Reported original type | Evidence available | Status |
 |---|---|---|---|---|
-| T101 / T201 | input | pri pins 1-4 with R101/R102 (180 ohm 1%) across halves; sec 5-8, 6/7 crossed | input, feeds 6386 grids | DOC existence |
-| T102 / T202 | gain-stage output | pri 1-4, sec 5,7,8,10; meter network on S101/S201 | output and sidechain tap | INF |
-| T103 / T203 | sidechain input | pri 1-4 via pads R145-R150, sec 5-8 | feeds 12AX7 | INF |
-| T104 / T204 | CV power stage | taps BL, G-Y, G, R, BR (right: R-YEL, GR-YEL, GR, BK) | 6973 output to rectifier | DOC taps |
-| T302 | power | primary and secondaries incl. 5 V and 3.6 A heater | mains | DOC |
-| T303 | heater supply | pins 1-6, C301 per NOTE 3 | 6386 heaters | INF |
-Mismatch: tap labels differ between T104 and T204 (misprint or real). Open question.
+| T101 / T201 | signal input; feeds 6386 grids | UTC A-26 used backwards with A-33 shield | Partial turns/core report; terminal connection still needs schematic trace | Secondary evidence, not fully modelled |
+| T102 / T202 | signal/gain-stage output; meter network and feedback tap | Triad HS-52 | Partial turns/core report; series/parallel connection and exact ratio unresolved | Secondary evidence, not fully modelled |
+| T103 / T203 | control-amplifier input; feeds 12AX7 | UTC Y-6431 | Detailed reported winding/core data; exact connection still needs pin-level trace | Secondary evidence, not fully modelled |
+| T104 / T204 | control-voltage power output to rectifier | Chicago Transformer PSO-150 | Type identification reported; original winding details not established | Secondary evidence, electrical model unknown |
+| T302 | mains transformer | Chicago PC-200 reported | Manual supply connections; original winding schedule not fully traced | Partial |
+| T303 | heater supply | Unknown | Pins 1–6, C301 per schematic note 3 | Inferred |
+ 
+## Replacement references (not original specifications)
+
+Sowter catalogue replacement designs:
+- T101/201: 8346E, 600 ohm / 50 kohm, ratio 1+1:9+9.
+- T102/202: 8344E, 60 kohm CT / 600 ohm, ratio 9+9:1+1.
+- T103/203: 8345E, 600 ohm / 170 kohm, ratio 17+17:1+1.
+- T104/204: 9643S, 10 kohm CT / 600 ohm, 4:1 plus 9.5:1 feedback winding.
+
+These replacement designs do not prove the original transformer specifications. In particular, `zpp=10 kohm` remains an unknown model placeholder and must not be changed to 60 kohm solely because the Sowter T102 replacement is rated 60 kohm CT.
+
+## Open points
+
+- Trace each transformer's exact winding pins, polarity, series/parallel configuration and feedback tap from the schematic.
+- Reconcile the different T104/T204 tap labels (misprint or actual difference).
+- Obtain original DCR, Lm, leakage inductance, interwinding capacitance and core data, or measure an original unit.
+- Do not add generic saturation or frequency-response curves to the default DSP without evidence.
