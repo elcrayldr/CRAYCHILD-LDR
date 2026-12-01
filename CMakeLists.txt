@@ -3,8 +3,17 @@ project(CrayLdrFairchild670 VERSION 0.0.1 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# JUCE 8.0.6 expected at ./JUCE (git submodule or copy). Not bundled here.
-add_subdirectory(JUCE)
+# Prefer a local JUCE checkout when present; otherwise fetch the pinned JUCE 8.0.6 source.
+include(FetchContent)
+if (EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/JUCE/CMakeLists.txt")
+    add_subdirectory(JUCE)
+else()
+    FetchContent_Declare(JUCE
+        GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
+        GIT_TAG 8.0.6
+        GIT_SHALLOW TRUE)
+    FetchContent_MakeAvailable(JUCE)
+endif()
 
 juce_add_plugin(CrayLdrFairchild670
     COMPANY_NAME "CRAY LDR"
