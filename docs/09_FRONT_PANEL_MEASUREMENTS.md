@@ -32,5 +32,5 @@ A modern reproduction photo (IMG_7713, front + rear) remains a secondary layout 
 - Reconstruct the original control grouping and hierarchy from the manual photograph.
 - Preserve the original control names and the A/B versus Lateral/Vertical semantics.
 - Metering switches must eventually implement BALANCE / ZERO / BALANCE behavior; they are not merely decorative three-position controls.
-- Meter needle behavior must derive from modeled control-tube plate currents and the balance/zero calibration model. The current processor only has an uncalibrated plate-current proxy; it does not yet reproduce the original selector and zero/balance behavior.
+- Meter selector behavior is now modeled as BAL (bank A plate current), ZERO (A-B differential null) and BAL (bank B plate current), with per-channel internal balance and zero trims. The absolute meter movement transfer and VU scale remain uncalibrated.
 - Keep unverified dimensions and typography adjustable in a calibration/layout file until measured against a high-resolution original panel image.
