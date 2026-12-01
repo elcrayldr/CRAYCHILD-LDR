@@ -66,7 +66,7 @@ int main() {
     { Calibration safe; const double originalK = safe.k;
       const int applied = safe.fromText("k=nan\nvdc=9999\nrSrc=-1\nmatrixScale=0\ntubePathEnabled=2\ntubeGridDrive=-1\nk=52\n");
       CHECK(applied == 1 && std::fabs(safe.k - 52.0) < 1e-12 && originalK == 51.5
-            && safe.tubePathEnabled == 0.0 && safe.tubeGridDrive == 2.72,
+            && safe.tubePathEnabled == 0.0 && std::fabs(safe.tubeGridDrive - 38.7298) < 1e-9,
             "calibration: reject non-finite/out-of-range legacy and tube-path values"); }
 
     // Invalid timing inputs and positions must not poison the state.
