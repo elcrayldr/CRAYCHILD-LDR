@@ -46,6 +46,12 @@ public:
             const double currentB = solveBank(commonGrid - signalVolts, rkB);
             return currentB - currentA;
         }
+        if (std::fabs(trim) < 1.0e-12) {
+            const double idle = solveBank(commonGrid, cathodeR);
+            const double currentA = solveBankLoaded(commonGrid + signalVolts, cathodeR, idle, load * 0.25);
+            const double currentB = solveBankLoaded(commonGrid - signalVolts, cathodeR, idle, load * 0.25);
+            return currentB - currentA;
+        }
         const double idleA = solveBank(commonGrid, rkA);
         const double idleB = solveBank(commonGrid, rkB);
         const double currentA = solveBankLoaded(commonGrid + signalVolts, rkA, idleA, load * 0.25);
