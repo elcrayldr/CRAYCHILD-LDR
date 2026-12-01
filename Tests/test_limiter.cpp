@@ -41,5 +41,18 @@ int main() {
     }
     LimiterChannel z; z.prepare(fs); z.setControls(20, 10.0, 6); bool fin = true; for (int n = 0; n < 200000; ++n) { double y = z.process((n / 500) % 2 ? 0.9 : -0.9); if (!std::isfinite(y)) fin = false; }
     CHECK(fin, "finite output under hard square-wave input at maximum drive");
+
+    // Sample-rate smoke test. This checks finite state/output, not sonic equivalence or aliasing.
+    bool allRatesFinite = true;
+    for (double rate : { 44100.0, 48000.0, 88200.0, 96000.0, 192000.0 }) {
+        LimiterChannel d; d.prepare(rate); d.setControls(13, 10.0, 3);
+        const int count = static_cast<int>(0.1 * rate);
+        for (int n = 0; n < count; ++n) {
+            const double x = 0.95 * std::sin(2.0 * M_PI * 997.0 * n / rate);
+            if (!std::isfinite(d.process(x)) || !std::isfinite(d.controlVoltage()) || !std::isfinite(d.grDbNow()))
+                allRatesFinite = false;
+        }
+    }
+    CHECK(allRatesFinite, "finite limiter state/output at 44.1, 48, 88.2, 96 and 192 kHz");
     std::printf("\n%s (%d failures)\n", fails ? "FAILED" : "ALL PASSED", fails); return fails;
 }
