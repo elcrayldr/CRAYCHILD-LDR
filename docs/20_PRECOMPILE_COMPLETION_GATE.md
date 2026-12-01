@@ -30,6 +30,7 @@ The current development work is on `dev/precompile-finalization`. The branch is 
 - [x] Input gain and AC-threshold parameter changes have a 5 ms one-pole smoothing stage.
 - [x] POWER transitions use a 10 ms linear crossfade instead of an instantaneous bypass.
 - [x] Nonlinear meter-current calculations are moved out of the audio callback and run from the editor timer.
+- [x] Host tail length reports 25 seconds, matching the documented maximum automatic release.
 - [x] The audio callback does not allocate memory in the current limiter path.
 - [ ] Verify all controls against the original manual and schematic, including direction, taper, ranges and six time-constant semantics.
 - [ ] Resolve the input gain 7 dB / approximately 10 dB attenuation discrepancy.
@@ -46,7 +47,7 @@ The current development work is on `dev/precompile-finalization`. The branch is 
 - [x] Cream meter faces, dark mechanical housings and moving needles.
 - [x] Meter selector rendered as a three-position BAL / ZERO / BAL control.
 - [x] ZERO trim positioned left and BALANCE trim positioned right beneath each meter selector.
-- [x] Input gain scales show 0–20; threshold scales show 0–10; time constant selectors show 1–6.
+- [x] Input gain scales show 0–20 in 2 dB markings; threshold scales show 0–10 in 1-unit markings; time constant selectors show 1–6.
 - [x] Time-constant knobs are visually smaller than the main gain/threshold knobs.
 - [x] Mode selector is a two-position hardware lever at the right.
 - [x] POWER is a mechanical toggle with a pilot lamp at the left.
