@@ -35,8 +35,6 @@ private:
 
     void timerCallback() override;
     void configureDial(juce::Slider&, double, double, double, double);
-    juce::String meterModeText(int) const;
-    juce::String channelValueText(const juce::Slider&, const juce::Slider&, const juce::Slider&, const juce::Slider&) const;
 
     Fairchild670Processor& processor;
     HardwareLookAndFeel hardwareLook;
