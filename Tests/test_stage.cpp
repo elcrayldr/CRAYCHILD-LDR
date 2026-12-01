@@ -2,6 +2,8 @@
 #include "../Source/dsp/Tube6386GE.h"
 #include "../Source/dsp/DafxTubePort.h"
 #include "../Source/dsp/WDFIdealTransformer.h"
+#include "../Source/dsp/WDFAdaptors.h"
+#include "../Source/dsp/WDFLinearElements.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -99,6 +101,34 @@ int main() {
         CHECK(std::fabs(pin - pout) < 1.0e-12,
               "WDF transformer: scattering conserves wave power for arbitrary port resistances");
         CHECK(invalid, "WDF transformer: invalid turns ratio rejected");
+    }
+
+    // WDF three-port adaptors and passive one-port memory elements.
+    {
+        const double a1 = 1.3, a2 = -0.4, a3 = 0.8;
+        const double r1 = 23.0, r2 = 91.0, r3 = 47.0;
+        WDFWaves3 s, p;
+        const bool okS = WDFAdaptors::series3(a1, a2, a3, r1, r2, r3, s);
+        const bool okP = WDFAdaptors::parallel3(a1, a2, a3, r1, r2, r3, p);
+        const double pin = a1*a1/r1 + a2*a2/r2 + a3*a3/r3;
+        const double ps = s.b1*s.b1/r1 + s.b2*s.b2/r2 + s.b3*s.b3/r3;
+        const double pp = p.b1*p.b1/r1 + p.b2*p.b2/r2 + p.b3*p.b3/r3;
+        CHECK(okS && std::fabs(pin - ps) < 1.0e-12,
+              "WDF series adaptor: conserves wave power");
+        CHECK(okP && std::fabs(pin - pp) < 1.0e-12,
+              "WDF parallel adaptor: conserves wave power");
+        CHECK(WDFAdaptors::seriesReflectionFreePort3(23.0, 91.0, 114.0)
+              && WDFAdaptors::parallelReflectionFreePort3(23.0, 91.0, 1.0/(1.0/23.0+1.0/91.0)),
+              "WDF adaptors: reflection-free port resistance conditions");
+
+        WDFCapacitor cap; WDFInductor ind;
+        CHECK(cap.prepare(1.0e-6, 48000.0) && std::fabs(cap.R - 10.4166666667) < 1.0e-8,
+              "WDF capacitor: bilinear port resistance");
+        CHECK(ind.prepare(10.0e-3, 48000.0) && std::fabs(ind.R - 960.0) < 1.0e-12,
+              "WDF inductor: bilinear port resistance");
+        cap.accept(3.0); ind.accept(3.0);
+        CHECK(cap.reflected(0.0) == 3.0 && ind.reflected(0.0) == -3.0,
+              "WDF reactive elements: delayed wave polarity");
     }
 
     // 1. Tube fit vs reissue datasheet points
