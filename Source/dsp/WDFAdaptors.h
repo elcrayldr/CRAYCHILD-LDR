@@ -3,64 +3,80 @@
 
 namespace f670 {
 
-struct WDFWaves3
+// Two-child WDF adaptors using voltage waves a=v+Ri, b=v-Ri.
+// Parent-port current orientation is opposite to the two child ports.
+// The API is split into the upward reflected-wave pass and downward
+// incident-wave pass used by the DAFx-12 WDF tree.
+struct WDFIncident2
 {
-    double b1 = 0.0, b2 = 0.0, b3 = 0.0;
+    double left = 0.0;
+    double right = 0.0;
 };
 
 struct WDFAdaptors
 {
-    // Voltage-wave scattering matrix: S = I - alpha_s * 1^T.
-    static bool series3(double a1, double a2, double a3,
-                        double r1, double r2, double r3, WDFWaves3& out)
+    static double seriesParentResistance(double rLeft, double rRight)
     {
-        if (!valid(a1, a2, a3, r1, r2, r3)) return false;
-        const double sumR = r1 + r2 + r3;
-        const double sumA = a1 + a2 + a3;
-        out.b1 = a1 - (2.0 * r1 / sumR) * sumA;
-        out.b2 = a2 - (2.0 * r2 / sumR) * sumA;
-        out.b3 = a3 - (2.0 * r3 / sumR) * sumA;
-        return finite(out);
+        if (!validResistance(rLeft) || !validResistance(rRight)) return 0.0;
+        return rLeft + rRight;
     }
 
-    // Voltage-wave scattering matrix: S = -I + 1 * alpha_p^T.
-    static bool parallel3(double a1, double a2, double a3,
-                          double r1, double r2, double r3, WDFWaves3& out)
+    static double parallelParentResistance(double rLeft, double rRight)
     {
-        if (!valid(a1, a2, a3, r1, r2, r3)) return false;
-        const double g1 = 1.0 / r1, g2 = 1.0 / r2, g3 = 1.0 / r3;
-        const double sumG = g1 + g2 + g3;
-        const double common = 2.0 * (g1 * a1 + g2 * a2 + g3 * a3) / sumG;
-        out.b1 = common - a1;
-        out.b2 = common - a2;
-        out.b3 = common - a3;
-        return finite(out);
+        if (!validResistance(rLeft) || !validResistance(rRight)) return 0.0;
+        return 1.0 / (1.0 / rLeft + 1.0 / rRight);
     }
 
-    static bool seriesReflectionFreePort3(double r1, double r2, double r3)
+    // Upward pass: series adaptor's parent reflected wave.
+    static bool seriesReflected(double bLeft, double bRight, double& bParent)
     {
-        return r1 > 0.0 && r2 > 0.0 && r3 > 0.0
-            && std::fabs(r3 - (r1 + r2)) <= 1.0e-9 * (r1 + r2);
+        if (!std::isfinite(bLeft) || !std::isfinite(bRight)) return false;
+        bParent = -(bLeft + bRight);
+        return std::isfinite(bParent);
     }
 
-    static bool parallelReflectionFreePort3(double r1, double r2, double r3)
+    // Downward pass: compute incident waves at the two series-connected children.
+    static bool seriesIncident(double aParent, double bLeft, double bRight,
+                               double rLeft, double rRight, WDFIncident2& out)
     {
-        if (r1 <= 0.0 || r2 <= 0.0 || r3 <= 0.0) return false;
-        const double expected = 1.0 / (1.0 / r1 + 1.0 / r2);
-        return std::fabs(r3 - expected) <= 1.0e-9 * expected;
+        if (!std::isfinite(aParent) || !std::isfinite(bLeft) || !std::isfinite(bRight)
+            || !validResistance(rLeft) || !validResistance(rRight)) return false;
+        const double rParent = rLeft + rRight;
+        const double waveSum = aParent + bLeft + bRight;
+        out.left = bLeft - (rLeft / rParent) * waveSum;
+        out.right = bRight - (rRight / rParent) * waveSum;
+        return std::isfinite(out.left) && std::isfinite(out.right);
+    }
+
+    // Upward pass: parallel adaptor's parent reflected wave.
+    static bool parallelReflected(double bLeft, double bRight,
+                                  double rLeft, double rRight, double& bParent)
+    {
+        if (!std::isfinite(bLeft) || !std::isfinite(bRight)
+            || !validResistance(rLeft) || !validResistance(rRight)) return false;
+        const double gLeft = 1.0 / rLeft;
+        const double gRight = 1.0 / rRight;
+        bParent = (gLeft * bLeft + gRight * bRight) / (gLeft + gRight);
+        return std::isfinite(bParent);
+    }
+
+    // Downward pass: parallel children share the same voltage; parent current
+    // equals the sum of child currents.
+    static bool parallelIncident(double aParent, double bLeft, double bRight,
+                                 double rLeft, double rRight, WDFIncident2& out)
+    {
+        if (!std::isfinite(aParent)) return false;
+        double bParent = 0.0;
+        if (!parallelReflected(bLeft, bRight, rLeft, rRight, bParent)) return false;
+        out.left = aParent + bParent - bLeft;
+        out.right = aParent + bParent - bRight;
+        return std::isfinite(out.left) && std::isfinite(out.right);
     }
 
 private:
-    static bool valid(double a1, double a2, double a3, double r1, double r2, double r3)
+    static bool validResistance(double r)
     {
-        return std::isfinite(a1) && std::isfinite(a2) && std::isfinite(a3)
-            && std::isfinite(r1) && std::isfinite(r2) && std::isfinite(r3)
-            && r1 > 0.0 && r2 > 0.0 && r3 > 0.0;
-    }
-
-    static bool finite(const WDFWaves3& w)
-    {
-        return std::isfinite(w.b1) && std::isfinite(w.b2) && std::isfinite(w.b3);
+        return std::isfinite(r) && r > 0.0;
     }
 };
 
