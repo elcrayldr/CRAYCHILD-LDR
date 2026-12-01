@@ -25,22 +25,27 @@ int main() {
 
     // DAFx-12 hybrid sidechain candidate: AC/DC controls and current-source rectifier.
     {
-        constexpr double dt = 1.0 / 96000.0;
-        DafxSidechain lowThreshold, highThreshold, noAc;
-        TimingNetwork lowNet, highNet, noAcNet;
-        lowNet.setPosition(1); highNet.setPosition(1); noAcNet.setPosition(1);
-        lowNet.reset(); highNet.reset(); noAcNet.reset();
-        double lowV = 0.0, highV = 0.0, noAcV = 0.0;
-        for (int n = 0; n < 1000; ++n) {
-            lowV = lowThreshold.process(10.0, 1.0, 0.1, lowNet, dt);
-            highV = highThreshold.process(10.0, 1.0, 0.9, highNet, dt);
-            noAcV = noAc.process(10.0, 0.0, 0.1, noAcNet, dt);
+        bool stableAllRates = true;
+        for (double fs : {44100.0, 48000.0, 88200.0, 96000.0, 192000.0}) {
+            const double dt = 1.0 / fs;
+            DafxSidechain lowThreshold, highThreshold, noAc;
+            TimingNetwork lowNet, highNet, noAcNet;
+            lowNet.setPosition(1); highNet.setPosition(1); noAcNet.setPosition(1);
+            lowNet.reset(); highNet.reset(); noAcNet.reset();
+            double lowV = 0.0, highV = 0.0, noAcV = 0.0;
+            for (int n = 0; n < 1000; ++n) {
+                lowV = lowThreshold.process(10.0, 1.0, 0.1, lowNet, dt);
+                highV = highThreshold.process(10.0, 1.0, 0.9, highNet, dt);
+                noAcV = noAc.process(10.0, 0.0, 0.1, noAcNet, dt);
+            }
+            stableAllRates = stableAllRates && std::isfinite(lowV)
+                && std::isfinite(highV) && std::isfinite(noAcV)
+                && lowV > highV && highV >= noAcV
+                && lowThreshold.lastCurrent() > highThreshold.lastCurrent()
+                && lowThreshold.lastStage3() <= 100.0;
         }
-        CHECK(std::isfinite(lowV) && lowV > highV && highV >= noAcV,
-              "DAFx sidechain: higher DC threshold and zero AC threshold reduce control voltage");
-        CHECK(lowThreshold.lastCurrent() > highThreshold.lastCurrent()
-              && lowThreshold.lastStage3() <= 100.0,
-              "DAFx sidechain: threshold controls drive the bridge current and stage clipping");
+        CHECK(stableAllRates,
+              "DAFx sidechain: AC/DC threshold response remains finite and ordered from 44.1 to 192 kHz");
     }
 
     // Published channel separation: -60 dB L/R and -40 dB V/L.
