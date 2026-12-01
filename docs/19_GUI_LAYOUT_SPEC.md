@@ -39,7 +39,7 @@ The BALANCE and ZERO screwdriver trims are on the front panel and must be repres
 - Every visible control must attach to its real APVTS parameter and change its intended DSP behavior.
 - Meter selector positions must update the meter source: bank A plate current, differential ZERO, bank B plate current.
 - Meter readings must come from the two modeled 6386 plate-current banks. Do not label the scale as calibrated VU or dB gain reduction until the shunt/movement transfer has been measured.
-- The front-panel BALANCE and ZERO trims must change the modeled bank-current balance and meter null; they are small screwdriver controls, not full-size rotary knobs.
+- The front-panel BALANCE and ZERO trims must change their calibration functions; they are small screwdriver controls, not full-size rotary knobs. BALANCE is a 0–1 position mapped to the 100 ohm trimmer pair. ZERO is a 0–1 position mapped to the 2.5 kohm pot between -18.8 V and ground, with nominal position 7.2/18.8 (-7.2 V). The current ZERO implementation shifts the legacy gain law and meter null; the full WDF stage must apply the actual grid bias. BALANCE still affects the meter-bank model only until push/pull imbalance is modeled.
 - Time constant switch positions must retain the documented six-position semantics, including automatic recovery for 5 and 6.
 - POWER-off now crossfades to dry bypass over 10 ms; this is implemented in source but still requires audio validation for clicks and state transitions.
 - LEFT-RIGHT and LAT-VERT mode switching must preserve stereo identity and level.
