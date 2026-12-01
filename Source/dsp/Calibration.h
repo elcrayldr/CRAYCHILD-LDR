@@ -16,6 +16,10 @@ struct Calibration {
     double stageGainDb = 7.0;   // documented gain without limiting
     double bPlus = 240.0;       // documented regulated B+ (pin 8 of V302)
     double rk = 730.0;          // R103 680 + half of R105 100 (INFERRED)
+    double balanceL = 0.0;      // LEFT-LAT R105 differential trim from centre, ohm; internal calibration only.
+    double zeroL = 0.0;         // LEFT-LAT meter null offset, normalised to idle plate current; internal calibration only.
+    double balanceR = 0.0;      // RIGHT-VERT R205 differential trim from centre, ohm; internal calibration only.
+    double zeroR = 0.0;         // RIGHT-VERT meter null offset, normalised to idle plate current; internal calibration only.
 
     static bool validValue(const std::string& key, double v) {
         if (!std::isfinite(v)) return false;
@@ -28,13 +32,16 @@ struct Calibration {
         if (key == "stageGainDb") return v >= -30.0 && v <= 30.0;
         if (key == "bPlus") return v >= 50.0 && v <= 500.0;
         if (key == "rk") return v >= 10.0 && v <= 10000.0;
+        if (key == "balanceL" || key == "balanceR") return v >= -50.0 && v <= 50.0;
+        if (key == "zeroL" || key == "zeroR") return v >= -1.0 && v <= 1.0;
         return false;
     }
 
     std::string toText() const {
         std::ostringstream o; o.precision(10);
         o << "k=" << k << "\nvdc=" << vdc << "\nrSrc=" << rSrc << "\nzpp=" << zpp << "\nmatrixScale=" << matrixScale
-          << "\ndbfsToDbm=" << dbfsToDbm << "\nstageGainDb=" << stageGainDb << "\nbPlus=" << bPlus << "\nrk=" << rk << "\n";
+          << "\ndbfsToDbm=" << dbfsToDbm << "\nstageGainDb=" << stageGainDb << "\nbPlus=" << bPlus << "\nrk=" << rk
+          << "\nbalanceL=" << balanceL << "\nzeroL=" << zeroL << "\nbalanceR=" << balanceR << "\nzeroR=" << zeroR << "\n";
         return o.str();
     }
 
@@ -56,7 +63,9 @@ struct Calibration {
             double* target = key == "k" ? &k : key == "vdc" ? &vdc : key == "rSrc" ? &rSrc
                          : key == "zpp" ? &zpp : key == "matrixScale" ? &matrixScale
                          : key == "dbfsToDbm" ? &dbfsToDbm : key == "stageGainDb" ? &stageGainDb
-                         : key == "bPlus" ? &bPlus : key == "rk" ? &rk : nullptr;
+                         : key == "bPlus" ? &bPlus : key == "rk" ? &rk
+                         : key == "balanceL" ? &balanceL : key == "zeroL" ? &zeroL
+                         : key == "balanceR" ? &balanceR : key == "zeroR" ? &zeroR : nullptr;
             if (target) { *target = v; ++n; }
         }
         return n;
