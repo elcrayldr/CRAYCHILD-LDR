@@ -1,0 +1,391 @@
+#pragma once
+#include <algorithm>
+#include <cmath>
+#include <utility>
+#include "DafxBiasNetwork.h"
+#include "DafxNonIdealTransformer.h"
+#include "DafxTubePort.h"
+#include "WDFLinearElements.h"
+#include "WDFNodes.h"
+
+namespace f670 {
+
+// A one-sample, bidirectional wave link between the two split cathode
+// capacitors. Each port has the same reference resistance as its 2*C1
+// capacitor. The opposite branch's incident wave becomes this branch's
+// reflected wave on the next sample.
+class DafxBidirectionalDelay
+{
+public:
+    struct Port
+    {
+        double R = 1.0;
+        double delayedOutgoing = 0.0;
+        double pendingIncident = 0.0;
+        double lastA = 0.0;
+        double lastB = 0.0;
+
+        double resistance() const { return R; }
+        double reflected() const { return delayedOutgoing; }
+
+        void incident(double a)
+        {
+            lastA = std::isfinite(a) ? a : 0.0;
+            lastB = delayedOutgoing;
+            pendingIncident = lastA;
+        }
+
+        double voltage() const { return 0.5 * (lastA + lastB); }
+        double current() const
+        {
+            return R > 0.0 ? (lastA - lastB) / (2.0 * R) : 0.0;
+        }
+
+        void reset()
+        {
+            delayedOutgoing = pendingIncident = lastA = lastB = 0.0;
+        }
+    };
+
+    Port push;
+    Port pull;
+
+    void prepare(double pushResistance, double pullResistance)
+    {
+        push.R = std::isfinite(pushResistance) && pushResistance > 0.0 ? pushResistance : 1.0;
+        pull.R = std::isfinite(pullResistance) && pullResistance > 0.0 ? pullResistance : 1.0;
+        reset();
+    }
+
+    void commit()
+    {
+        const double nextPush = pull.pendingIncident;
+        const double nextPull = push.pendingIncident;
+        push.delayedOutgoing = nextPush;
+        pull.delayedOutgoing = nextPull;
+    }
+
+    void reset()
+    {
+        push.reset();
+        pull.reset();
+    }
+};
+
+// One DAFx-12 Fig. 6 Class-A 6386 half-stage. The two halves are instantiated
+// by DafxSignalStage and coupled through DafxBidirectionalDelay.
+class DafxTubeHalfStage
+{
+public:
+    using SeriesT = WDFSeriesNode<DafxNonIdealTransformerCore, WDFVoltageSource>;
+    using SeriesK = WDFSeriesNode<WDFCapacitor, DafxBidirectionalDelay::Port>;
+    using ParallelK = WDFParallelNode<WDFVoltageSource, SeriesK>;
+    using Root = WDFSeriesNode<SeriesT, ParallelK>;
+
+    struct Result
+    {
+        double outputVolts = 0.0;
+        double gridCathodeVolts = 0.0;
+        double plateVolts = 0.0;
+        double plateCurrentAmps = 0.0;
+        double reflectedWave = 0.0;
+        double residual = 0.0;
+        int iterations = 0;
+        bool converged = false;
+    };
+
+    DafxTubeHalfStage(double outputTurnsRatioNpNs, DafxBidirectionalDelay::Port& coupledPort)
+        : transformer(outputTurnsRatioNpNs),
+          coupled(coupledPort),
+          seriesT(transformer, plateSupply),
+          seriesK(cathodeCapacitor, coupled),
+          parallelK(cathodeBalance, seriesK),
+          root(seriesT, parallelK)
+    {}
+
+    bool prepare(double sampleRate,
+                 const DafxTransformerCoreParams& outputTransformerParams,
+                 double parallelSectionsPerHalf = 2.0,
+                 double cathodeCapacitance = 8.0e-6,
+                 double plateSupplyVolts = 240.0,
+                 double plateShuntOhms = 33.0,
+                 double balanceSourceVolts = -3.1,
+                 double balanceSourceOhms = 705.0)
+    {
+        if (!std::isfinite(sampleRate) || sampleRate <= 0.0
+            || !std::isfinite(parallelSectionsPerHalf) || parallelSectionsPerHalf <= 0.0
+            || !std::isfinite(cathodeCapacitance) || cathodeCapacitance <= 0.0
+            || !std::isfinite(plateSupplyVolts) || plateSupplyVolts <= 0.0
+            || !std::isfinite(plateShuntOhms) || plateShuntOhms <= 0.0
+            || !std::isfinite(balanceSourceVolts)
+            || !std::isfinite(balanceSourceOhms) || balanceSourceOhms <= 0.0)
+            return false;
+
+        fs = sampleRate;
+        sections = parallelSectionsPerHalf;
+        nominalBalanceResistance = balanceSourceOhms;
+        plateSupply.R = plateShuntOhms;
+        plateSupply.voltage = plateSupplyVolts;
+        cathodeBalance.R = balanceSourceOhms;
+        cathodeBalance.voltage = balanceSourceVolts;
+
+        if (!cathodeCapacitor.prepare(cathodeCapacitance, fs)
+            || !transformer.prepare(fs, outputTransformerParams))
+            return false;
+
+        coupled.R = cathodeCapacitor.resistance();
+        resetState();
+        return std::isfinite(root.resistance()) && root.resistance() > 0.0;
+    }
+
+    void setBalanceResistance(double resistanceOhms)
+    {
+        if (std::isfinite(resistanceOhms))
+            cathodeBalance.R = std::clamp(resistanceOhms, 100.0, 2000.0);
+    }
+
+    Result process(double gridVoltage)
+    {
+        Result result;
+        if (!std::isfinite(gridVoltage) || fs <= 0.0)
+            return result;
+
+        const double r0 = root.resistance();
+        const double incidentWave = root.reflected();
+        const double vgk = std::clamp(gridVoltage - lastCathodeVoltage,
+                                      Tube6386GE::minGridVoltage,
+                                      Tube6386GE::maxGridVoltage);
+        const auto tube = DafxTubePort::solve(incidentWave, vgk, r0, sections);
+
+        result.gridCathodeVolts = vgk;
+        result.plateVolts = tube.vak;
+        result.plateCurrentAmps = tube.ia;
+        result.reflectedWave = tube.reflectedWave;
+        result.residual = tube.residual;
+        result.iterations = tube.iterations;
+        result.converged = tube.converged;
+
+        if (!tube.converged || !root.incident(tube.reflectedWave))
+        {
+            result.outputVolts = transformer.outputVoltage();
+            result.converged = false;
+            return result;
+        }
+
+        lastCathodeVoltage = cathodeBalance.portVoltage();
+        result.outputVolts = transformer.outputVoltage();
+        if (!std::isfinite(result.outputVolts))
+        {
+            result.outputVolts = 0.0;
+            result.converged = false;
+        }
+        return result;
+    }
+
+    void resetState()
+    {
+        cathodeCapacitor.previousIncident = 0.0;
+        cathodeCapacitor.lastA = cathodeCapacitor.lastB = 0.0;
+        cathodeBalance.lastA = cathodeBalance.lastB = 0.0;
+        plateSupply.lastA = plateSupply.lastB = 0.0;
+        lastCathodeVoltage = 0.0;
+        lastResult = {};
+        transformer.reset();
+    }
+
+    double portResistance() const { return root.resistance(); }
+    double outputVoltage() const { return transformer.outputVoltage(); }
+    const Result& lastSample() const { return lastResult; }
+
+private:
+    DafxNonIdealTransformerCore transformer;
+    DafxBidirectionalDelay::Port& coupled;
+    WDFVoltageSource plateSupply;
+    WDFVoltageSource cathodeBalance;
+    WDFCapacitor cathodeCapacitor;
+    SeriesT seriesT;
+    SeriesK seriesK;
+    ParallelK parallelK;
+    Root root;
+
+    double fs = 0.0;
+    double sections = 2.0;
+    double nominalBalanceResistance = 705.0;
+    double lastCathodeVoltage = 0.0;
+    Result lastResult {};
+};
+
+// Parameters for the two transformer trees around the DAFx-12 signal stage.
+// The default profile uses the reported original-iron ratios where available,
+// but retains DAFx-12 parasitics as explicitly provisional placeholders.
+struct DafxSignalStageConfig
+{
+    double inputTurnsRatioNpNs = 1.0 / 7.0710678118654755; // UTC A-26, 600 -> 30 kΩ CT hypothesis
+    double outputTurnsRatioNpNs = 5.6;                     // Triad HS-52, 20 kΩ CT -> 600 Ω option
+    double inputSourceResistance = 600.0;
+    double inputTerminationResistance = 1360.0;
+    double parallelSectionsPerHalf = 2.0;                  // DAFx-12 value; four-section bank remains unresolved
+    double cathodeCapacitance = 8.0e-6;                    // 2*C1 per half
+    double plateSupplyVolts = 240.0;
+    double plateShuntOhms = 33.0;
+    double balanceSourceVolts = -3.1;
+    double balanceSourceOhms = 705.0;
+    DafxTransformerCoreParams inputTransformer = DafxTransformerCoreParams::signalInput(100000.0);
+    DafxTransformerCoreParams outputTransformer = DafxTransformerCoreParams::signalOutput(375.0);
+
+    static DafxSignalStageConfig dafxReference()
+    {
+        DafxSignalStageConfig c;
+        // WDFMatchedTransformerNode uses Np/Ns. The DAFx/WDF++ reference
+        // convention uses the reciprocal Ns/Np in its transformer constructor.
+        c.inputTurnsRatioNpNs = 1.0 / 9.0;
+        c.outputTurnsRatioNpNs = 9.0;
+        c.parallelSectionsPerHalf = 2.0;
+        c.inputTransformer = DafxTransformerCoreParams::signalInput(100000.0);
+        c.outputTransformer = DafxTransformerCoreParams::signalOutput(375.0);
+        return c;
+    }
+
+    static DafxSignalStageConfig originalIronHypothesis()
+    {
+        DafxSignalStageConfig c;
+        c.inputTurnsRatioNpNs = 1.0 / 7.0710678118654755;
+        c.outputTurnsRatioNpNs = 5.6;
+        c.parallelSectionsPerHalf = 2.0; // keep selectable until pin-level tube count is resolved
+        c.inputTransformer = DafxTransformerCoreParams::signalInput(100000.0);
+        c.outputTransformer = DafxTransformerCoreParams::signalOutput(375.0);
+        c.outputTransformer.magnetizingInductance = 360.0; // Triad HS-52 published minimum
+        return c;
+    }
+};
+
+// Differential signal amplifier from DAFx-12 Figs. 5–6. Input is a physical
+// source voltage in volts; output is the differential voltage across the
+// modeled 375-ohm Rout||Rsc load. Sidechain CV and ZERO are grid-bias voltages.
+class DafxSignalStage
+{
+public:
+    struct Result
+    {
+        double outputVolts = 0.0;
+        double inputGridVolts = 0.0;
+        double commonGridVolts = 0.0;
+        double pushVolts = 0.0;
+        double pullVolts = 0.0;
+        double pushCurrentAmps = 0.0;
+        double pullCurrentAmps = 0.0;
+        double pushGridCathodeVolts = 0.0;
+        double pullGridCathodeVolts = 0.0;
+        bool pushConverged = false;
+        bool pullConverged = false;
+        bool finite = false;
+    };
+
+    explicit DafxSignalStage(const DafxSignalStageConfig& c = DafxSignalStageConfig::originalIronHypothesis())
+        : config(c),
+          inputTransformer(config.inputTurnsRatioNpNs),
+          push(config.outputTurnsRatioNpNs, cathodeDelay.push),
+          pull(config.outputTurnsRatioNpNs, cathodeDelay.pull)
+    {}
+
+    bool prepare(double sampleRate)
+    {
+        if (!std::isfinite(sampleRate) || sampleRate <= 0.0
+            || !std::isfinite(config.inputSourceResistance) || config.inputSourceResistance <= 0.0
+            || !std::isfinite(config.inputTerminationResistance) || config.inputTerminationResistance <= 0.0)
+            return false;
+
+        fs = sampleRate;
+        controlSmooth = 1.0 - std::exp(-1.0 / (fs * 0.005));
+        zeroPosition = DafxBiasNetwork::nominalZeroPosition;
+        balancePosition = DafxBiasNetwork::nominalBalancePosition;
+
+        const bool inputOk = inputTransformer.prepare(fs, config.inputTransformer,
+                                                       config.inputSourceResistance,
+                                                       config.inputTerminationResistance);
+        const bool pushOk = push.prepare(fs, config.outputTransformer,
+                                         config.parallelSectionsPerHalf,
+                                         config.cathodeCapacitance, config.plateSupplyVolts,
+                                         config.plateShuntOhms, config.balanceSourceVolts,
+                                         config.balanceSourceOhms);
+        const bool pullOk = pull.prepare(fs, config.outputTransformer,
+                                         config.parallelSectionsPerHalf,
+                                         config.cathodeCapacitance, config.plateSupplyVolts,
+                                         config.plateShuntOhms, config.balanceSourceVolts,
+                                         config.balanceSourceOhms);
+        cathodeDelay.prepare(1.0 / (2.0 * config.cathodeCapacitance * fs),
+                             1.0 / (2.0 * config.cathodeCapacitance * fs));
+        reset();
+        return inputOk && pushOk && pullOk;
+    }
+
+    Result process(double inputVolts, double sidechainControlVolts,
+                   double zeroPosition01, double balancePosition01)
+    {
+        Result out;
+        if (fs <= 0.0) return out;
+        if (!std::isfinite(inputVolts)) inputVolts = 0.0;
+        if (!std::isfinite(sidechainControlVolts)) sidechainControlVolts = 0.0;
+
+        const double targetZero = std::clamp(std::isfinite(zeroPosition01)
+                                                 ? zeroPosition01 : DafxBiasNetwork::nominalZeroPosition,
+                                             0.0, 1.0);
+        const double targetBalance = std::clamp(std::isfinite(balancePosition01)
+                                                    ? balancePosition01 : DafxBiasNetwork::nominalBalancePosition,
+                                                0.0, 1.0);
+        zeroPosition += controlSmooth * (targetZero - zeroPosition);
+        balancePosition += controlSmooth * (targetBalance - balancePosition);
+
+        const double gridSignal = inputTransformer.process(inputVolts);
+        const double commonGrid = DafxBiasNetwork::gridBiasVolts(zeroPosition)
+                                - std::clamp(sidechainControlVolts, 0.0, 160.0);
+        push.setBalanceResistance(DafxBiasNetwork::r11Ohms(balancePosition));
+        pull.setBalanceResistance(DafxBiasNetwork::r21Ohms(balancePosition));
+
+        const auto pushResult = push.process(commonGrid + gridSignal);
+        const auto pullResult = pull.process(commonGrid - gridSignal);
+        cathodeDelay.commit();
+
+        out.inputGridVolts = gridSignal;
+        out.commonGridVolts = commonGrid;
+        out.pushVolts = pushResult.outputVolts;
+        out.pullVolts = pullResult.outputVolts;
+        out.pushCurrentAmps = pushResult.plateCurrentAmps;
+        out.pullCurrentAmps = pullResult.plateCurrentAmps;
+        out.pushGridCathodeVolts = pushResult.gridCathodeVolts;
+        out.pullGridCathodeVolts = pullResult.gridCathodeVolts;
+        out.pushConverged = pushResult.converged;
+        out.pullConverged = pullResult.converged;
+        out.outputVolts = pushResult.outputVolts - pullResult.outputVolts;
+        out.finite = std::isfinite(out.outputVolts) && std::isfinite(out.inputGridVolts)
+                  && std::isfinite(out.pushCurrentAmps) && std::isfinite(out.pullCurrentAmps);
+        if (!out.finite) out.outputVolts = 0.0;
+        return out;
+    }
+
+    void reset()
+    {
+        inputTransformer.reset();
+        push.resetState();
+        pull.resetState();
+        cathodeDelay.reset();
+    }
+
+    double inputResistance() const { return inputTransformer.inputResistance(); }
+    double pushPortResistance() const { return push.portResistance(); }
+    double pullPortResistance() const { return pull.portResistance(); }
+    const DafxSignalStageConfig& parameters() const { return config; }
+
+private:
+    DafxSignalStageConfig config;
+    DafxBidirectionalDelay cathodeDelay;
+    DafxInputTransformer inputTransformer;
+    DafxTubeHalfStage push;
+    DafxTubeHalfStage pull;
+    double fs = 0.0;
+    double controlSmooth = 0.0;
+    double zeroPosition = DafxBiasNetwork::nominalZeroPosition;
+    double balancePosition = DafxBiasNetwork::nominalBalancePosition;
+};
+
+} // namespace f670
