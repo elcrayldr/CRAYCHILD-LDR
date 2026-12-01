@@ -41,7 +41,7 @@ The BALANCE and ZERO screwdriver trims are on the front panel and must be repres
 - Meter readings must come from the two modeled 6386 plate-current banks. Do not label the scale as calibrated VU or dB gain reduction until the shunt/movement transfer has been measured.
 - The front-panel BALANCE and ZERO trims must change the modeled bank-current balance and meter null; they are small screwdriver controls, not full-size rotary knobs.
 - Time constant switch positions must retain the documented six-position semantics, including automatic recovery for 5 and 6.
-- Power-off bypass must be click-free in the final implementation; current immediate bypass is provisional.
+- POWER-off now crossfades to dry bypass over 10 ms; this is implemented in source but still requires audio validation for clicks and state transitions.
 - LEFT-RIGHT and LAT-VERT mode switching must preserve stereo identity and level.
 
 ## Layout and visual treatment
