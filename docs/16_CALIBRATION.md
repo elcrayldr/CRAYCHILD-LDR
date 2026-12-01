@@ -1,0 +1,70 @@
+# 16 — Calibration and model parameter provenance
+
+This document records the calibration parameters consumed by the DSP. A numerical fit is not evidence that the fitted value equals a physical component value.
+
+## Current effective parameters
+
+| Parameter | Default | Status | Interpretation |
+|---|---:|---|---|
+| `k` | 51.5 | FITTED | Effective sidechain gain used to fit the factory curve 3 |
+| `vdc` | 68.5 V | FITTED | Effective DC offset used with `k` for curve 3 |
+| `rSrc` | 200 ohm | FITTED / EFFECTIVE | Effective charging resistance fitted using a 90% gain-reduction criterion; not a measured transformer or rectifier source resistance |
+| `zpp` | 10 kohm | UNKNOWN | T102 plate-to-plate reflected load; curve 3 static fit is weakly sensitive to it |
+| `matrixScale` | 0.5 | UNKNOWN / PROVISIONAL | V/L encoding scale; 0.5 and 0.7071 remain plausible pending schematic winding/polarity trace |
+| `dbfsToDbm` | 27 dBm | REFERENCE CHOICE | Maps digital full-scale peak to the manual's stated clipping reference; not a physical 600-ohm interface |
+| `stageGainDb` | 7 dB | DOCUMENTED SPEC | Manual gain without limiting |
+| `bPlus` | 240 V | DOCUMENTED / SCHEMATIC | Regulated B+ value used by the current stage model |
+| `rk` | 730 ohm | INFERRED | R103 680 ohm plus half of R105 100 ohm |
+
+## Curve fitting and validation limits
+
+- Curve 3 is the factory reference curve and was used to fit `k` and `vdc`. Its residual is therefore a calibration residual, not independent validation.
+- Curve 4 is a cross-check against a different manual curve; the current model does not yet establish a physical AC/DC threshold-control mapping across curves.
+- Curve 5 is sparse and cannot uniquely identify a continuous control law.
+- Curve digitisation uncertainty is approximately ±0.3 dB according to the current project notes.
+- `rSrc` depends on the selected attack-time measurement criterion and burst level. Do not label 200 ohm as the physical source impedance.
+- The tube model is fitted to Tung-Sol 6386 reissue typical data at 100 V. Its plate-voltage dependence away from 100 V is extrapolated.
+- Transformer turns ratios, inductances, winding resistances, leakage inductance and core characteristics are not specified by the available manual data. Do not invent these values.
+
+## External calibration file
+
+Optional file:
+`%APPDATA%/CRAY LDR/Fairchild670/calibration.cfg`
+
+The file uses one `key=value` pair per line. It is read in `prepareToPlay`, never in the audio callback. Unknown keys, malformed values, non-finite numbers and values outside the safety ranges below are ignored.
+
+| Key | Accepted safety range |
+|---|---:|
+| `k` | 0–1000 |
+| `vdc` | 0–500 |
+| `rSrc` | 1–1,000,000 |
+| `zpp` | 100–1,000,000 |
+| `matrixScale` | 0.01–2 |
+| `dbfsToDbm` | -20–60 |
+| `stageGainDb` | -30–30 |
+| `bPlus` | 50–500 |
+| `rk` | 10–10,000 |
+
+These are defensive input limits, not claims about valid Fairchild component tolerances.
+
+Example:
+```ini
+# Effective model calibration; preserve a copy of the defaults before editing.
+k=51.5
+vdc=68.5
+rSrc=200
+zpp=10000
+matrixScale=0.5
+dbfsToDbm=27
+stageGainDb=7
+bPlus=240
+rk=730
+```
+
+## Remaining work
+
+1. Trace S102/S202 and T101–T104 wiring from the original schematic.
+2. Establish independent curve and transient validation, including a consistent attack/release measurement definition.
+3. Obtain original GE/RCA 6386 characteristic curves or clearly bound the reissue-model extrapolation.
+4. Obtain transformer measurements or keep transformer behavior ideal and explicitly provisional.
+5. Run the standalone tests, JUCE/MSVC build, VST3 validation, and DAW tests. None of those platform validations should be claimed until actually run.
