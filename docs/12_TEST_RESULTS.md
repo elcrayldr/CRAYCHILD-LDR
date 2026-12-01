@@ -43,7 +43,8 @@ Important: source changes were committed AFTER that successful run and are NOT y
 - independent parallel LEFT-RIGHT and LAT-VERT limiter paths with a 10 ms mode crossfade;
 - 25-second plugin tail declaration;
 - initial AC threshold set to the documented factory fully-clockwise position;
-- mode legend correction.
+- mode legend correction;
+- 5 ms one-pole smoothing for continuous input-gain and AC-threshold changes, plus a new test for gradual threshold engagement.
 - Therefore artifact 15483961116 is a verified build of the preceding revision, not the current HEAD.
 
 FL Studio 26 and Cubase 13 load tests have not been performed.
