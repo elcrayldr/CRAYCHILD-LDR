@@ -66,6 +66,9 @@ Latest revision:
 - The APVTS meter choices now distinguish BAL A / ZERO / BAL B for host automation while the panel itself retains the original BAL / ZERO / BAL legends.
 - Original GE 6386 ET-T1113 (8-54) transfer and plate curves at 100–300 V have been located. A separate `Tube6386GE.h` candidate implements the published DAFx-12 Eq. 1 / Table 1 fit to those curves; it is not yet integrated into the active signal path.
 - A separate `DafxSidechain.h` candidate implements DAFx-12 Eqs. 10–14, `DafxTubePort.h` implements the nonlinear WDF tube-port solve from Eqs. 7–8, `TimingNetwork::stepCurrent()` adds the current-source timing-network form, and `WDFIdealTransformer.h` implements the lossless ideal-transformer two-port, and `WDFAdaptors.h` / `WDFLinearElements.h` add energy-conserving adaptors and reactive one-ports. These candidate models have not been integrated, compiled or executed. The current-source update now uses trapezoidal/bilinear companion models; it still needs numerical comparison with DAFx time-domain traces.
+- `DafxBiasNetwork.h` maps the ZERO pot's schematic-derived -18.8 V to 0 V range to nominal -7.2 V, and BALANCE to complementary ±50 ohm movement around 705 ohm legs. The ZERO position now shifts the legacy gain-table lookup with 5 ms smoothing; this is an effective bias approximation, not the complete tube grid/cathode circuit.
+- APVTS BALANCE and ZERO parameters now represent physical pot positions (0–1), with nominal defaults 0.5 and 7.2/18.8 respectively.
+- `DafxTubePort::solve()` now exposes `parallelSections`: default 2 reproduces the DAFx paper, while 4 is available for the schematic-derived bank interpretation. Tests cover both counts, but the original pin-level schematic trace must decide which count is correct.
 - The current active limiter still uses the earlier static gain-law and voltage-source sidechain approximation.
 
 ## Known deviations and missing validation
