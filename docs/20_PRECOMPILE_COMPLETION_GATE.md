@@ -46,7 +46,7 @@ The current development work is on `dev/precompile-finalization`. The branch is 
 - [ ] Connect the front-panel BALANCE trim to the push/pull balance network (DAFx nominal R11=R21=705 ohm and Vbal=-3.1 V), not only the meter-bank current.
 - [ ] Validate the bilinear current-source timing update against DAFx time-domain traces and the manual's release-time criteria; the active plugin still uses the previous voltage-source path.
 - [ ] Integrate the DAFx hybrid sidechain and current-source timing network; the new candidate class is not yet active.
-- [ ] Integrate transformer WDF models using DAFx parameters as secondary simulation references, while preserving unresolved original-iron differences.
+- [ ] Integrate complete transformer WDF trees around the ideal two-port primitive, including winding resistance, leakage inductance, magnetizing branch, core loss and interwinding capacitance; use DAFx values as secondary simulation references and preserve unresolved original-iron differences.
 - [ ] Measure aliasing and CPU at 1x/2x/4x/8x; DAFx-12 used 8x but reports model-specific transient/aliasing tradeoffs.
 - [ ] Complete the nonlinear audio path and transformer/sidechain models, or explicitly freeze and label any remaining approximations before release.
 - [ ] Validate L/R and L/V matrix behavior with mono, dual-mono, in-phase and out-of-phase test signals.
