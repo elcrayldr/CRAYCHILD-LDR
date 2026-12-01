@@ -91,14 +91,27 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
         l[n] = (float) (dryL + (wetL - dryL) * powerMix);
         r[n] = (float) (dryR + (wetR - dryR) * powerMix);
     }
-    // The original selector reads plate-current bank A, a zero/null position, or bank B.
-    // The zero-pot value is an internal calibration offset; the meter's final VU scale remains uncalibrated.
-    meterStageL.balanceOhms = val("balanceL");
-    meterStageR.balanceOhms = val("balanceR");
-    const int meterSelL = juce::jlimit(0, 2, juce::roundToInt(val("meterL")));
-    const int meterSelR = juce::jlimit(0, 2, juce::roundToInt(val("meterR")));
-    meterL.store((float) (meterStageL.meterReading(chA.controlVoltage(), meterSelL, val("zeroL")) * powerMix));
-    meterR.store((float) (meterStageR.meterReading(chB.controlVoltage(), meterSelR, val("zeroR")) * powerMix));
+    // Publish lightweight state only. The nonlinear meter-current calculation runs on the GUI timer,
+    // never on the real-time audio thread.
+    meterControlVoltageL.store((float) chA.controlVoltage(), std::memory_order_relaxed);
+    meterControlVoltageR.store((float) chB.controlVoltage(), std::memory_order_relaxed);
+    meterPowerLevel.store(powerMix, std::memory_order_relaxed);
+}
+
+void Fairchild670Processor::updateMeterReadings()
+{
+    auto val = [this] (const char* id) { return apvts.getRawParameterValue (id)->load(); };
+    meterStageL.balanceOhms = val ("balanceL");
+    meterStageR.balanceOhms = val ("balanceR");
+    const int meterSelL = juce::jlimit (0, 2, juce::roundToInt (val ("meterL")));
+    const int meterSelR = juce::jlimit (0, 2, juce::roundToInt (val ("meterR")));
+    const double power = meterPowerLevel.load (std::memory_order_relaxed);
+    meterL.store ((float) (meterStageL.meterReading (meterControlVoltageL.load (std::memory_order_relaxed),
+                                                      meterSelL, val ("zeroL")) * power),
+                  std::memory_order_relaxed);
+    meterR.store ((float) (meterStageR.meterReading (meterControlVoltageR.load (std::memory_order_relaxed),
+                                                      meterSelR, val ("zeroR")) * power),
+                  std::memory_order_relaxed);
 }
 
 juce::AudioProcessorEditor* Fairchild670Processor::createEditor() { return new Fairchild670Editor (*this); }
