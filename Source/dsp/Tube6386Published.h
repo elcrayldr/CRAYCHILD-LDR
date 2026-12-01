@@ -52,30 +52,47 @@ struct Tube6386Published {
         });
     }
 
-    // Bilinear lookup for the real-time tube-bank solver. The table is built
-    // once, thread-safely, and should be warmed from prepareToPlay() before
-    // the audio thread starts. In the normal 6386 operating region, the
-    // 1 V / 0.25 V grid gives sub-0.2% relative interpolation error.
-    static double ipFast(double vak, double vgk) noexcept {
-        if (!std::isfinite(vak) || !std::isfinite(vgk) || vak <= 0.0)
-            return 0.0;
+    // Bilinear lookup and derivatives for the real-time tube-bank solver.
+    // The four table samples provide current, gm and gp in one interpolation.
+    static void ipGmGpFast(double vak, double vgk,
+                           double& current, double& gmValue, double& gpValue) noexcept {
+        if (!std::isfinite(vak) || !std::isfinite(vgk) || vak <= 0.0) {
+            current = gmValue = gpValue = 0.0;
+            return;
+        }
         const double v = std::clamp(vak, 0.0, 600.0);
         const double g = std::clamp(vgk, -120.0, 5.0);
-        const double vx = v;
-        const int vi = std::min(static_cast<int>(vx), kVakSteps - 2);
-        const double vf = vx - static_cast<double>(vi);
+        if (!lookupReady().load(std::memory_order_acquire)) {
+            current = ip(v, g);
+            gmValue = gm(v, g);
+            gpValue = gp(v, g);
+            return;
+        }
+
+        const int vi = std::min(static_cast<int>(v), kVakSteps - 2);
+        const double vf = v - static_cast<double>(vi);
         const double gy = (g + 120.0) * 4.0;
         const int gi = std::min(static_cast<int>(gy), kVgkSteps - 2);
         const double gf = gy - static_cast<double>(gi);
-        if (!lookupReady().load(std::memory_order_acquire))
-            return ip(v, g); // safe fallback if a caller forgot prepareLookup()
         const auto& t = lookupTable();
         const auto at = [&](int vIndex, int gIndex) {
             return t[static_cast<std::size_t>(vIndex) * kVgkSteps + gIndex];
         };
-        const double a = at(vi, gi) * (1.0 - vf) + at(vi + 1, gi) * vf;
-        const double b = at(vi, gi + 1) * (1.0 - vf) + at(vi + 1, gi + 1) * vf;
-        return a * (1.0 - gf) + b * gf;
+        const double a00 = at(vi, gi);
+        const double a10 = at(vi + 1, gi);
+        const double a01 = at(vi, gi + 1);
+        const double a11 = at(vi + 1, gi + 1);
+        const double row0 = a00 * (1.0 - vf) + a10 * vf;
+        const double row1 = a01 * (1.0 - vf) + a11 * vf;
+        current = row0 * (1.0 - gf) + row1 * gf;
+        gpValue = (a10 - a00) * (1.0 - gf) + (a11 - a01) * gf;
+        gmValue = 4.0 * ((a01 - a00) * (1.0 - vf) + (a11 - a10) * vf);
+    }
+
+    static double ipFast(double vak, double vgk) noexcept {
+        double current = 0.0, gmValue = 0.0, gpValue = 0.0;
+        ipGmGpFast(vak, vgk, current, gmValue, gpValue);
+        return current;
     }
 
     static double gm(double vak, double vgk) noexcept {
