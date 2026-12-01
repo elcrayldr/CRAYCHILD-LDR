@@ -1,5 +1,36 @@
-# 09 FRONT PANEL MEASUREMENTS
-FINDING: the supplied manual (14 pages) contains NO front-panel photograph (cover, text, two graphs, connection tables, remote circuits, schematic). Brief section 1.1 says it does; the funkwerkes copy does not.
-Documented geometry: standard 19 inch rack, 14 inch panel space, 11 inch depth behind panel, about 65 lb.
-Reference candidate: the IMG_7713 photo (front + rear) is a modern reproduction (XLR, IEC), not an original 1959 unit. Usable for layout study only after confirming it is a faithful copy; control labels seen: LEFT-LAT / RIGHT-VERT METERING (BAL, ZERO, BAL), INPUT GAIN 0-20, THRESHOLD 0-10, TIME CONSTANT 1-6, LEFT RIGHT / LAT VERT, fuse 5A.
-NEEDED: original front-panel photo/drawing at high resolution; no pixel measurements made yet.
+# 09 FRONT PANEL REFERENCE AND MEASUREMENTS
+
+## Corrected source finding
+
+The December 1959 instruction-manual scan hosted at The History of Recording contains a front-panel photograph on printed page 3 (PDF page 3 in the browser's page numbering), together with an interior chassis photograph. The earlier note claiming that the manual contains no front-panel photograph was incorrect and is superseded by this document.
+
+Reference:
+- December 1959 Fairchild 670 instruction manual and schematic: https://thehistoryofrecording.com/Manuals/Fairchild/Fairchild_670_stereo_limiting_amplifier_instructions_Schematics.pdf
+- The front-panel photo is on the page headed "OUTSTANDING FEATURES" and shows the original black faceplate, two vertically stacked meters, rotary controls and FAIRCHILD / MODEL 670 branding.
+
+## Control layout visible in the manual photograph
+
+- Power ON switch at the far left.
+- Two analog meters, vertically stacked on the left.
+- Upper channel controls: LATERAL METERING (BAL / ZERO / BAL), CHANNEL A INPUT GAIN, LATERAL THRESHOLD, LATERAL TIME CONSTANT.
+- Lower channel controls: VERTICAL METERING (BAL / ZERO / BAL), CHANNEL B INPUT GAIN, VERTICAL THRESHOLD, VERTICAL TIME CONSTANT.
+- Mode selector at the right: CHANNEL A-B / VERTICAL.
+- FAIRCHILD and MODEL 670 branding along the lower faceplate.
+
+The exact meter selector positions are also listed in the schematic notes: S101/S201 positions 1 BALANCE, 2 ZERO, 3 BALANCE. The manual says each three-position metering switch permits measurement of plate current of each set of control tubes (printed page 7). The BALANCE and ZERO adjustments are described on printed page 11; R105/R205 are BALANCE and R142/R242 are ZERO.
+
+## Geometry and limitations
+
+Documented mechanical geometry: standard 19-inch rack, 14-inch panel space, 11-inch depth behind panel, approximately 65 lb.
+
+The manual photograph is the primary visual reference, but it is a printed/raster image rather than a dimensioned front-panel drawing. No pixel-to-inch calibration or individual control-center measurements have yet been completed. Do not invent exact knob coordinates, diameters, fonts or panel cutout dimensions from this photograph alone.
+
+A modern reproduction photo (IMG_7713, front + rear) remains a secondary layout cross-check only. It must not replace the original manual photograph where they differ.
+
+## GUI implementation requirements
+
+- Reconstruct the original control grouping and hierarchy from the manual photograph.
+- Preserve the original control names and the A/B versus Lateral/Vertical semantics.
+- Metering switches must eventually implement BALANCE / ZERO / BALANCE behavior; they are not merely decorative three-position controls.
+- Meter needle behavior must derive from modeled control-tube plate currents and the balance/zero calibration model. The current processor only has an uncalibrated plate-current proxy; it does not yet reproduce the original selector and zero/balance behavior.
+- Keep unverified dimensions and typography adjustable in a calibration/layout file until measured against a high-resolution original panel image.
