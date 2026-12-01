@@ -26,7 +26,7 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
         g.drawEllipse(sx-r, sy-r, r*2.0f, r*2.0f, 1.2f);
         for (int i=0;i<3;++i)
         {
-            const float a = MathConstants<float>::pi * (1.25f + 0.25f * i);
+            const float a = MathConstants<float>::pi * (7.0f / 6.0f + i / 6.0f);
             const float tx = sx + std::cos(a) * (r + 10.0f);
             const float ty = sy + std::sin(a) * (r + 10.0f);
             g.setColour(Colour(0xffded9cb));
@@ -34,7 +34,8 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
                        Rectangle<int>(roundToInt(tx-21), roundToInt(ty-6), 42, 12),
                        Justification::centred, false);
         }
-        const float selected = start + proportion * (end-start);
+        const int selectedPosition = jlimit(0, 2, roundToInt(proportion * 2.0f));
+        const float selected = MathConstants<float>::pi * (7.0f / 6.0f + selectedPosition / 6.0f);
         g.setColour(Colour(0xff171b1d));
         g.drawLine(sx, sy, sx + std::cos(selected) * r * 0.72f,
                    sy + std::sin(selected) * r * 0.72f, 4.0f);
@@ -285,10 +286,14 @@ String Fairchild670Editor::channelValueText(const Slider& gain, const Slider& th
 
 void Fairchild670Editor::paint(Graphics& g)
 {
-    const float sx = getWidth() / 1200.0f, sy = getHeight() / 640.0f;
+    const float scale = std::min(getWidth() / 1200.0f, getHeight() / 640.0f);
+    const float ox = (getWidth() - 1200.0f * scale) * 0.5f;
+    const float oy = (getHeight() - 640.0f * scale) * 0.5f;
     g.fillAll(Colour(0xff25292b));
+    g.addTransform(AffineTransform::translation(ox, oy).scaled(scale));
+    const float sx = 1.0f, sy = 1.0f;
 
-    auto chassis = getLocalBounds().toFloat().reduced(12.0f * std::min(sx, sy));
+    auto chassis = Rectangle<float>(0.0f, 0.0f, 1200.0f, 640.0f).reduced(12.0f);
     ColourGradient metal(Colour(0xff8e9290), chassis.getX(), chassis.getY(),
                          Colour(0xff33383a), chassis.getRight(), chassis.getBottom(), false);
     metal.addColour(0.42, Colour(0xff555b5d));
@@ -394,10 +399,13 @@ void Fairchild670Editor::paint(Graphics& g)
 
 void Fairchild670Editor::resized()
 {
-    const float sx = getWidth() / 1200.0f, sy = getHeight() / 640.0f;
-    auto place = [sx, sy](Component& c, int x, int y, int w, int h)
+    const float scale = std::min(getWidth() / 1200.0f, getHeight() / 640.0f);
+    const float ox = (getWidth() - 1200.0f * scale) * 0.5f;
+    const float oy = (getHeight() - 640.0f * scale) * 0.5f;
+    auto place = [scale, ox, oy](Component& c, int x, int y, int w, int h)
     {
-        c.setBounds(roundToInt(x*sx), roundToInt(y*sy), roundToInt(w*sx), roundToInt(h*sy));
+        c.setBounds(roundToInt(ox + x * scale), roundToInt(oy + y * scale),
+                    roundToInt(w * scale), roundToInt(h * scale));
     };
 
     place(powerButton, 48, 47, 125, 38);
