@@ -14,8 +14,8 @@ This document records the calibration parameters consumed by the DSP. A numerica
 | `dbfsToDbm` | 27 dBm | REFERENCE CHOICE | Maps digital full-scale peak to the manual's stated clipping reference; not a physical 600-ohm interface |
 | `stageGainDb` | 7 dB | DOCUMENTED SPEC | Manual gain without limiting |
 | `bPlus` | 240 V | DOCUMENTED / SCHEMATIC | Regulated B+ value used by the current stage model |
-| `rk` | 730 ohm | INFERRED | R103 680 ohm plus half of R105 100 ohm |
-| `balanceL`, `balanceR` | 0.5 position | SCHEMATIC-DERIVED / PROVISIONAL | 100 ohm front-panel R105/R205 pots; mapped to complementary ±50 ohm offsets around nominal 705 ohm balance legs |
+| `rk` | 730 ohm | INFERRED / CONFLICTING | Legacy meter model uses R103 680 ohm plus half of R105 100 ohm; DAFx-12 WDF model instead uses R11=R21=705 ohm. Reconcile the actual pot network before using either as a physical audio-stage value |
+| `balanceL`, `balanceR` | 0.5 position | SCHEMATIC-DERIVED / PROVISIONAL | 100 ohm front-panel R105/R205 pot position; mapped to ±50 ohm offsets. Legacy meter model applies this around rk=730 ohm; WDF candidate uses DAFx nominal R11=R21=705 ohm. Exact network transfer remains unresolved |
 | `zeroL`, `zeroR` | 0.383 position | SCHEMATIC-DERIVED / PROVISIONAL | 2.5 kohm linear front-panel pot between -18.8 V and ground; nominal wiper -7.2 V (DAFx-12 grid-bias reference) |
 
 The -18.8 V ZERO-pot rail, 2.5 kohm pot value and 100 ohm BALANCE pot value are taken from a third-party schematic-derived bench simulator, not from a factory measurement. Treat those physical pot details as provisional until the original schematic artwork is traced at pin/component level. DAFx-12 independently uses nominal grid bias Vbias=-7.2 V and balance values R11=R21=705 ohm, Vbal=-3.1 V.
