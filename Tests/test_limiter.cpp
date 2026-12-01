@@ -1,5 +1,7 @@
 #include "../Source/dsp/LimiterChannel.h"
 #include <cstdio>
+#include <complex>
+#include <vector>
 using namespace f670;
 static constexpr double kPi = 3.14159265358979323846;
 static int fails = 0;
@@ -105,6 +107,38 @@ int main() {
         tubeFinite = tubeFinite && std::isfinite(tube.grDbNow());
         CHECK(tubeFinite && peak > 1e-5 && tube.controlVoltage() > 0.1,
               "opt-in tube path: finite nonlinear output and active output-feedback control voltage");
+    }
+
+    // Verify BALANCE-generated H2 through the integrated limiter path, including its DC blocker.
+    {
+        constexpr int fftN = 8192;
+        constexpr double tone = 750.0, peakIn = 0.1;
+        const int warmSamples = static_cast<int>(fs * 1.0);
+        const auto measureHarmonics = [&](double trim) {
+            Calibration tubeCal; tubeCal.tubePathEnabled = 1.0;
+            LimiterChannel tube; tube.prepare(fs, tubeCal); tube.setControls(13, 0.0, 3, trim);
+            for (int n = 0; n < warmSamples; ++n)
+                tube.process(peakIn * std::sin(2.0 * kPi * tone * n / fs));
+            std::vector<double> samples(fftN);
+            for (int n = 0; n < fftN; ++n)
+                samples[static_cast<std::size_t>(n)] =
+                    tube.process(peakIn * std::sin(2.0 * kPi * tone * (warmSamples + n) / fs));
+            const auto amplitude = [&](int harmonic) {
+                std::complex<double> sum(0.0, 0.0);
+                for (int n = 0; n < fftN; ++n) {
+                    const double phase = -2.0 * kPi * tone * harmonic * n / fs;
+                    sum += samples[static_cast<std::size_t>(n)]
+                         * std::complex<double>(std::cos(phase), std::sin(phase));
+                }
+                return 2.0 * std::abs(sum) / fftN;
+            };
+            return std::pair<double, double>{ amplitude(1), amplitude(2) };
+        };
+        const auto balanced = measureHarmonics(0.0);
+        const auto unbalanced = measureHarmonics(50.0);
+        CHECK(balanced.first > 1e-5 && balanced.second < balanced.first * 1e-6
+              && unbalanced.second > unbalanced.first * 1e-4,
+              "integrated tube path: balanced H2 cancels and BALANCE trim generates measurable H2");
     }
 
     // The output transformer blocks DC; the experimental path has a 5 Hz safety blocker.
