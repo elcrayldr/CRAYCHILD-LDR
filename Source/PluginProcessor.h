@@ -34,6 +34,9 @@ public:
     // BAL/ZERO/BAL plate-current readings from the two modeled 6386 banks.
     // The selector is implemented; absolute movement calibration and VU scale remain unvalidated.
     std::atomic<float> meterL { 0.0f }, meterR { 0.0f };
+    std::atomic<float> meterControlVoltageL { 0.0f }, meterControlVoltageR { 0.0f };
+    std::atomic<float> meterPowerLevel { 1.0f };
+    void updateMeterReadings();
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
 private:
