@@ -21,6 +21,18 @@ int main() {
     m.encode(0.5, 0.5, lat, vert);
     CHECK(std::fabs(vert) < 1e-12 && std::fabs(lat) > 0.1, "matrix: in-phase input is purely lateral");
 
+    // Published channel separation: -60 dB L/R and -40 dB V/L.
+    {
+        double l = 1.0, r = 0.0;
+        m.applySeparation(l, r, false);
+        const double lrDb = 20.0 * std::log10(std::fabs(r / l));
+        l = 1.0; r = 0.0;
+        m.applySeparation(l, r, true);
+        const double vlDb = 20.0 * std::log10(std::fabs(r / l));
+        CHECK(std::fabs(lrDb + 60.0) < 0.02 && std::fabs(vlDb + 40.0) < 0.02,
+              "matrix: effective L/R and V/L separation matches manual specifications");
+    }
+
     // --- Timing network: release behavior, 10 dB recovery times
     const double fs = 96000.0, dt = 1.0 / fs;
     std::printf("\npos | tau_est(s) | t(-10dB) s | spec release s (p.4)\n");
