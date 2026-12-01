@@ -31,8 +31,8 @@ public:
 
     juce::AudioProcessorValueTreeState apvts;
 
-    // Meter sources. Will be driven by the modeled control-tube plate currents.
-    // NOT YET DRIVEN: stays at 0 until the circuit model exists.
+    // Normalised plate-current proxy from the current 6386 push-pull model.
+    // The meter's exact calibration, switching network and hardware correspondence remain unvalidated.
     std::atomic<float> meterL { 0.0f }, meterR { 0.0f };
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
