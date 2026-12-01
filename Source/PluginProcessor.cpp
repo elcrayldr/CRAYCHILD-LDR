@@ -14,7 +14,7 @@ APVTS::ParameterLayout Fairchild670Processor::createLayout()
         const String suffix = channel == 0 ? "L" : "R";
         const String panelName = channel == 0 ? "LEFT-LAT" : "RIGHT-VERT";
         l.add (std::make_unique<AudioParameterInt>   (ParameterID { "inGain" + suffix, 1 }, panelName + " INPUT GAIN", 0, f670::kInputGainSteps - 1, f670::kInputGainDefaultStep));
-        l.add (std::make_unique<AudioParameterFloat> (ParameterID { "acThr" + suffix, 1 }, panelName + " THRESHOLD", NormalisableRange<float> (0.f, 10.f), 0.f));
+        l.add (std::make_unique<AudioParameterFloat> (ParameterID { "acThr" + suffix, 1 }, panelName + " THRESHOLD", NormalisableRange<float> (0.f, 10.f), 10.f));
         l.add (std::make_unique<AudioParameterChoice>(ParameterID { "timeC" + suffix, 1 }, panelName + " TIME CONSTANT", StringArray { "1", "2", "3", "4", "5", "6" }, 2));
         l.add (std::make_unique<AudioParameterChoice>(ParameterID { "meter" + suffix, 1 }, panelName + " METERING", StringArray { "BAL", "ZERO", "BAL" }, 1));
     }
