@@ -56,5 +56,13 @@ struct PushPullStage {
     double meterCurrentZero(double vcv) const {
         return meterCurrentSide(vcv, 0) - meterCurrentSide(vcv, 1);
     }
+
+    // selector: 0 = BAL bank A, 1 = ZERO differential, 2 = BAL bank B.
+    // Output is normalised to bank-A idle current; zeroOffset uses the same normalised scale.
+    double meterReading(double vcv, int selector, double zeroOffset = 0.0) const {
+        const double idle = std::max(meterCurrentSide(0.0, 0), 1e-12);
+        if (selector == 1) return meterCurrentZero(vcv) / idle - zeroOffset;
+        return meterCurrentSide(vcv, selector == 2 ? 1 : 0) / idle;
+    }
 };
 }
