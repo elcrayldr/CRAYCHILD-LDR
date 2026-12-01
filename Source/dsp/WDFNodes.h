@@ -19,7 +19,7 @@ struct WDFSeriesNode
 
     double reflected() const
     {
-        return -(left.reflected() + right.reflected());
+        return left.reflected() + right.reflected();
     }
 
     bool incident(double aParent)
@@ -31,7 +31,7 @@ struct WDFSeriesNode
                                          left.resistance(), right.resistance(), waves))
             return false;
         lastA = aParent;
-        lastB = -(bLeft + bRight);
+        lastB = bLeft + bRight;
         left.incident(waves.left);
         right.incident(waves.right);
         return std::isfinite(lastB);
