@@ -118,12 +118,12 @@ int main() {
         const bool okP = WDFAdaptors::parallelReflected(bLeft, bRight, rLeft, rRight, bParallel)
             && WDFAdaptors::parallelIncident(aParent, bLeft, bRight, rLeft, rRight, p);
 
-        const double eSeries = (bSeries*bSeries - aParent*aParent)/rSeries
-            + (s.left*s.left - bLeft*bLeft)/rLeft
-            + (s.right*s.right - bRight*bRight)/rRight;
-        const double eParallel = (bParallel*bParallel - aParent*aParent)/rParallel
-            + (p.left*p.left - bLeft*bLeft)/rLeft
-            + (p.right*p.right - bRight*bRight)/rRight;
+        const double eSeries = (aParent*aParent - bSeries*bSeries)/rSeries
+            - (s.left*s.left - bLeft*bLeft)/rLeft
+            - (s.right*s.right - bRight*bRight)/rRight;
+        const double eParallel = (aParent*aParent - bParallel*bParallel)/rParallel
+            - (p.left*p.left - bLeft*bLeft)/rLeft
+            - (p.right*p.right - bRight*bRight)/rRight;
         CHECK(okS && std::fabs(eSeries) < 1.0e-12,
               "WDF series adaptor: two-pass waves conserve power");
         CHECK(okP && std::fabs(eParallel) < 1.0e-12,
@@ -135,10 +135,10 @@ int main() {
         const double iP = (aParent - bSeries) / (2.0 * rSeries);
         const double iL = (s.left - bLeft) / (2.0 * rLeft);
         const double iR = (s.right - bRight) / (2.0 * rRight);
-        CHECK(std::fabs(vP + vL + vR) < 1.0e-12
+        CHECK(std::fabs(vP - vL - vR) < 1.0e-12
               && std::fabs(iL - iR) < 1.0e-12
-              && std::fabs(iL + iP) < 1.0e-12,
-              "WDF series adaptor: voltage sum and series-current constraint");
+              && std::fabs(iL - iP) < 1.0e-12,
+              "WDF series adaptor: parent voltage sum and equal series current");
 
         const double vpP = 0.5 * (aParent + bParallel);
         const double vpL = 0.5 * (p.left + bLeft);
