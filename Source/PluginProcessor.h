@@ -38,6 +38,7 @@ public:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
 private:
     double sr = 44100.0;
+    float powerMix = 1.0f; // 10 ms click-free transition between powered processing and bypass
     f670::LimiterChannel chA, chB;   // A = LEFT-LAT, B = RIGHT-VERT
     f670::StereoMatrix matrix;
     f670::PushPullStage meterStageL, meterStageR;
