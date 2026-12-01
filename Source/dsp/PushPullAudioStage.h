@@ -22,7 +22,8 @@ public:
     double bPlus = 240.0;
     double plateShunt = 30.0;
     double cathodeR = 680.0;
-    double gridBias = -7.2;
+    double gridBias = -7.2; // DAFx-12 fixed bias hypothesis, not a measured unit value.
+    double plateToPlateLoadOhms = 0.0; // UNKNOWN by default; 0 disables the optional load-line term.
     int sectionsPerBank = 4;
 
     double processGridVolts(double signalVolts,
@@ -33,8 +34,19 @@ public:
         const double trim = std::clamp(std::isfinite(balanceOhms) ? balanceOhms : 0.0,
                                        -50.0, 50.0);
         const double commonGrid = gridBias - std::max(0.0, controlVolts);
-        const double currentA = solveBank(commonGrid + signalVolts, cathodeR + trim);
-        const double currentB = solveBank(commonGrid - signalVolts, cathodeR - trim);
+        const double rkA = cathodeR + trim;
+        const double rkB = cathodeR - trim;
+        const double load = std::isfinite(plateToPlateLoadOhms)
+                          ? std::clamp(plateToPlateLoadOhms, 0.0, 1000000.0) : 0.0;
+        if (load <= 0.0) {
+            const double currentA = solveBank(commonGrid + signalVolts, rkA);
+            const double currentB = solveBank(commonGrid - signalVolts, rkB);
+            return currentB - currentA;
+        }
+        const double idleA = solveBank(commonGrid, rkA);
+        const double idleB = solveBank(commonGrid, rkB);
+        const double currentA = solveBankLoaded(commonGrid + signalVolts, rkA, idleA, load * 0.25);
+        const double currentB = solveBankLoaded(commonGrid - signalVolts, rkB, idleB, load * 0.25);
         return currentB - currentA;
     }
 
@@ -51,6 +63,11 @@ public:
 
 private:
     double solveBank(double gridVoltage, double rk) const noexcept {
+        return solveBankLoaded(gridVoltage, rk, 0.0, 0.0);
+    }
+
+    double solveBankLoaded(double gridVoltage, double rk, double idleCurrent,
+                           double loadHalf) const noexcept {
         const double safeB = std::clamp(std::isfinite(bPlus) ? bPlus : 240.0, 1.0, 600.0);
         const double safeRs = std::clamp(std::isfinite(plateShunt) ? plateShunt : 30.0, 0.0, 10000.0);
         const double safeRk = std::clamp(std::isfinite(rk) ? rk : 680.0, 10.0, 10000.0);
@@ -60,7 +77,8 @@ private:
         double hi = 0.25; // safely above the published per-section current range
         for (int n = 0; n < 40; ++n) {
             const double current = 0.5 * (lo + hi);
-            const double vak = safeB - (safeRs + safeRk) * current;
+            const double vak = safeB - (safeRs + safeRk) * current
+                             - loadHalf * (current - idleCurrent);
             const double vgk = gridVoltage - safeRk * current;
             const double tubeCurrent = count * Tube6386Published::ip(vak, vgk);
             if (current > tubeCurrent) hi = current;
