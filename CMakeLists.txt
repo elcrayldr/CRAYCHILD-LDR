@@ -17,6 +17,7 @@ endif()
 
 juce_add_plugin(CrayLdrFairchild670
     COMPANY_NAME "CRAY LDR"
+    BUNDLE_ID "com.crayldr.fairchild670"
     PLUGIN_MANUFACTURER_CODE Cray
     PLUGIN_CODE Fc67
     FORMATS VST3
