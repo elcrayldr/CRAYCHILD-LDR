@@ -17,7 +17,7 @@ Reference:
 - Mode selector at the right: CHANNEL A-B / VERTICAL.
 - FAIRCHILD and MODEL 670 branding along the lower faceplate.
 
-The exact meter selector positions are also listed in the schematic notes: S101/S201 positions 1 BALANCE, 2 ZERO, 3 BALANCE. The manual says each three-position metering switch permits measurement of plate current of each set of control tubes (printed page 7). The BALANCE and ZERO adjustments are described on printed page 11; R105/R205 are BALANCE and R142/R242 are ZERO.
+The exact meter selector positions are also listed in the schematic notes: S101/S201 positions 1 BALANCE, 2 ZERO, 3 BALANCE. The manual says each three-position metering switch permits measurement of plate current of each set of control tubes (printed page 7). The BALANCE and ZERO adjustments are described on printed page 11; R105/R205 are BALANCE and R142/R242 are ZERO. The schematic symbol legend identifies screwdriver adjustments on the front panel separately from adjustments beneath the front panel; the front-panel photograph shows the small BAL and ZERO trimmers below each selector. DC THRESHOLD remains the screwdriver adjustment beneath the panel.
 
 ## Geometry and limitations
 
