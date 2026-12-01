@@ -9,7 +9,7 @@ This document separates what is implemented from what can be claimed as a faithf
 Current implementation:
 - The active `Tube6386` model is still fitted to Tung-Sol reissue typical data at a stated plate voltage, with a smoothness prior. A second, independently implemented candidate `Tube6386Published` has been added from Raffensperger DAFx-12 Eq. (1)/Table 1, whose paper reports fitting GE ET-T1113 curves. Its 100 V / -1.92 V current is within 15% of GE's 9.6 mA typical point and its -16 V transconductance is within 20% of GE's 100 µS remote-cutoff point. This is a candidate-model sanity check, not full curve validation; it is not yet used in the active signal path. GE ET-T1113 (August 21, 1953), pages 4-5, remains the primary curve source for further digitisation and independent validation.
 - The tube model currently supplies the static push-pull stage gain-reduction law used by the limiter lookup tables.
-- The audio samples are not yet passed through a complete instantaneous 6386 plate-current / push-pull output-transformer solution. Therefore the plugin does not yet reproduce the original tube stage's harmonic distortion, grid-current behavior, overload recovery or signal-dependent output impedance.
+- The production audio samples are not yet passed through a complete instantaneous 6386 plate-current / push-pull output-transformer solution. A separate experimental `PushPullAudioStage` core now solves instantaneous current for two four-section banks using the published 6386 equation and opposing phase drive. It returns differential plate current and demonstrates the expected balanced even-harmonic cancellation and imbalance-generated H2 in unit-test code. It is not connected to `LimiterChannel` or the plugin output yet, and it omits transformer loading, inter-bank cathode bypass dynamics and calibrated voltage conversion. Therefore the plugin's active audio path still does not reproduce the original tube stage's harmonic distortion, grid-current behavior, overload recovery or signal-dependent output impedance.
 - The mapping from DAW full scale to the grids of the 6386 pair depends on the T101 winding connection and actual transformer ratio, which are not fully established by the available primary documentation.
 
 Decision:
@@ -44,6 +44,7 @@ Limit:
 - Rebuild current HEAD with Windows MSVC/JUCE 8.0.6.
 - Run all standalone DSP tests, including the new BALANCE trim test.
 - Verify that all four limiter instances receive the correct channel trim and that changing BALANCE produces no clicks or block-boundary discontinuity.
+- Integrate the experimental differential tube-bank core with a defensible T101/T102 load and voltage mapping; add transformer loading and cathode-bypass dynamics before making it the active audio path.
 - Measure THD and frequency response only after the nonlinear audio path and transformer data are implemented; current values must not be represented as original-unit specifications.
 - Load and audition in FL Studio 26 and Cubase 13. No DAW validation is claimed by this document.
 
