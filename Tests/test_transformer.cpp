@@ -46,7 +46,7 @@ int main() {
     const double gain20 = sineGainDb(t, 48000.0, 20.0);
     const double gain1k = sineGainDb(t, 48000.0, 1000.0);
     const double gain10k = sineGainDb(t, 48000.0, 10000.0);
-    std::printf("linear transformer test case: 1 kHz %.2f dB, 10 kHz %.2f dB\n", gain1k, gain10k);
+    std::printf("linear transformer test case: 20 Hz %.2f dB, 1 kHz %.2f dB, 10 kHz %.2f dB\n", gain20, gain1k, gain10k);
     CHECK(std::isfinite(gain1k) && gain1k > 10.0 && gain1k < 20.0,
           "transformer equivalent: expected step-up gain with 9:1 voltage ratio");
     CHECK(std::isfinite(gain20) && std::fabs(gain20 - gain1k) < 1.0,
