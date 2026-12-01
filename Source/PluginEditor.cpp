@@ -479,5 +479,4 @@ void Fairchild670Editor::timerCallback()
     const int rightMode = roundToInt(processor.apvts.getRawParameterValue("meterR")->load());
     meterLeft.setSelector(leftMode);
     meterRight.setSelector(rightMode);
-    repaint();
 }
