@@ -1,0 +1,66 @@
+#include "../Source/dsp/TransformerModel.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+
+using namespace f670;
+static int fails = 0;
+#define CHECK(c, msg) do { if (!(c)) { std::printf("FAIL: %s\n", msg); ++fails; } else std::printf("ok:   %s\n", msg); } while (0)
+
+static double sineGainDb(TransformerModel& t, double fs, double frequency) {
+    t.reset();
+    constexpr int seconds = 1;
+    const int count = static_cast<int>(fs * seconds);
+    double sum = 0.0;
+    int measured = 0;
+    for (int n = 0; n < count; ++n) {
+        const double x = std::sin(2.0 * 3.14159265358979323846 * frequency * n / fs);
+        const double y = t.process(x);
+        if (!std::isfinite(y)) return -999.0;
+        if (n >= count / 2) { sum += y * y; ++measured; }
+    }
+    const double rmsOut = std::sqrt(sum / std::max(1, measured));
+    const double rmsIn = 1.0 / std::sqrt(2.0);
+    return 20.0 * std::log10(std::max(rmsOut, 1e-30) / rmsIn);
+}
+
+int main() {
+    TransformerModel::Parameters p;
+    p.turnsRatioNsOverNp = 9.0;
+    p.sourceOhms = 600.0;
+    p.loadOhms = 100000.0;
+    p.primaryResistance = 10.0;
+    p.primaryLeakageH = 4.0e-3;
+    p.secondaryResistance = 50.0;
+    p.secondaryLeakageH = 1.0e-3;
+    p.interwindingCapF = 210.0e-12;
+    p.coreLossOhms = 10000.0;
+    p.magnetisingH = 35.7;
+
+    TransformerModel t;
+    CHECK(t.prepare(48000.0, p) && t.isPrepared(),
+          "transformer equivalent: valid parameter set prepares");
+    const double gain1k = sineGainDb(t, 48000.0, 1000.0);
+    const double gain10k = sineGainDb(t, 48000.0, 10000.0);
+    std::printf("linear transformer test case: 1 kHz %.2f dB, 10 kHz %.2f dB\n", gain1k, gain10k);
+    CHECK(std::isfinite(gain1k) && gain1k > 10.0 && gain1k < 20.0,
+          "transformer equivalent: expected step-up gain with 9:1 voltage ratio");
+    CHECK(std::isfinite(gain10k) && std::fabs(gain10k - gain1k) < 1.0,
+          "transformer equivalent: passband remains stable through 10 kHz");
+
+    t.reset();
+    bool finite = true;
+    for (int n = 0; n < 100000; ++n) {
+        const double x = (n & 1) ? 1.0 : -1.0;
+        if (!std::isfinite(t.process(x))) finite = false;
+    }
+    CHECK(finite, "transformer equivalent: finite output under alternating full-scale input");
+
+    auto bad = p;
+    bad.magnetisingH = 0.0;
+    CHECK(!t.prepare(48000.0, bad) && !t.isPrepared(),
+          "transformer equivalent: invalid physical parameters are rejected");
+
+    std::printf("\n%s (%d failures)\n", fails ? "FAILED" : "ALL PASSED", fails);
+    return fails;
+}
