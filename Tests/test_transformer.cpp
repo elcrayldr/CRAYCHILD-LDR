@@ -45,8 +45,16 @@ int main() {
     std::printf("linear transformer test case: 1 kHz %.2f dB, 10 kHz %.2f dB\n", gain1k, gain10k);
     CHECK(std::isfinite(gain1k) && gain1k > 10.0 && gain1k < 20.0,
           "transformer equivalent: expected step-up gain with 9:1 voltage ratio");
+    CHECK(std::isfinite(gain20) && std::fabs(gain20 - gain1k) < 1.0,
+          "transformer equivalent: magnetising branch preserves low-frequency passband");
     CHECK(std::isfinite(gain10k) && std::fabs(gain10k - gain1k) < 1.0,
           "transformer equivalent: passband remains stable through 10 kHz");
+
+    t.reset();
+    double dcOutput = 0.0;
+    for (int n = 0; n < 48000; ++n) dcOutput = t.process(1.0);
+    CHECK(std::fabs(dcOutput) < 1.0e-3,
+          "transformer equivalent: steady DC is blocked by the magnetising branch");
 
     t.reset();
     bool finite = true;
