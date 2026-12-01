@@ -440,8 +440,8 @@ void Fairchild670Editor::paint(Graphics& g)
     g.drawFittedText(meterModeText(roundToInt(meterSelL.getValue())), roundToInt(255*sx), roundToInt(235*sy), roundToInt(135*sx), roundToInt(12*sy), Justification::centred, 1);
     g.setColour(Colour(0xffd6d2c5));
     g.setFont(Font(8.0f * sy, Font::bold));
-    g.drawFittedText("BAL", roundToInt(265*sx), roundToInt(285*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
-    g.drawFittedText("ZERO", roundToInt(327*sx), roundToInt(285*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
+    g.drawFittedText("ZERO", roundToInt(265*sx), roundToInt(285*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
+    g.drawFittedText("BAL", roundToInt(327*sx), roundToInt(285*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
     label(405, 130, 270, "LEFT CHANNEL INPUT GAIN", "STEP " + String(roundToInt(inputGainL.getValue())));
     label(555, 130, 270, "LEFT-LAT THRESHOLD", String(thresholdL.getValue(), 1));
     label(705, 130, 270, "LEFT-LAT TIME CONSTANT", String(roundToInt(timeConstantL.getValue()) + 1));
@@ -454,8 +454,8 @@ void Fairchild670Editor::paint(Graphics& g)
     g.drawFittedText(meterModeText(roundToInt(meterSelR.getValue())), roundToInt(255*sx), roundToInt(457*sy), roundToInt(135*sx), roundToInt(12*sy), Justification::centred, 1);
     g.setColour(Colour(0xffd6d2c5));
     g.setFont(Font(8.0f * sy, Font::bold));
-    g.drawFittedText("BAL", roundToInt(265*sx), roundToInt(507*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
-    g.drawFittedText("ZERO", roundToInt(327*sx), roundToInt(507*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
+    g.drawFittedText("ZERO", roundToInt(265*sx), roundToInt(507*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
+    g.drawFittedText("BAL", roundToInt(327*sx), roundToInt(507*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
     label(405, 352, 492, "RIGHT CHANNEL INPUT GAIN", "STEP " + String(roundToInt(inputGainR.getValue())));
     label(555, 352, 492, "RIGHT-VERT THRESHOLD", String(thresholdR.getValue(), 1));
     label(705, 352, 492, "RIGHT-VERT TIME CONSTANT", String(roundToInt(timeConstantR.getValue()) + 1));
@@ -497,15 +497,15 @@ void Fairchild670Editor::resized()
     place(meterRight, 42, 362, 190, 160);
 
     place(meterSelL, 255, 145, 135, 88);
-    place(balanceTrimL, 265, 247, 50, 38);
-    place(zeroTrimL, 327, 247, 50, 38);
+    place(zeroTrimL, 265, 247, 50, 38);
+    place(balanceTrimL, 327, 247, 50, 38);
     place(inputGainL, 405, 145, 135, 120);
     place(thresholdL, 555, 145, 135, 120);
     place(timeConstantL, 705, 145, 135, 120);
 
     place(meterSelR, 255, 367, 135, 88);
-    place(balanceTrimR, 265, 469, 50, 38);
     place(zeroTrimR, 327, 469, 50, 38);
+    place(zeroTrimR, 265, 469, 50, 38);
     place(inputGainR, 405, 367, 135, 120);
     place(thresholdR, 555, 367, 135, 120);
     place(timeConstantR, 705, 367, 135, 120);
