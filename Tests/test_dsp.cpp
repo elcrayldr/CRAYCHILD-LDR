@@ -3,6 +3,7 @@
 #include "../Source/dsp/Calibration.h"
 #include <cstdio>
 #include <cmath>
+#include <limits>
 using namespace f670;
 static int fails = 0;
 #define CHECK(c, msg) do { if (!(c)) { std::printf("FAIL: %s\n", msg); ++fails; } else std::printf("ok:   %s\n", msg); } while (0)
@@ -55,6 +56,19 @@ int main() {
     // Calibration text round trip and override
     { Calibration a; a.k = 33.25; a.vdc = 12.5; a.zpp = 22000; Calibration b; int n = b.fromText("# comment\n" + a.toText() + "bogus=1\n");
       CHECK(n == 9 && std::fabs(b.k - 33.25) < 1e-9 && std::fabs(b.zpp - 22000) < 1e-6, "calibration: text round trip, unknown keys ignored"); }
+    // External calibration file must not admit NaN, infinity, malformed or unsafe values.
+    { Calibration safe; const double originalK = safe.k;
+      const int applied = safe.fromText("k=nan\nvdc=9999\nrSrc=-1\nmatrixScale=0\nk=52\n");
+      CHECK(applied == 1 && std::fabs(safe.k - 52.0) < 1e-12 && originalK == 51.5,
+            "calibration: reject non-finite/out-of-range values and accept valid override"); }
+
+    // Invalid timing inputs and positions must not poison the state.
+    { TimingNetwork safe; safe.setPosition(99); safe.reset(std::numeric_limits<double>::quiet_NaN());
+      safe.step(std::numeric_limits<double>::quiet_NaN(), dt);
+      safe.step(1.0, -dt);
+      CHECK(std::isfinite(safe.voltage()) && std::fabs(safe.totalDirectC() - 2e-6) < 1e-12,
+            "timing: clamp invalid position and reject non-finite/invalid inputs"); }
+
     // NaN safety
     TimingNetwork z; z.setPosition(6); z.reset(0); for (int i = 0; i < 100000; ++i) z.step(i % 2 ? 1e3 : 0, dt);
     CHECK(std::isfinite(z.voltage()), "timing: finite after hard switching");
