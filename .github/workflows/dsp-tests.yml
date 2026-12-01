@@ -1,0 +1,37 @@
+name: Standalone DSP tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/dsp-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dsp-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build standalone DSP tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build-dsp-tests
+          CXXFLAGS="-std=c++17 -O2 -Wall -Wextra -pedantic"
+          g++ $CXXFLAGS Tests/test_dsp.cpp -o build-dsp-tests/test_dsp
+          g++ $CXXFLAGS Tests/test_stage.cpp -o build-dsp-tests/test_stage
+          g++ $CXXFLAGS Tests/test_limiter.cpp -o build-dsp-tests/test_limiter
+          g++ $CXXFLAGS tools/calibrate.cpp -o build-dsp-tests/calibrate
+
+      - name: Run DSP tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./build-dsp-tests/test_dsp
+          ./build-dsp-tests/test_stage
+          ./build-dsp-tests/test_limiter
