@@ -79,6 +79,8 @@ tubeK=59.91
 tubeVdc=78.88
 ```
 
+To A/B the experimental nonlinear tube path, change only `tubePathEnabled=1` and reload the plugin so `prepareToPlay` reads the file. It affects all four internal channel instances (L/R and L/V). Keep a copy of the default file; this mode is experimental and may not yet be stable enough for production sessions.
+
 ## Front-panel meter trims
 
 The small BALANCE and ZERO screwdriver trims beneath each metering selector are front-panel controls:
