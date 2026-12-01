@@ -24,13 +24,23 @@ int main() {
     for (auto& r : ref) { LimiterChannel d; d.prepare(fs); d.setControls(13, 10.0, 3); double y = steady(d, r[0], 6.0, fs); double e = y - r[1]; se += e * e; std::printf("in %5.1f  model %6.2f  manual %6.2f\n", r[0], y, r[1]); }
     double rms = std::sqrt(se / 6); std::printf("curve3 sine RMS %.2f dB\n", rms);
     CHECK(rms < 0.8, "sample-domain loop reproduces curve 3 within 0.8 dB RMS");
-    // attack: 20 dB step above threshold, measure time to reach 90% of final GR, position 1 vs 3
-    for (int pos : {1, 3}) {
+    // Attack: measure time to 90% of final GR for every selector position.
+    const double attackManualMs[7] = {0.0, 0.2, 0.2, 0.4, 0.4, 0.4, 0.2};
+    for (int pos = 1; pos <= 6; ++pos) {
         LimiterChannel d; d.prepare(fs); d.setControls(13, 10.0, pos);
-        double a = dbm2dig(15.0); long N = (long)(0.2 * fs); std::vector<double> gr(N);
-        for (long n = 0; n < N; ++n) { d.process(a * std::sin(2 * kPi * 1000.0 * n / fs)); gr[n] = d.grDbNow(); }
-        double fin = gr[N - 1], t90 = -1; for (long n = 0; n < N; ++n) if (gr[n] >= 0.9 * fin) { t90 = n / fs * 1000; break; }
-        std::printf("pos %d: final GR %.1f dB, time to 90%% = %.2f ms (manual attack %.1f ms)\n", pos, fin, t90, pos == 1 ? 0.2 : 0.4);
+        const double a = dbm2dig(15.0);
+        const long N = (long)(0.2 * fs);
+        std::vector<double> gr(static_cast<std::size_t>(N));
+        for (long n = 0; n < N; ++n) {
+            d.process(a * std::sin(2 * kPi * 1000.0 * n / fs));
+            gr[static_cast<std::size_t>(n)] = d.grDbNow();
+        }
+        const double fin = gr.back();
+        double t90 = -1.0;
+        for (long n = 0; n < N; ++n)
+            if (gr[static_cast<std::size_t>(n)] >= 0.9 * fin) { t90 = n / fs * 1000.0; break; }
+        std::printf("pos %d: final GR %.1f dB, time to 90%% = %.2f ms (manual attack %.1f ms)\\n",
+                    pos, fin, t90, attackManualMs[pos]);
     }
     // Manual p.4 specifies release time "from 10 dB of limiting".
     // Use +15 dBm input (approximately 10 dB GR on curve 3), then time recovery to 1 dB GR.
