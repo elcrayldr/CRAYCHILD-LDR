@@ -31,8 +31,8 @@ public:
 
     juce::AudioProcessorValueTreeState apvts;
 
-    // Normalised plate-current proxy from the current 6386 push-pull model.
-    // The meter's exact calibration, switching network and hardware correspondence remain unvalidated.
+    // BAL/ZERO/BAL plate-current readings from the two modeled 6386 banks.
+    // The selector is implemented; absolute movement calibration and VU scale remain unvalidated.
     std::atomic<float> meterL { 0.0f }, meterR { 0.0f };
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
