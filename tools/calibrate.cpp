@@ -50,19 +50,19 @@ int main(int argc, char** argv) {
         return 0;
     }
     if (!std::strcmp(argv[1], "attack")) {
-        // time to 90% of final GR for a +20 dBm tone burst, vs documented attack (0.2/0.2/0.4/0.4/0.4/0.2 ms)
-        const double tgt[6] = {0.2, 0.2, 0.4, 0.4, 0.4, 0.2}; const double fs = 192000;
+        // time to 90% of final GR for a +20 dBm tone burst, vs original time-constant card (0.2/0.2/0.4/0.8/0.4/0.2 ms)
+        const double tgt[6] = {0.2, 0.2, 0.4, 0.8, 0.4, 0.2}; const double fs = 192000;
         double bestR = 0, bestE = 1e9;
         for (double rs = 20; rs <= 400; rs += 10) {
             double se = 0; int n = 0;
-            for (int pos = 1; pos <= 6; ++pos) { if (pos == 4) continue;   // anomaly, excluded from the fit
+            for (int pos = 1; pos <= 6; ++pos) {
                 Calibration c; c.rSrc = rs; LimiterChannel ch; ch.prepare(fs, c); ch.setControls(13, 10.0, pos);
                 double a = std::pow(10.0, (20.0 - 27.0) / 20.0); long N = (long)(0.05 * fs); std::vector<double> g(N);
                 for (long i = 0; i < N; ++i) { ch.process(a * std::sin(2 * kPi * 1000.0 * i / fs)); g[i] = ch.grDbNow(); }
                 double fin = g[N - 1], t = 0; for (long i = 0; i < N; ++i) if (g[i] >= 0.9 * fin) { t = i / fs * 1000; break; }
                 double e = t - tgt[pos - 1]; se += e * e; ++n; }
             double r = std::sqrt(se / n); if (r < bestE) { bestE = r; bestR = rs; } }
-        std::printf("best rSrc = %.0f ohm, rms attack error = %.3f ms (positions 1,2,3,5,6)\n", bestR, bestE);
+        std::printf("best rSrc = %.0f ohm, rms attack error = %.3f ms (all six positions)\n", bestR, bestE);
         for (int pos = 1; pos <= 6; ++pos) { Calibration c; c.rSrc = bestR; LimiterChannel ch; ch.prepare(fs, c); ch.setControls(13, 10.0, pos);
             double a = std::pow(10.0, (20.0 - 27.0) / 20.0); long N = (long)(0.05 * fs); std::vector<double> g(N);
             for (long i = 0; i < N; ++i) { ch.process(a * std::sin(2 * kPi * 1000.0 * i / fs)); g[i] = ch.grDbNow(); }
