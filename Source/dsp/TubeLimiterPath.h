@@ -93,9 +93,12 @@ public:
     double grDbNow() const noexcept {
         if (!enabled) return 0.0;
         constexpr double probe = 0.01;
-        const double idle = std::fabs(stage.processGridVolts(probe, 0.0, balance));
-        const double limited = std::fabs(stage.processGridVolts(probe, lastVc, balance));
-        return -20.0 * std::log10(std::max(limited / std::max(idle, 1.0e-12), 1.0e-9));
+        const double idleBase = stage.processGridVolts(0.0, 0.0, balance);
+        const double idleProbe = stage.processGridVolts(probe, 0.0, balance) - idleBase;
+        const double limitedBase = stage.processGridVolts(0.0, lastVc, balance);
+        const double limitedProbe = stage.processGridVolts(probe, lastVc, balance) - limitedBase;
+        const double ratio = std::fabs(limitedProbe) / std::max(std::fabs(idleProbe), 1.0e-12);
+        return std::max(0.0, -20.0 * std::log10(std::max(ratio, 1.0e-9)));
     }
 
     bool isEnabled() const noexcept { return enabled; }
