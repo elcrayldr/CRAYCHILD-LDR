@@ -55,7 +55,7 @@ int main() {
     CHECK(res[5][0] < res[5][2], "pos5: recovery lengthens with sustained level (automatic behaviour)");
     // Calibration text round trip and override
     { Calibration a; a.k = 33.25; a.vdc = 12.5; a.zpp = 22000; Calibration b; int n = b.fromText("# comment\n" + a.toText() + "bogus=1\n");
-      CHECK(n == 9 && std::fabs(b.k - 33.25) < 1e-9 && std::fabs(b.zpp - 22000) < 1e-6, "calibration: text round trip, unknown keys ignored"); }
+      CHECK(n == 13 && std::fabs(b.k - 33.25) < 1e-9 && std::fabs(b.zpp - 22000) < 1e-6, "calibration: text round trip, unknown keys ignored"); }
     // External calibration file must not admit NaN, infinity, malformed or unsafe values.
     { Calibration safe; const double originalK = safe.k;
       const int applied = safe.fromText("k=nan\nvdc=9999\nrSrc=-1\nmatrixScale=0\nk=52\n");
