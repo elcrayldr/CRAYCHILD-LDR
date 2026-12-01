@@ -1,21 +1,35 @@
-# 10 DSP ARCHITECTURE (draft, Phase 1)
-Status legend: DOCUMENTED / INFERRED / UNKNOWN.
+# 10 DSP ARCHITECTURE
 
-## Scaffold state
-- Parameter set = original panel controls only (input gain step, AC threshold, time constant 1-6, metering 3-pos, mode, power) per channel. DC THRESHOLD not exposed (DOCUMENTED internal adjustment).
-- processBlock is a transparent pass-through placeholder. There is NO limiter yet.
-- Meters are not driven (0). They must come from modeled control-tube plate currents.
-- Not compiled or loaded in any DAW. JUCE 8.0.6 not bundled.
+Status legend: DOCUMENTED / INFERRED / FITTED / UNKNOWN.
 
-## Planned structure (INFERRED from schematic crops)
-Audio path: T101 -> 6386 push-pull bridge (V101-V104, balance R105, trimmer C114 left only) -> T102 -> output.
-Sidechain: T102 secondary -> pads R145-R150 -> T103 -> V105 12AX7 -> V106 12BH7A -> V107/V108 6973 -> T104 -> CR101-104 -> S102 RC network -> gain-control bias.
-Supply: V301 rectifier, L301, regulated B+ via V302 EL34 / V303 6084 / V304 5651 (240 V adj R313).
-Matrix: S301 multi-deck switch (A..K) reconfigures transformer windings/routing; exact network pending trace.
+## Current implementation state
 
-## Numerical approach (to be decided in Phase 3)
-Candidates: WDF with nonlinear root (per Raffensperger), or nonlinear state-space. Oversampling decided after measurement.
+- Parameter set contains the intended front-panel control set: input gain step, AC threshold, six time constants, three-position meter selection, stereo mode and power. DC threshold remains an internal calibration value.
+- `processBlock` runs two sample-domain `LimiterChannel` feedback models in L/R or lateral/vertical mode. It is no longer a pass-through placeholder.
+- The gain-control curve is generated from the fitted 6386 static model and a feedback law. It is not a full nonlinear simulation of the complete audio amplifier.
+- `TimingNetwork` models the inferred S102 RC network with one-way charging. Its timing does not yet match the manual's absolute attack/release figures; see docs/07 and docs/12.
+- Meter atomics are now updated from the modeled 6386 push-pull stage current. This is only a plate-current proxy; the exact meter switching/calibration and hardware correspondence are not validated.
+- Gain tables are built in `prepareToPlay`; the current process path does not allocate memory.
+- Optional calibration is read in `prepareToPlay`; calibration values are range-checked before being applied.
 
-## Implemented (update)
-Source/dsp: Tube6386.h (fitted variable-mu), PushPullStage.h (operating point, GR vs CV, meter current), TimingNetwork.h (S102 RC network, one-way charge), StereoMatrix.h, LimiterChannel.h (sample-domain feedback loop). PluginProcessor now runs two LimiterChannels (L-R or lateral/vertical via matrix); power off = bypass. Gain tables built in prepareToPlay, none allocated in processBlock.
-NOT in the audio path yet: transformer model, tube distortion (the gain law is static-calibrated), sidechain amplifier dynamics, oversampling, parameter smoothing, balance/zero calibration controls, GUI.
+## Audio and control paths
+
+**Audio path, current abstraction:** digital input -> input gain/stage gain -> sample-domain gain reduction lookup -> digital output.
+
+**Control path, current abstraction:** modeled output sample magnitude -> effective sidechain gain and DC offset -> inferred one-way rectifier charge -> inferred timing RC network -> control voltage -> static 6386 gain-reduction lookup.
+
+## Not implemented yet
+
+- T101/T102/T103/T104 transformer frequency response, winding resistance, leakage inductance, magnetising inductance and core nonlinearity.
+- Nonlinear tube audio-path behavior and its interaction with transformer loading.
+- 12AX7, 12BH7A and 6973 sidechain amplifier dynamics.
+- Full rectifier/bridge behavior and the physical control-voltage power stage.
+- Verified S301 deck-by-deck stereo matrix wiring and exact V/L scaling.
+- Original meter selector network, BALANCE/ZERO calibration behavior and calibrated meter scale.
+- Parameter smoothing, oversampling decision backed by aliasing measurements, and complete front-panel GUI.
+
+## Build and validation status
+
+- Standalone DSP tests have historical Linux/g++17 results only; the most recent source edits have not been executed.
+- JUCE 8.0.6 is expected at `./JUCE` but is not included in this repository snapshot.
+- No current MSVC build, JUCE plugin build, VST3 validation, FL Studio 26 load test or Cubase 13 load test is verified.
