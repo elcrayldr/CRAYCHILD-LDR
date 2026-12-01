@@ -56,5 +56,5 @@ Internal/service controls, not normal front-panel user controls:
 
 - APVTS contains the main control parameters.
 - BAL/ZERO/BAL selector logic is now implemented in the DSP meter model.
-- The current editor is still JUCE GenericAudioProcessorEditor. It is a temporary development editor, not the final hardware-style panel.
+- The GenericAudioProcessorEditor placeholder has been replaced with a custom vector-drawn hardware panel: two analog meter displays, two control rows, rotary dials, BAL/ZERO/BAL selectors, mode selector and power switch. The panel is based on the original control grouping but still needs visual comparison against the manual photograph and successful Windows build validation.
 - The meter movement and VU scale are not yet calibrated.
