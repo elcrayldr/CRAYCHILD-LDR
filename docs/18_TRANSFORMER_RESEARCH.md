@@ -41,6 +41,24 @@ The simulator's timing-network notes agree with the general roles of C109/R137, 
 
 Reference: https://bench.swellamps.com/compressor-varimu-stereo-1959/
 
+## Published DAFx-12 WDF parameter set — model data, not factory measurements
+
+The full eight-page DAFx-12 paper has now been reviewed. Its Table 2 publishes WDF transformer parameters for its simulation:
+- Signal input: Rp=10 ohm, Lp=4 mH, Rs=50 ohm, Ls=1 mH, Cw=210 pF, Np/Ns=9.
+- Signal output: Rp=5 ohm, Lp=100 uH, Rs=1 ohm, Ls=400 uH, Cw=1 pF, Np/Ns=1/9.
+- Sidechain input: Rp=10 ohm, Lp=2 mH, Rs=50 ohm, Ls=1 mH, Cw=10 pF, Np/Ns=1/17.
+
+These are simulation-model parameters, not measurements of an original UTC A-26, Triad HS-52 or UTC Y-6431. The stated signal-output ratio Np/Ns=1/9 conflicts with some replacement-catalogue interpretations; preserve both as competing evidence. The DAFx paper also reports the signal-stage input/output transformer ratios and a hybrid WDF/black-box sidechain model; mapping is documented in docs/21_DAFX_MODEL_MAPPING.md.
+
+The paper's own limitations matter:
+- The model was compared to circuit simulation and digitized manual curves, not to an original hardware unit.
+- Its no-limiting gain differs from the manual.
+- It reports substantial odd-harmonic distortion and transient errors from unit delays in the sidechain.
+- It uses 8x oversampling to reduce aliasing and bilinear discretization errors.
+- The authors explicitly call for quantitative/qualitative comparison with original hardware.
+
+Use DAFx-12 as a strong reproducible model baseline, not as proof of the original transformer's exact magnetic behavior.
+
 ## Consequences for the DSP model
 
 - The present `zpp=10 kohm` value in `Calibration.h` remains an UNKNOWN model placeholder. The 60 kohm CT value of Sowter 8344E is a replacement design datum, not proof of the original T102 load. Do not change `zpp` solely on that basis.
