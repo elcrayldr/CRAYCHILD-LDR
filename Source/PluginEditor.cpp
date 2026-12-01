@@ -421,7 +421,6 @@ void Fairchild670Editor::paint(Graphics& g)
     g.drawFittedText("LEFT-LAT METERING", roundToInt(255*sx), roundToInt(130*sy), roundToInt(135*sx), roundToInt(14*sy), Justification::centred, 1);
     g.setColour(Colour(0xffaeb2ac));
     g.setFont(Font(8.5f * sy));
-    g.drawFittedText(meterModeText(roundToInt(meterSelL.getValue())), roundToInt(255*sx), roundToInt(235*sy), roundToInt(135*sx), roundToInt(12*sy), Justification::centred, 1);
     g.setColour(Colour(0xffd6d2c5));
     g.setFont(Font(8.0f * sy, Font::bold));
     g.drawFittedText("ZERO", roundToInt(265*sx), roundToInt(285*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
@@ -435,7 +434,6 @@ void Fairchild670Editor::paint(Graphics& g)
     g.drawFittedText("RIGHT-VERT METERING", roundToInt(255*sx), roundToInt(352*sy), roundToInt(135*sx), roundToInt(14*sy), Justification::centred, 1);
     g.setColour(Colour(0xffaeb2ac));
     g.setFont(Font(8.5f * sy));
-    g.drawFittedText(meterModeText(roundToInt(meterSelR.getValue())), roundToInt(255*sx), roundToInt(457*sy), roundToInt(135*sx), roundToInt(12*sy), Justification::centred, 1);
     g.setColour(Colour(0xffd6d2c5));
     g.setFont(Font(8.0f * sy, Font::bold));
     g.drawFittedText("ZERO", roundToInt(265*sx), roundToInt(507*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
