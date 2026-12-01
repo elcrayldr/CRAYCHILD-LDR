@@ -233,15 +233,15 @@ int main() {
     {
         DafxTransformerCoreParams params = DafxTransformerCoreParams::signalInput();
         DafxInputTransformer tableLiteralRatio(9.0);
-        DafxInputTransformer stepUpRatio(1.0 / 9.0);
+        DafxInputTransformer inverseRatioCheck(1.0 / 9.0);
         const bool preparedA = tableLiteralRatio.prepare(48000.0, params, 600.0, 1360.0);
-        const bool preparedB = stepUpRatio.prepare(48000.0, params, 600.0, 1360.0);
+        const bool preparedB = inverseRatioCheck.prepare(48000.0, params, 600.0, 1360.0);
         bool finite = preparedA && preparedB;
         double energyA = 0.0, energyB = 0.0, inputEnergy = 0.0;
         for (int n = 0; n < 48000; ++n) {
             const double x = 0.1 * std::sin(2.0 * 3.14159265358979323846 * 997.0 * n / 48000.0);
             const double yA = tableLiteralRatio.process(x);
-            const double yB = stepUpRatio.process(x);
+            const double yB = inverseRatioCheck.process(x);
             finite = finite && std::isfinite(yA) && std::isfinite(yB);
             if (n > 24000) {
                 energyA += yA * yA; energyB += yB * yB; inputEnergy += x * x;
@@ -276,7 +276,7 @@ int main() {
         CHECK(finite && energyA > 1.0e-12 && energyB > 1.0e-12
               && std::fabs(measuredA / expectedA - 1.0) < 0.005
               && std::fabs(measuredB / expectedB - 1.0) < 0.005,
-              "DAFx input transformer: WDF magnitude matches bilinear-prewarped circuit analysis for both ratio hypotheses");
+              "DAFx input transformer: WDF magnitude matches bilinear-prewarped analysis at paper ratio 9 and inverse-ratio sensitivity check");
     }
 
     // Input-transformer stability across supported sample rates.
@@ -284,7 +284,7 @@ int main() {
         const auto params = DafxTransformerCoreParams::signalInput();
         bool allRatesFinite = true;
         for (double fs : {44100.0, 48000.0, 88200.0, 96000.0, 192000.0}) {
-            DafxInputTransformer transformer(1.0 / 9.0);
+            DafxInputTransformer transformer(9.0);
             allRatesFinite = transformer.prepare(fs, params, 600.0, 1360.0) && allRatesFinite;
             double energy = 0.0;
             const int count = (int) fs;
