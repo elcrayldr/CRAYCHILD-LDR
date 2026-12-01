@@ -50,14 +50,14 @@ struct WDFVoltageSource
 {
     double R = 1.0;
     double voltage = 0.0;
-    double reflected() const { return 2.0 * voltage; }
+    double reflected(double incident) const { return 2.0 * voltage - incident; }
 };
 
 struct WDFCurrentSource
 {
     double R = 1.0;
     double current = 0.0;
-    double reflected() const { return 2.0 * R * current; }
+    double reflected(double incident) const { return incident + 2.0 * R * current; }
 };
 
 } // namespace f670
