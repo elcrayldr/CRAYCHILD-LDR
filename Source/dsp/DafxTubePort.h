@@ -28,10 +28,15 @@ struct DafxTubePort
             || !std::isfinite(r0) || r0 <= 0.0)
             return out;
 
-        const double a = std::clamp(incidentWave, 0.0, Tube6386GE::maxPlateVoltage);
+        const double a = incidentWave;
+        if (a < 0.0)
+            return out;
         const double vg = std::clamp(vgk, Tube6386GE::minGridVoltage, Tube6386GE::maxGridVoltage);
         double lo = 0.0;
         double hi = Tube6386GE::maxPlateVoltage;
+        const double fHi = hi + 4.0 * r0 * Tube6386GE::ip(hi, vg) - a;
+        if (fHi < 0.0)
+            return out; // No root inside the published GE plate-voltage domain.
         double vak = std::clamp(a, lo, hi);
 
         for (int n = 0; n < 24; ++n)
