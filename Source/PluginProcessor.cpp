@@ -43,7 +43,11 @@ void Fairchild670Processor::prepareToPlay (double s, int)
                        .getChildFile ("CRAY LDR").getChildFile ("Fairchild670").getChildFile ("calibration.cfg");
     if (f.existsAsFile()) cal.fromText (f.loadFileAsString().toStdString());
     matrix.sIn = cal.matrixScale;
-    meterStage.zpp = cal.zpp; meterStage.B = cal.bPlus; meterStage.rk = cal.rk;
+    meterStageL.zpp = meterStageR.zpp = cal.zpp;
+    meterStageL.B = meterStageR.B = cal.bPlus;
+    meterStageL.rk = meterStageR.rk = cal.rk;
+    meterStageL.balanceOhms = cal.balanceL;
+    meterStageR.balanceOhms = cal.balanceR;
     chA.prepare (sr, cal); chB.prepare (sr, cal);   // allocates gain tables here, never in processBlock
 }
 
@@ -66,10 +70,18 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
         else    { a = chA.process (a); c = chB.process (c); }
         l[n] = (float) a; r[n] = (float) c;
     }
-    // Meter source: normalised plate current of the control tubes (what the original meter senses). Needle scale mapping is UNKNOWN.
-    const double i0 = meterStage.meterCurrentSide (0.0);
-    meterL.store ((float) (meterStage.meterCurrentSide (chA.controlVoltage()) / i0));
-    meterR.store ((float) (meterStage.meterCurrentSide (chB.controlVoltage()) / i0));
+    // The original selector reads plate-current bank A, a zero/null position, or bank B.
+    // The zero-pot value is an internal calibration offset; the meter's final VU scale remains uncalibrated.
+    const auto readMeter = [] (const f670::PushPullStage& stage, double cv, int selector, double zeroOffset) {
+        const double idle = std::max(stage.meterCurrentSide(0.0, 0), 1e-12);
+        if (selector == 1) return stage.meterCurrentZero(cv) / idle - zeroOffset;
+        const int side = selector == 2 ? 1 : 0;
+        return stage.meterCurrentSide(cv, side) / idle;
+    };
+    const int meterSelL = juce::jlimit(0, 2, juce::roundToInt(val("meterL")));
+    const int meterSelR = juce::jlimit(0, 2, juce::roundToInt(val("meterR")));
+    meterL.store((float) readMeter(meterStageL, chA.controlVoltage(), meterSelL, 0.0));
+    meterR.store((float) readMeter(meterStageR, chB.controlVoltage(), meterSelR, 0.0));
 }
 
 juce::AudioProcessorEditor* Fairchild670Processor::createEditor() { return new Fairchild670Editor (*this); }
