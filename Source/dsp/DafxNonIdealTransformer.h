@@ -18,6 +18,39 @@ struct DafxTransformerCoreParams
     double coreLossResistance = 10000.0;
     double magnetizingInductance = 35.7;
     double secondaryLoad = 100000.0;
+
+    static DafxTransformerCoreParams signalInput(double load = 100000.0)
+    {
+        DafxTransformerCoreParams p;
+        p.primaryResistance = 10.0; p.primaryLeakageInductance = 4.0e-3;
+        p.secondaryResistance = 50.0; p.secondaryLeakageInductance = 1.0e-3;
+        p.interwindingCapacitance = 210.0e-12;
+        p.coreLossResistance = 10000.0; p.magnetizingInductance = 35.7;
+        p.secondaryLoad = load;
+        return p;
+    }
+
+    static DafxTransformerCoreParams signalOutput(double load = 600.0)
+    {
+        DafxTransformerCoreParams p;
+        p.primaryResistance = 5.0; p.primaryLeakageInductance = 100.0e-6;
+        p.secondaryResistance = 1.0; p.secondaryLeakageInductance = 400.0e-6;
+        p.interwindingCapacitance = 1.0e-12;
+        p.coreLossResistance = 10000.0; p.magnetizingInductance = 35.7;
+        p.secondaryLoad = load;
+        return p;
+    }
+
+    static DafxTransformerCoreParams sidechainInput(double load = 152000.0)
+    {
+        DafxTransformerCoreParams p;
+        p.primaryResistance = 10.0; p.primaryLeakageInductance = 2.0e-3;
+        p.secondaryResistance = 50.0; p.secondaryLeakageInductance = 1.0e-3;
+        p.interwindingCapacitance = 10.0e-12;
+        p.coreLossResistance = 50000.0; p.magnetizingInductance = 5.7;
+        p.secondaryLoad = load;
+        return p;
+    }
 };
 
 // DAFx-12 Fig. 3/4 non-ideal transformer tree:
