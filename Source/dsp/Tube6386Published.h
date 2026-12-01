@@ -2,6 +2,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <memory>
 
 // Published GE-curve-fitted 6386 remote-cutoff model.
 // Source: P. Raffensperger, "Toward a Wave Digital Filter Model of the
@@ -80,14 +82,14 @@ struct Tube6386Published {
 private:
     static const std::array<double, kVakSteps * kVgkSteps>& lookupTable() noexcept {
         static const auto table = [] {
-            std::array<double, kVakSteps * kVgkSteps> values{};
+            auto values = std::make_unique<std::array<double, kVakSteps * kVgkSteps>>();
             for (int v = 0; v < kVakSteps; ++v)
                 for (int g = 0; g < kVgkSteps; ++g)
-                    values[static_cast<std::size_t>(v) * kVgkSteps + g] =
+                    (*values)[static_cast<std::size_t>(v) * kVgkSteps + g] =
                         ip(static_cast<double>(v), -120.0 + 0.25 * g);
             return values;
         }();
-        return table;
+        return *table;
     }
 
 };
