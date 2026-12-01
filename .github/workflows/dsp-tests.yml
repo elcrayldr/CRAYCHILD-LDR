@@ -1,13 +1,6 @@
 name: Standalone DSP tests
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/dsp-tests.yml"
-      - "Source/**"
-      - "Tests/**"
-      - "tools/**"
   workflow_dispatch:
 
 permissions:
