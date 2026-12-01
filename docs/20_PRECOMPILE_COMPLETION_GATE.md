@@ -80,7 +80,7 @@ The current development work is on `dev/precompile-finalization`. The branch is 
 - [x] DAFx-12 signal-input, signal-output and sidechain-input parameter sets added.
 - [ ] Compile and execute all WDF node, RC divider and transformer smoke tests.
 - [ ] Compare transformer frequency/phase response against DAFx-12 figures, not merely finite-output smoke tests.
-- [ ] Resolve the signal-input transformer ratio convention against the original schematic.
+- [ ] Cross-check the original signal-input transformer winding orientation against the schematic; the current WDF model follows DAFx-12 Np/Ns=9.
 - [ ] Trace the original tube pins and reconcile DAFx multiplier two with four triode sections per push/pull half.
 - [ ] Implement the four-coil sidechain output transformer and tertiary feedback winding.
 - [ ] Integrate transformer and nonlinear tube ports into the active signal path.
