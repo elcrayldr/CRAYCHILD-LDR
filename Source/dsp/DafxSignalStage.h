@@ -169,6 +169,7 @@ public:
         {
             result.outputVolts = transformer.outputVoltage();
             result.converged = false;
+            lastResult = result;
             return result;
         }
 
@@ -179,6 +180,7 @@ public:
             result.outputVolts = 0.0;
             result.converged = false;
         }
+        lastResult = result;
         return result;
     }
 
