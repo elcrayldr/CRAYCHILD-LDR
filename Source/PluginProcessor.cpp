@@ -43,6 +43,7 @@ void Fairchild670Processor::prepareToPlay (double s, int)
 {
     sr = s;
     powerMix = apvts.getRawParameterValue ("power")->load() >= 0.5f ? 1.0f : 0.0f;
+    modeMix = apvts.getRawParameterValue ("mode")->load() >= 0.5f ? 1.0f : 0.0f;
     // Recalibration hook: optional key=value file, read here (never on the audio thread). See docs/16_CALIBRATION.md.
     f670::Calibration cal;
     const auto f = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
