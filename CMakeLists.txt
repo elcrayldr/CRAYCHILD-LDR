@@ -3,52 +3,63 @@ project(CrayLdrFairchild670 VERSION 0.0.1 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Prefer a local JUCE checkout when present; otherwise fetch the pinned JUCE 8.0.6 source.
-include(FetchContent)
-if (EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/JUCE/CMakeLists.txt")
-    add_subdirectory(JUCE)
-else()
-    FetchContent_Declare(JUCE
-        GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
-        GIT_TAG 8.0.6
-        GIT_SHALLOW TRUE)
-    FetchContent_MakeAvailable(JUCE)
+option(CRAY_BUILD_PLUGIN "Build the JUCE VST3 plugin" ON)
+option(CRAY_BUILD_DSP_TESTS "Build standalone DSP tests and calibration tool" ON)
+
+if (CRAY_BUILD_PLUGIN)
+    # Prefer a local JUCE checkout when present; otherwise fetch pinned JUCE 8.0.6.
+    include(FetchContent)
+    if (EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/JUCE/CMakeLists.txt")
+        add_subdirectory(JUCE)
+    else()
+        FetchContent_Declare(JUCE
+            GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
+            GIT_TAG 8.0.6
+            GIT_SHALLOW TRUE)
+        FetchContent_MakeAvailable(JUCE)
+    endif()
+
+    juce_add_plugin(CrayLdrFairchild670
+        COMPANY_NAME "CRAY LDR"
+        BUNDLE_ID "com.crayldr.fairchild670"
+        PLUGIN_MANUFACTURER_CODE Cray
+        PLUGIN_CODE Fc67
+        FORMATS VST3
+        PRODUCT_NAME "CRAY LDR FAIRCHILD 670"
+        IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE NEEDS_MIDI_OUTPUT FALSE
+        COPY_PLUGIN_AFTER_BUILD FALSE)
+
+    target_sources(CrayLdrFairchild670 PRIVATE
+        Source/PluginProcessor.cpp
+        Source/PluginEditor.cpp)
+
+    target_compile_definitions(CrayLdrFairchild670 PUBLIC
+        JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
+
+    target_link_libraries(CrayLdrFairchild670 PRIVATE
+        juce::juce_audio_utils juce::juce_dsp
+        PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 endif()
 
-juce_add_plugin(CrayLdrFairchild670
-    COMPANY_NAME "CRAY LDR"
-    BUNDLE_ID "com.crayldr.fairchild670"
-    PLUGIN_MANUFACTURER_CODE Cray
-    PLUGIN_CODE Fc67
-    FORMATS VST3
-    PRODUCT_NAME "CRAY LDR FAIRCHILD 670"
-    IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE NEEDS_MIDI_OUTPUT FALSE
-    COPY_PLUGIN_AFTER_BUILD FALSE)
+if (CRAY_BUILD_DSP_TESTS)
+    # Standalone DSP tests do not require JUCE or a plugin build.
+    enable_testing()
+    add_executable(test_dsp Tests/test_dsp.cpp)
+    target_compile_features(test_dsp PRIVATE cxx_std_17)
+    add_test(NAME dsp COMMAND test_dsp)
 
-target_sources(CrayLdrFairchild670 PRIVATE
-    Source/PluginProcessor.cpp
-    Source/PluginEditor.cpp)
+    add_executable(test_stage Tests/test_stage.cpp)
+    target_compile_features(test_stage PRIVATE cxx_std_17)
+    add_test(NAME stage COMMAND test_stage)
 
-target_compile_definitions(CrayLdrFairchild670 PUBLIC
-    JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
+    add_executable(test_limiter Tests/test_limiter.cpp)
+    target_compile_features(test_limiter PRIVATE cxx_std_17)
+    add_test(NAME limiter COMMAND test_limiter)
 
-target_link_libraries(CrayLdrFairchild670 PRIVATE
-    juce::juce_audio_utils juce::juce_dsp
-    PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+    add_executable(test_transformer Tests/test_transformer.cpp)
+    target_compile_features(test_transformer PRIVATE cxx_std_17)
+    add_test(NAME transformer COMMAND test_transformer)
 
-# Standalone DSP unit tests (no JUCE needed)
-enable_testing()
-add_executable(test_dsp Tests/test_dsp.cpp)
-target_compile_features(test_dsp PRIVATE cxx_std_17)
-add_test(NAME dsp COMMAND test_dsp)
-add_executable(test_stage Tests/test_stage.cpp)
-target_compile_features(test_stage PRIVATE cxx_std_17)
-add_test(NAME stage COMMAND test_stage)
-add_executable(test_limiter Tests/test_limiter.cpp)
-target_compile_features(test_limiter PRIVATE cxx_std_17)
-add_test(NAME limiter COMMAND test_limiter)
-add_executable(test_transformer Tests/test_transformer.cpp)
-target_compile_features(test_transformer PRIVATE cxx_std_17)
-add_test(NAME transformer COMMAND test_transformer)
-add_executable(calibrate tools/calibrate.cpp)
-target_compile_features(calibrate PRIVATE cxx_std_17)
+    add_executable(calibrate tools/calibrate.cpp)
+    target_compile_features(calibrate PRIVATE cxx_std_17)
+endif()
