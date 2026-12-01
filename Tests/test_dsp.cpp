@@ -2,6 +2,7 @@
 #include "../Source/dsp/TimingNetwork.h"
 #include "../Source/dsp/DafxSidechain.h"
 #include "../Source/dsp/Calibration.h"
+#include <algorithm>
 #include <cstdio>
 #include <cmath>
 #include <limits>
