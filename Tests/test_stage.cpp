@@ -70,6 +70,26 @@ int main() {
               && Tube6386GE::gp(100.0, -16.0) > 0.0
               && std::isfinite(Tube6386GE::rp(100.0, -16.0)),
               "GE/DAFx tube model: positive gm/gp and finite plate resistance");
+
+        bool derivativeAgreement = true;
+        for (double va = 30.0; va <= 280.0; va += 25.0)
+            for (double vg = -45.0; vg <= -5.0; vg += 5.0) {
+                constexpr double hV = 1.0e-2, hG = 1.0e-3;
+                const auto analytic = Tube6386GE::ipAndDerivatives(va, vg);
+                const double numericGp = (Tube6386GE::ip(va + hV, vg)
+                                        - Tube6386GE::ip(va - hV, vg)) / (2.0 * hV);
+                const double numericGm = (Tube6386GE::ip(va, vg + hG)
+                                        - Tube6386GE::ip(va, vg - hG)) / (2.0 * hG);
+                const double gpError = std::fabs(analytic.gp - numericGp)
+                                     / std::max(std::fabs(numericGp), 1.0e-12);
+                const double gmError = std::fabs(analytic.gm - numericGm)
+                                     / std::max(std::fabs(numericGm), 1.0e-12);
+                derivativeAgreement = derivativeAgreement && gpError < 2.0e-4
+                                    && gmError < 2.0e-4
+                                    && std::fabs(analytic.current - Tube6386GE::ip(va, vg)) < 1.0e-12;
+            }
+        CHECK(derivativeAgreement,
+              "GE/DAFx tube model: analytic gp/gm agree with finite-difference derivatives");
     }
 
     // DAFx-12 nonlinear tube port: bounded Newton solve of Eqs. 7–8.
