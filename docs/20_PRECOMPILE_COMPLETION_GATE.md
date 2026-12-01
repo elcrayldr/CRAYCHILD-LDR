@@ -50,7 +50,8 @@ The current development work is on `dev/precompile-finalization`. The branch is 
 - [x] Input gain scales show 0–20 in 2 dB markings; threshold scales show 0–10 in 1-unit markings; time constant selectors show 1–6.
 - [x] Time-constant knobs are visually smaller than the main gain/threshold knobs.
 - [x] Mode selector is a two-position hardware lever at the right.
-- [x] POWER is a mechanical toggle with a pilot lamp at the left.
+- [x] ON is a mechanical toggle with a pilot lamp and 5 A fuse holder at the left.
+- [x] Digital value readouts are omitted; physical pointers and engraved scales provide the front-panel setting.
 - [x] CRAY LDR wordmark occupies the original lower-panel brand position; no Fairchild wordmark is reproduced.
 - [x] Resizing preserves the 1200:640 design aspect ratio instead of stretching controls.
 - [ ] Render the JUCE editor and inspect an actual screenshot at minimum, default and maximum sizes.
