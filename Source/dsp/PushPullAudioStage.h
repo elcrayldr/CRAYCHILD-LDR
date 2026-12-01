@@ -22,7 +22,7 @@ class PushPullAudioStage {
 public:
     double bPlus = 240.0;
     double plateShunt = 30.0;
-    double cathodeR = 680.0;
+    double cathodeR = 730.0; // 680 ohm fixed resistor + 50 ohm centre share of R105.
     double gridBias = -7.2; // DAFx-12 fixed bias hypothesis, not a measured unit value.
     double plateToPlateLoadOhms = 0.0; // UNKNOWN by default; 0 disables the optional load-line term.
     int sectionsPerBank = 4;
