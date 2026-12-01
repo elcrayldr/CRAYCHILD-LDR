@@ -62,8 +62,8 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
         g.fillEllipse(sx + std::cos(a)*r*1.25f - 5.0f, sy + std::sin(a)*r*1.25f - 5.0f, 10.0f, 10.0f);
         g.setColour(Colour(0xffded9cb));
         g.setFont(Font(9.0f, Font::bold));
-        g.drawFittedText("L / R", x+3, y+h-20, w/2-4, 14, Justification::centred, 1);
-        g.drawFittedText("LAT / VERT", x+w/2, y+h-20, w/2-3, 14, Justification::centred, 1);
+        g.drawFittedText("LEFT RIGHT", x+1, y+h-20, w/2-2, 14, Justification::centred, 1);
+        g.drawFittedText("LAT VERT", x+w/2, y+h-20, w/2-1, 14, Justification::centred, 1);
         return;
     }
 
@@ -101,19 +101,21 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
     g.setColour(Colour(0xff16191b));
     g.drawEllipse(cx - radius + 4.0f, cy - radius + 4.0f, (radius - 4.0f) * 2.0f, (radius - 4.0f) * 2.0f, 1.0f);
 
-    for (int i = 0; i <= 10; ++i)
+    const bool isTime = slider.getName().startsWith("TIME_CONSTANT");
+    const int tickIntervals = isTime ? 5 : 10;
+    for (int i = 0; i <= tickIntervals; ++i)
     {
-        const float a = start + (end - start) * (float(i) / 10.0f);
-        const float r1 = radius + 5.0f, r2 = radius + (i % 5 == 0 ? 13.0f : 9.0f);
-        g.setColour(i % 5 == 0 ? Colour(0xffe0d9c8) : Colour(0xff8e918f));
+        const float a = start + (end - start) * (float(i) / float(tickIntervals));
+        const float r1 = radius + 5.0f;
+        const bool major = isTime || (i % 5 == 0);
+        const float r2 = radius + (major ? 13.0f : 9.0f);
+        g.setColour(major ? Colour(0xffe0d9c8) : Colour(0xff8e918f));
         g.drawLine(cx + std::cos(a) * r1, cy + std::sin(a) * r1,
-                   cx + std::cos(a) * r2, cy + std::sin(a) * r2, i % 5 == 0 ? 1.8f : 1.0f);
+                   cx + std::cos(a) * r2, cy + std::sin(a) * r2, major ? 1.8f : 1.0f);
     }
 
-    // Engraved scale values around the original hardware-style controls.
-    const bool isTime = slider.getName().startsWith("TIME_CONSTANT");
-    const bool isThreshold = slider.getName().startsWith("THRESHOLD");
-    const int labels = (isTime || isThreshold) ? 6 : 5;
+    // Engraved scale values reproduce the manual's 0-20 / 0-10 / 1-6 markings.
+    const int labels = isTime ? 6 : 11;
     g.setColour(Colour(0xffd9d4c8));
     g.setFont(Font(8.5f, Font::bold));
     for (int i = 0; i < labels; ++i)
@@ -452,11 +454,11 @@ void Fairchild670Editor::paint(Graphics& g)
 
     g.setColour(Colour(0xffd7d2c5));
     g.setFont(Font(10.5f * sy, Font::bold));
-    g.drawFittedText("MODE SELECTOR", roundToInt(935*sx), roundToInt(230*sy), roundToInt(165*sx), roundToInt(18*sy),
+    g.drawFittedText("AGC", roundToInt(935*sx), roundToInt(230*sy), roundToInt(165*sx), roundToInt(18*sy),
                      Justification::centred, 1);
     g.setColour(Colour(0xffaeb2ac));
     g.setFont(Font(9.5f * sy));
-    g.drawFittedText(modeSelector.getValue() < 0.5 ? "CHANNEL A - B" : "LATERAL - VERTICAL",
+    g.drawFittedText(modeSelector.getValue() < 0.5 ? "LEFT RIGHT" : "LAT VERT",
                      roundToInt(935*sx), roundToInt(405*sy), roundToInt(165*sx), roundToInt(18*sy),
                      Justification::centred, 1);
 
