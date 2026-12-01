@@ -20,8 +20,8 @@ APVTS::ParameterLayout Fairchild670Processor::createLayout()
         l.add (std::make_unique<AudioParameterChoice>(ParameterID { "meter" + suffix, 1 }, panelName + " METERING", StringArray { "BAL A", "ZERO", "BAL B" }, 1));
     }
     // Small front-panel screwdriver trimmers beneath each metering selector.
-    l.add (std::make_unique<AudioParameterFloat>(ParameterID { "balanceL", 1 }, "LEFT-LAT BALANCE", NormalisableRange<float>(-50.0f, 50.0f, 0.1f), 0.0f));
-    l.add (std::make_unique<AudioParameterFloat>(ParameterID { "zeroL", 1 }, "LEFT-LAT ZERO", NormalisableRange<float>(-1.0f, 1.0f, 0.001f), 0.0f));
+    l.add (std::make_unique<AudioParameterFloat>(ParameterID { "balanceL", 1 }, "LEFT-LAT BALANCE", NormalisableRange<float>(0.0f, 1.0f, 0.001f), 0.5f));
+    l.add (std::make_unique<AudioParameterFloat>(ParameterID { "zeroL", 1 }, "LEFT-LAT ZERO", NormalisableRange<float>(0.0f, 1.0f, 0.001f), (float) DafxBiasNetwork::nominalZeroPosition));
     l.add (std::make_unique<AudioParameterFloat>(ParameterID { "balanceR", 1 }, "RIGHT-VERT BALANCE", NormalisableRange<float>(-50.0f, 50.0f, 0.1f), 0.0f));
     l.add (std::make_unique<AudioParameterFloat>(ParameterID { "zeroR", 1 }, "RIGHT-VERT ZERO", NormalisableRange<float>(-1.0f, 1.0f, 0.001f), 0.0f));
     l.add (std::make_unique<AudioParameterChoice>(ParameterID { "mode", 1 }, "AGC MODE", StringArray { "LEFT RIGHT", "LAT VERT" }, 0));
@@ -63,6 +63,8 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
     auto val = [this] (const char* id) { return apvts.getRawParameterValue (id)->load(); };
     chA.setControls ((int) val ("inGainL"), val ("acThrL"), 1 + (int) val ("timeCL"));
     chB.setControls ((int) val ("inGainR"), val ("acThrR"), 1 + (int) val ("timeCR"));
+    chA.setZeroBiasPosition (val ("zeroL"));
+    chB.setZeroBiasPosition (val ("zeroR"));
     const bool vl = val ("mode") > 0.5f;
     float* l = b.getWritePointer (0);
     float* r = b.getWritePointer (1);
@@ -105,16 +107,16 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
 void Fairchild670Processor::updateMeterReadings()
 {
     auto val = [this] (const char* id) { return apvts.getRawParameterValue (id)->load(); };
-    meterStageL.balanceOhms = val ("balanceL");
-    meterStageR.balanceOhms = val ("balanceR");
+    meterStageL.balanceOhms = DafxBiasNetwork::balanceOffsetOhms (val ("balanceL"));
+    meterStageR.balanceOhms = DafxBiasNetwork::balanceOffsetOhms (val ("balanceR"));
     const int meterSelL = juce::jlimit (0, 2, juce::roundToInt (val ("meterL")));
     const int meterSelR = juce::jlimit (0, 2, juce::roundToInt (val ("meterR")));
     const double power = meterPowerLevel.load (std::memory_order_relaxed);
     meterL.store ((float) (meterStageL.meterReading (meterControlVoltageL.load (std::memory_order_relaxed),
-                                                      meterSelL, val ("zeroL")) * power),
+                                                      meterSelL, val ("zeroL") - DafxBiasNetwork::nominalZeroPosition) * power),
                   std::memory_order_relaxed);
     meterR.store ((float) (meterStageR.meterReading (meterControlVoltageR.load (std::memory_order_relaxed),
-                                                      meterSelR, val ("zeroR")) * power),
+                                                      meterSelR, val ("zeroR") - DafxBiasNetwork::nominalZeroPosition) * power),
                   std::memory_order_relaxed);
 }
 
