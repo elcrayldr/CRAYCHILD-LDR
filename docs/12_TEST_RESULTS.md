@@ -32,6 +32,13 @@ CI run 46634770968 compiled and executed the hardened source: test_dsp, test_sta
 - The limiter test's release measurement starts from roughly 14 dB GR and measures to 10% of the starting GR, whereas the manual's stated times are from 10 dB limiting. These are not directly comparable.
 - Not run: MSVC build, JUCE plugin build, VST3 validator, FL Studio 26, Cubase 13, sample rates other than 96 kHz, aliasing/oversampling study, frequency response, distortion tests.
 
+## Windows validation status
+
+- Windows runner 46635055952 successfully configured JUCE 8.0.6 and built the `CrayLdrFairchild670_VST3` target with MSVC. This confirms the VST3 plugin target compiles on Windows for that revision.
+- The same run then failed while compiling the standalone `test_limiter` executable because MSVC does not define the non-standard `M_PI` macro. The failure was isolated to the test/tool portability code, not the VST3 target.
+- `M_PI` has been replaced with a C++17 `constexpr` pi constant in `Tests/test_limiter.cpp` and `tools/calibrate.cpp`. A new Windows run is pending to verify the corrected test build, calibration tool and artifact packaging.
+- The successful VST3 target build is not yet a DAW load test. FL Studio 26 and Cubase 13 remain untested.
+
 ## Validation levels
 
 L0 compile, L1 unit tests, L2 numerical tests, L3 manual specification comparison, L4 DAW load, L5 comparison against a real hardware unit must be reported separately. None of L0-L5 is currently verified for the latest source revision.
