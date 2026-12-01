@@ -5,6 +5,10 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/dsp-tests.yml"
+      - "Source/**"
+      - "Tests/**"
+      - "tools/**"
+      - "docs/**"
   workflow_dispatch:
 
 permissions:
@@ -35,3 +39,7 @@ jobs:
           ./build-dsp-tests/test_dsp
           ./build-dsp-tests/test_stage
           ./build-dsp-tests/test_limiter
+          ./build-dsp-tests/calibrate fit docs/curves/curve3_factory.csv
+          ./build-dsp-tests/calibrate fit docs/curves/curve4.csv
+          ./build-dsp-tests/calibrate fit docs/curves/curve5_sparse.csv
+          ./build-dsp-tests/calibrate attack
