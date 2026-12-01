@@ -4,7 +4,7 @@
 namespace f670 {
 
 // Two-child WDF adaptors using voltage waves a=v+Ri, b=v-Ri.
-// Parent-port current orientation is opposite to the two child ports.
+// Parent-port voltage/current orientation follows the physical series/parallel branch orientation.
 // The API is split into the upward reflected-wave pass and downward
 // incident-wave pass used by the DAFx-12 WDF tree.
 struct WDFIncident2
@@ -31,7 +31,7 @@ struct WDFAdaptors
     static bool seriesReflected(double bLeft, double bRight, double& bParent)
     {
         if (!std::isfinite(bLeft) || !std::isfinite(bRight)) return false;
-        bParent = -(bLeft + bRight);
+        bParent = bLeft + bRight;
         return std::isfinite(bParent);
     }
 
@@ -42,9 +42,10 @@ struct WDFAdaptors
         if (!std::isfinite(aParent) || !std::isfinite(bLeft) || !std::isfinite(bRight)
             || !validResistance(rLeft) || !validResistance(rRight)) return false;
         const double rParent = rLeft + rRight;
-        const double waveSum = aParent + bLeft + bRight;
-        out.left = bLeft - (rLeft / rParent) * waveSum;
-        out.right = bRight - (rRight / rParent) * waveSum;
+        const double bParent = bLeft + bRight;
+        const double iParent = (aParent - bParent) / (2.0 * rParent);
+        out.left = bLeft + 2.0 * rLeft * iParent;
+        out.right = bRight + 2.0 * rRight * iParent;
         return std::isfinite(out.left) && std::isfinite(out.right);
     }
 
