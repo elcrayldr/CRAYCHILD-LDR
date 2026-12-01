@@ -9,6 +9,31 @@ namespace f670 {
 // factory transformer specifications. External source/load impedances must
 // be supplied by the caller because they depend on the surrounding circuit.
 struct TransformerProfiles {
+    // Triad's current HS-52 datasheet (29 Feb 2024) publishes 5.6:1
+    // overall ratio and 360 H minimum magnetising inductance at 1 V/60 Hz.
+    // The DCR pin sections are published but their exact Fairchild tap wiring
+    // is not yet traced, so DCR and all unreported parasitics remain caller inputs.
+    // This profile is a current manufacturer-data reference, not a guarantee
+    // of the exact 1959 production revision fitted to every Fairchild 670.
+    static TransformerModel::Parameters triadHS52CurrentDatasheet(
+        double sourceOhms, double loadOhms,
+        double primaryResistance, double secondaryResistance,
+        double primaryLeakageH, double secondaryLeakageH,
+        double interwindingCapF, double coreLossOhms) {
+        TransformerModel::Parameters p;
+        p.turnsRatioNsOverNp = 1.0 / 5.6;
+        p.sourceOhms = sourceOhms;
+        p.loadOhms = loadOhms;
+        p.primaryResistance = primaryResistance;
+        p.primaryLeakageH = primaryLeakageH;
+        p.secondaryResistance = secondaryResistance;
+        p.secondaryLeakageH = secondaryLeakageH;
+        p.interwindingCapF = interwindingCapF;
+        p.coreLossOhms = coreLossOhms;
+        p.magnetisingH = 360.0;
+        return p;
+    }
+
     static TransformerModel::Parameters dafx12SignalInput(double sourceOhms,
                                                             double loadOhms) {
         TransformerModel::Parameters p;
