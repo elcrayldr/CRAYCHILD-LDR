@@ -9,6 +9,7 @@
 #include "../Source/dsp/WDFNodes.h"
 #include <algorithm>
 #include <cmath>
+#include <complex>
 #include <cstdio>
 #include <vector>
 using namespace f670;
@@ -236,16 +237,46 @@ int main() {
         const bool preparedA = tableLiteralRatio.prepare(48000.0, params, 600.0, 1360.0);
         const bool preparedB = stepUpRatio.prepare(48000.0, params, 600.0, 1360.0);
         bool finite = preparedA && preparedB;
-        double energyA = 0.0, energyB = 0.0;
+        double energyA = 0.0, energyB = 0.0, inputEnergy = 0.0;
         for (int n = 0; n < 48000; ++n) {
             const double x = 0.1 * std::sin(2.0 * 3.14159265358979323846 * 997.0 * n / 48000.0);
             const double yA = tableLiteralRatio.process(x);
             const double yB = stepUpRatio.process(x);
             finite = finite && std::isfinite(yA) && std::isfinite(yB);
-            if (n > 24000) { energyA += yA * yA; energyB += yB * yB; }
+            if (n > 24000) {
+                energyA += yA * yA; energyB += yB * yB; inputEnergy += x * x;
+            }
         }
-        CHECK(finite && energyA > 1.0e-12 && energyB > 1.0e-12,
-              "DAFx input transformer: both documented ratio conventions remain finite and transfer signal");
+        const auto zParallel = [](std::complex<double> a, std::complex<double> b) {
+            return a * b / (a + b);
+        };
+        const auto analyticGain = [&](double turnsRatioNpNs) {
+            const double omega = 2.0 * 48000.0 * std::tan(3.14159265358979323846 * 997.0 / 48000.0);
+            const std::complex<double> jw(0.0, omega);
+            const auto zLoad = zParallel(std::complex<double>(params.secondaryLoad, 0.0),
+                1.0 / (jw * params.interwindingCapacitance));
+            const auto zSecondary = params.secondaryResistance + jw * params.secondaryLeakageInductance + zLoad;
+            const auto zReflected = turnsRatioNpNs * turnsRatioNpNs * zSecondary;
+            const auto zMagnetizing = zParallel(std::complex<double>(params.coreLossResistance, 0.0),
+                jw * params.magnetizingInductance);
+            const auto zParallelPrimary = zParallel(zMagnetizing, zReflected);
+            const auto zPrimary = params.primaryResistance + jw * params.primaryLeakageInductance + zParallelPrimary;
+            const auto zInput = zParallel(std::complex<double>(1360.0, 0.0), zPrimary);
+            const auto hInput = zInput / (600.0 + zInput);
+            const auto hPrimary = zParallelPrimary / (params.primaryResistance
+                + jw * params.primaryLeakageInductance + zParallelPrimary);
+            const auto hSecondary = zLoad / (params.secondaryResistance
+                + jw * params.secondaryLeakageInductance + zLoad);
+            return std::abs(hInput * hPrimary * (1.0 / turnsRatioNpNs) * hSecondary);
+        };
+        const double measuredA = std::sqrt(energyA / inputEnergy);
+        const double measuredB = std::sqrt(energyB / inputEnergy);
+        const double expectedA = analyticGain(9.0);
+        const double expectedB = analyticGain(1.0 / 9.0);
+        CHECK(finite && energyA > 1.0e-12 && energyB > 1.0e-12
+              && std::fabs(measuredA / expectedA - 1.0) < 0.005
+              && std::fabs(measuredB / expectedB - 1.0) < 0.005,
+              "DAFx input transformer: WDF magnitude matches bilinear-prewarped circuit analysis for both ratio hypotheses");
     }
 
     // Input-transformer stability across supported sample rates.
