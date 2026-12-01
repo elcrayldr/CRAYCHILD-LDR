@@ -32,6 +32,7 @@ The current development work is on `dev/precompile-finalization`. The branch is 
 - [x] Nonlinear meter-current calculations are moved out of the audio callback and run from the editor timer.
 - [x] Host tail length reports 25 seconds, matching the documented maximum automatic release.
 - [x] The audio callback does not allocate memory in the current limiter path.
+- [x] Non-finite host input samples are sanitized before the wet/dry crossfade; a regression test covers NaN and infinity at the limiter-channel boundary.
 - [ ] Verify all controls against the original manual and schematic, including direction, taper, ranges and six time-constant semantics.
 - [ ] Resolve the input gain 7 dB / approximately 10 dB attenuation discrepancy.
 - [ ] Establish the physical AC threshold control law across manual curves; current linear taper is an inference.
