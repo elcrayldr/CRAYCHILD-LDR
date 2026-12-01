@@ -44,6 +44,29 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
         return;
     }
 
+    if (slider.getName() == "MODE_SELECTOR")
+    {
+        const float r = std::min(w, h) * 0.22f;
+        const float sx = x + w * 0.5f, sy = y + h * 0.42f;
+        g.setColour(Colour(0xff080a0b));
+        g.fillEllipse(sx-r-4.0f, sy-r+3.0f, (r+4.0f)*2.0f, (r+4.0f)*2.0f);
+        ColourGradient base(Colour(0xffc7c5ba), sx-r, sy-r, Colour(0xff343a3b), sx+r, sy+r, false);
+        g.setGradientFill(base);
+        g.fillEllipse(sx-r, sy-r, r*2.0f, r*2.0f);
+        g.setColour(Colour(0xffece8dc));
+        g.drawEllipse(sx-r, sy-r, r*2.0f, r*2.0f, 1.2f);
+        const float a = MathConstants<float>::pi * (5.0f / 4.0f + (proportion >= 0.5f ? 1.0f/2.0f : 0.0f));
+        g.setColour(Colour(0xff171b1d));
+        g.drawLine(sx, sy, sx + std::cos(a)*r*1.25f, sy + std::sin(a)*r*1.25f, 5.0f);
+        g.setColour(Colour(0xffd8d5ca));
+        g.fillEllipse(sx + std::cos(a)*r*1.25f - 5.0f, sy + std::sin(a)*r*1.25f - 5.0f, 10.0f, 10.0f);
+        g.setColour(Colour(0xffded9cb));
+        g.setFont(Font(9.0f, Font::bold));
+        g.drawFittedText("L / R", x+3, y+h-20, w/2-4, 14, Justification::centred, 1);
+        g.drawFittedText("LAT / VERT", x+w/2, y+h-20, w/2-3, 14, Justification::centred, 1);
+        return;
+    }
+
     // Small BALANCE / ZERO screwdriver trims are drawn as slotted calibration screws.
     if (radius < 25.0f)
     {
@@ -85,6 +108,23 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
         g.setColour(i % 5 == 0 ? Colour(0xffe0d9c8) : Colour(0xff8e918f));
         g.drawLine(cx + std::cos(a) * r1, cy + std::sin(a) * r1,
                    cx + std::cos(a) * r2, cy + std::sin(a) * r2, i % 5 == 0 ? 1.8f : 1.0f);
+    }
+
+    // Engraved scale values around the original hardware-style controls.
+    const bool isTime = slider.getName().startsWith("TIME_CONSTANT");
+    const int labels = isTime ? 6 : 5;
+    g.setColour(Colour(0xffd9d4c8));
+    g.setFont(Font(8.5f, Font::bold));
+    for (int i = 0; i < labels; ++i)
+    {
+        const float t = float(i) / float(labels - 1);
+        const float a = start + (end - start) * t;
+        const int value = roundToInt(slider.getMinimum() + (slider.getMaximum() - slider.getMinimum()) * t);
+        const String text = isTime ? String(value + 1) : String(value);
+        const float labelRadius = radius + 20.0f;
+        const int tx = roundToInt(cx + std::cos(a) * labelRadius - 10.0f);
+        const int ty = roundToInt(cy + std::sin(a) * labelRadius - 6.0f);
+        g.drawFittedText(text, Rectangle<int>(tx, ty, 20, 12), Justification::centred, 1);
     }
 
     g.setColour(Colour(0xff111416));
@@ -229,18 +269,18 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
     meterSelL.setName("METERING_SELECTOR");
     setupDial(balanceTrimL, -50, 50, 0.1, 0);
     setupDial(zeroTrimL, -1, 1, 0.001, 0);
-    setupDial(inputGainL, 0, 20, 1, 13);
-    setupDial(thresholdL, 0, 10, 0.01, 10);
-    setupDial(timeConstantL, 0, 5, 1, 2);
+    setupDial(inputGainL, 0, 20, 1, 13); inputGainL.setName("INPUT_GAIN_L");
+    setupDial(thresholdL, 0, 10, 0.01, 10); thresholdL.setName("THRESHOLD_L");
+    setupDial(timeConstantL, 0, 5, 1, 2); timeConstantL.setName("TIME_CONSTANT_L");
 
     setupDial(meterSelR, 0, 2, 1, 1);
     meterSelR.setName("METERING_SELECTOR");
     setupDial(balanceTrimR, -50, 50, 0.1, 0);
     setupDial(zeroTrimR, -1, 1, 0.001, 0);
-    setupDial(inputGainR, 0, 20, 1, 13);
-    setupDial(thresholdR, 0, 10, 0.01, 10);
-    setupDial(timeConstantR, 0, 5, 1, 2);
-    setupDial(modeSelector, 0, 1, 1, 0);
+    setupDial(inputGainR, 0, 20, 1, 13); inputGainR.setName("INPUT_GAIN_R");
+    setupDial(thresholdR, 0, 10, 0.01, 10); thresholdR.setName("THRESHOLD_R");
+    setupDial(timeConstantR, 0, 5, 1, 2); timeConstantR.setName("TIME_CONSTANT_R");
+    setupDial(modeSelector, 0, 1, 1, 0); modeSelector.setName("MODE_SELECTOR");
 
     powerButton.setLookAndFeel(&hardwareLook);
     powerButton.setClickingTogglesState(true);
