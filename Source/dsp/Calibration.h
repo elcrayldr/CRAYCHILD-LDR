@@ -16,6 +16,11 @@ struct Calibration {
     double stageGainDb = 7.0;   // documented gain without limiting
     double bPlus = 240.0;       // documented regulated B+ (pin 8 of V302)
     double rk = 730.0;          // R103 680 + half of R105 100 (INFERRED)
+    double tubePathEnabled = 0.0; // 0 = legacy static path; 1 = experimental instantaneous tube path.
+    double tubeGridDrive = 2.72;  // Fitted/assumed grid V per digital FS from 24.5 V / 9 ratio hypothesis.
+    double tubeOutputScale = 356.24; // Fitted digital peak per differential ampere; includes unknown transformer gain/loss.
+    double tubeK = 59.91;        // Fitted to manual curve 3 with the experimental tube path.
+    double tubeVdc = 78.88;      // Fitted to manual curve 3 with the experimental tube path.
 
     static bool validValue(const std::string& key, double v) {
         if (!std::isfinite(v)) return false;
@@ -28,6 +33,11 @@ struct Calibration {
         if (key == "stageGainDb") return v >= -30.0 && v <= 30.0;
         if (key == "bPlus") return v >= 50.0 && v <= 500.0;
         if (key == "rk") return v >= 10.0 && v <= 10000.0;
+        if (key == "tubePathEnabled") return v == 0.0 || v == 1.0;
+        if (key == "tubeGridDrive") return v >= 0.01 && v <= 1000.0;
+        if (key == "tubeOutputScale") return v >= 0.01 && v <= 100000.0;
+        if (key == "tubeK") return v >= 0.0 && v <= 1000.0;
+        if (key == "tubeVdc") return v >= 0.0 && v <= 500.0;
         return false;
     }
 
