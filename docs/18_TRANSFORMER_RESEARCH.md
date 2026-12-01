@@ -43,7 +43,7 @@ Reference: https://bench.swellamps.com/compressor-varimu-stereo-1959/
 
 ## Manufacturer data — UTC A-26
 
-The UTC 1949 catalogue identifies A-26 as a push-pull low-level plate-to-multiple-line transformer: 30 kΩ plate-to-plate and 50–600 Ω line taps, specified 30 Hz–20 kHz. The original-unit report says the Fairchild T101/T201 used this transformer backwards with an A-33 shield. If the 600 Ω line tap is the input and the 30 kΩ CT winding drives the grids, the nominal voltage step-up is 7.071:1. This is now the basis for the provisional tubeGridDrive calibration (24.5 V peak / 7.071). It remains conditional on the actual Fairchild pin/tap connection; the catalogue does not provide the winding DCR, magnetising inductance, leakage or interwinding capacitance needed for a full dynamic model. The utcA26ReverseInput() profile therefore fixes only the nominal ratio and requires all unreported parasitics from the caller.
+The UTC 1949 catalogue identifies A-26 as a push-pull low-level plate-to-multiple-line transformer: 30 kΩ plate-to-plate and 50–600 Ω line taps, specified 30 Hz–20 kHz. The original-unit report says the Fairchild T101/T201 used this transformer backwards with an A-33 shield. If the 600 Ω line tap is the input and the 30 kΩ CT winding drives the grids, the nominal voltage step-up is 7.071:1. This is now the basis for the provisional tubeGridDrive calibration (24.524 V/FS × 7.071 × 10^(-7/20) ÷ 2 = 38.73 V/FS per bank, assuming the default 7 dB input pad and one CT half-winding per bank). It remains conditional on the actual Fairchild pin/tap connection; the catalogue does not provide the winding DCR, magnetising inductance, leakage or interwinding capacitance needed for a full dynamic model. The utcA26ReverseInput() profile therefore fixes only the nominal ratio and requires all unreported parasitics from the caller.
 
 ## Manufacturer data — Triad HS-52
 
@@ -55,7 +55,7 @@ Raffensperger's 2012 DAFx-12 paper publishes a WDF model parameter set for its s
 
 For that paper's signal-amplifier model:
 - Input transformer ratio is stated as Np/Ns = 9; output transformer ratio is stated as Np/Ns = 1/9 (retain the paper's port convention; do not silently reinterpret it).
-- Both signal transformers use Rc = 10 kΩ and Lm = 35.7 H in the paper's circuit model.
+- Both signal transformers use Rc = 10 kΩ and Lm = 35.7 H in the paper's circuit model. This Lm is about ten times lower than Triad's current HS-52 datasheet minimum of 360 H for T102; the winding convention or simplification behind this discrepancy is unresolved, so do not substitute the DAFx value for the HS-52 value.
 - Table 2 input: Rp = 10 Ω, Lp = 4 mH, Rs = 50 Ω, Ls = 1 mH, Cw = 210 pF.
 - Table 2 output: Rp = 5 Ω, Lp = 100 µH, Rs = 1 Ω, Ls = 400 µH, Cw = 1 pF.
 - Its sidechain-input transformer uses Rp = 10 Ω, Lp = 2 mH, Rs = 50 Ω, Ls = 1 mH, Cw = 10 pF; the paper states Rc = 50 kΩ, Lm = 5.7 H and Np/Ns = 1/17 for that sidechain input model.
