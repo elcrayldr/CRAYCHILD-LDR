@@ -81,6 +81,16 @@ int main() {
           && ts.prepare(96000.0, dafxSc),
           "DAFx-12 signal input/output and sidechain profiles prepare independently");
 
+    // HS-52 known manufacturer data plus explicitly synthetic parasitic test values.
+    const auto hs52 = TransformerProfiles::triadHS52CurrentDatasheet(
+        20000.0, 600.0, 1025.0, 3.23, 1.0e-3, 100.0e-6, 100.0e-12, 100000.0);
+    CHECK(std::fabs(hs52.turnsRatioNsOverNp - 1.0 / 5.6) < 1e-12
+          && std::fabs(hs52.magnetisingH - 360.0) < 1e-12,
+          "Triad HS-52 profile preserves the published 5.6:1 ratio and 360 H minimum");
+    TransformerModel hs52Model;
+    CHECK(hs52Model.prepare(96000.0, hs52),
+          "Triad HS-52 profile prepares with explicitly supplied parasitic placeholders");
+
     auto bad = p;
     bad.magnetisingH = 0.0;
     CHECK(!t.prepare(48000.0, bad) && !t.isPrepared(),
