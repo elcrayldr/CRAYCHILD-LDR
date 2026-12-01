@@ -90,7 +90,7 @@ int main() {
     {
         Calibration tubeCal;
         tubeCal.tubePathEnabled = 1.0;
-        tubeCal.zpp = 10000.0; // explicitly provisional load placeholder
+        tubeCal.zpp = 20000.0; // HS-52 20 kΩ CT primary hypothesis
         LimiterChannel tube; tube.prepare(fs, tubeCal); tube.setControls(13, 10.0, 3, 0.0);
         const double a = dbm2dig(20.0);
         double peak = 0.0;
