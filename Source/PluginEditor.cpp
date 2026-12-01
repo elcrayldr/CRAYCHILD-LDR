@@ -20,7 +20,7 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
     if (slider.getName() == "METERING_SELECTOR")
     {
         const float r = std::min(w, h) * 0.25f;
-        const float sx = x + w * 0.5f, sy = y + h * 0.43f;
+        const float sx = x + w * 0.5f, sy = y + h * 0.48f;
         g.setColour(Colour(0xff080a0b));
         g.fillEllipse(sx - r - 3.0f, sy - r + 2.0f, (r + 3.0f) * 2.0f, (r + 3.0f) * 2.0f);
         ColourGradient shell(Colour(0xffc7c5ba), sx-r, sy-r, Colour(0xff343a3b), sx+r, sy+r, false);
