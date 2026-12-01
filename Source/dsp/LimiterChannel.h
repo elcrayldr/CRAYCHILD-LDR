@@ -17,6 +17,10 @@ public:
     void prepare(double sampleRate, const Calibration& c = Calibration{}) {
         fs = std::isfinite(sampleRate) && sampleRate > 0.0 ? sampleRate : 48000.0;
         cal = c; dt = 1.0 / fs;
+        controlSmooth = 1.0 - std::exp(-1.0 / (fs * 0.005));
+        k = targetK = 0.0;
+        netGainLin = targetNetGainLin = 1.0;
+        controlsInitialized = false;
         PushPullStage s; s.zpp = cal.zpp; s.B = cal.bPlus; s.rk = cal.rk;
         const int n = 1281; vmax = 160.0; dv = vmax / (n - 1); gainTab.resize(n);
         for (int i = 0; i < n; ++i) gainTab[i] = std::pow(10.0, -std::min(s.grDb(i * dv), 80.0) / 20.0);
@@ -27,15 +31,24 @@ public:
     void setControls(int inputStep, double acThr0to10, int timePos1to6) {
         inputStep = std::clamp(inputStep, 0, kStepMax);
         const double att = double(kStepMax - inputStep) * kInputGainStepDb; // direction INFERRED (clone: CW = 0 dB attenuation)
-        netGainLin = std::pow(10.0, (cal.stageGainDb - att) / 20.0);
+        targetNetGainLin = std::pow(10.0, (cal.stageGainDb - att) / 20.0);
         const double ac = std::isfinite(acThr0to10) ? std::clamp(acThr0to10, 0.0, 10.0) : 0.0;
-        k = cal.k * ac / 10.0; // linear taper INFERRED (R115A/B lin)
+        targetK = cal.k * ac / 10.0; // linear taper INFERRED (R115A/B lin)
+        if (!controlsInitialized)
+        {
+            netGainLin = targetNetGainLin;
+            k = targetK;
+            controlsInitialized = true;
+        }
         const int safePos = std::clamp(timePos1to6, 1, 6);
         if (safePos != pos) { pos = safePos; net.setPosition(pos); }
     }
 
     double process(double x) {
         if (!std::isfinite(x)) x = 0.0;
+        // 5 ms one-pole smoothing for continuous gain and AC-threshold controls.
+        netGainLin += controlSmooth * (targetNetGainLin - netGainLin);
+        k += controlSmooth * (targetK - k);
         const double y = x * netGainLin * gainLin;
         const double vs = std::max(0.0, k * std::fabs(y) * vOut27 - cal.vdc);
         const double vc = net.step(vs, dt);
@@ -54,7 +67,9 @@ public:
 
 private:
     double fs = 48000.0, dt = 1.0 / 48000.0, vmax = 160.0, dv = 0.125;
-    double k = 0.0, vOut27 = 24.5, gainLin = 1.0, netGainLin = 1.0, lastVc = 0.0;
+    double k = 0.0, targetK = 0.0, controlSmooth = 0.0;
+    double vOut27 = 24.5, gainLin = 1.0, netGainLin = 1.0, targetNetGainLin = 1.0, lastVc = 0.0;
+    bool controlsInitialized = false;
     Calibration cal; int pos = 3; TimingNetwork net; std::vector<double> gainTab;
 };
 }
