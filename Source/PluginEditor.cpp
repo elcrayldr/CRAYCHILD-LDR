@@ -26,7 +26,7 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
         g.drawEllipse(sx-r, sy-r, r*2.0f, r*2.0f, 1.2f);
         for (int i=0;i<3;++i)
         {
-            const float a = MathConstants<float>::pi * (7.0f / 6.0f + i / 6.0f);
+            const float a = MathConstants<float>::pi * (7.0f / 6.0f + i / 3.0f);
             const float tx = sx + std::cos(a) * (r + 10.0f);
             const float ty = sy + std::sin(a) * (r + 10.0f);
             g.setColour(Colour(0xffded9cb));
@@ -35,7 +35,7 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
                        Justification::centred, false);
         }
         const int selectedPosition = jlimit(0, 2, roundToInt(proportion * 2.0f));
-        const float selected = MathConstants<float>::pi * (7.0f / 6.0f + selectedPosition / 6.0f);
+        const float selected = MathConstants<float>::pi * (7.0f / 6.0f + selectedPosition / 3.0f);
         g.setColour(Colour(0xff171b1d));
         g.drawLine(sx, sy, sx + std::cos(selected) * r * 0.72f,
                    sy + std::sin(selected) * r * 0.72f, 4.0f);
@@ -290,7 +290,7 @@ void Fairchild670Editor::paint(Graphics& g)
     const float ox = (getWidth() - 1200.0f * scale) * 0.5f;
     const float oy = (getHeight() - 640.0f * scale) * 0.5f;
     g.fillAll(Colour(0xff25292b));
-    g.addTransform(AffineTransform::translation(ox, oy).scaled(scale));
+    g.addTransform(AffineTransform(scale, 0.0f, ox, 0.0f, scale, oy));
     const float sx = 1.0f, sy = 1.0f;
 
     auto chassis = Rectangle<float>(0.0f, 0.0f, 1200.0f, 640.0f).reduced(12.0f);
