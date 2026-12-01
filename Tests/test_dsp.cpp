@@ -1,5 +1,6 @@
 #include "../Source/dsp/StereoMatrix.h"
 #include "../Source/dsp/TimingNetwork.h"
+#include "../Source/dsp/DafxSidechain.h"
 #include "../Source/dsp/Calibration.h"
 #include <cstdio>
 #include <cmath>
@@ -20,6 +21,26 @@ int main() {
     CHECK(std::fabs(lat) < 1e-12 && std::fabs(vert) > 0.1, "matrix: out-of-phase input is purely vertical");
     m.encode(0.5, 0.5, lat, vert);
     CHECK(std::fabs(vert) < 1e-12 && std::fabs(lat) > 0.1, "matrix: in-phase input is purely lateral");
+
+    // DAFx-12 hybrid sidechain candidate: AC/DC controls and current-source rectifier.
+    {
+        constexpr double dt = 1.0 / 96000.0;
+        DafxSidechain lowThreshold, highThreshold, noAc;
+        TimingNetwork lowNet, highNet, noAcNet;
+        lowNet.setPosition(1); highNet.setPosition(1); noAcNet.setPosition(1);
+        lowNet.reset(); highNet.reset(); noAcNet.reset();
+        double lowV = 0.0, highV = 0.0, noAcV = 0.0;
+        for (int n = 0; n < 1000; ++n) {
+            lowV = lowThreshold.process(10.0, 1.0, 0.1, lowNet, dt);
+            highV = highThreshold.process(10.0, 1.0, 0.9, highNet, dt);
+            noAcV = noAc.process(10.0, 0.0, 0.1, noAcNet, dt);
+        }
+        CHECK(std::isfinite(lowV) && lowV > highV && highV >= noAcV,
+              "DAFx sidechain: higher DC threshold and zero AC threshold reduce control voltage");
+        CHECK(lowThreshold.lastCurrent() > highThreshold.lastCurrent()
+              && lowThreshold.lastStage3() <= 100.0,
+              "DAFx sidechain: threshold controls drive the bridge current and stage clipping");
+    }
 
     // Published channel separation: -60 dB L/R and -40 dB V/L.
     {
