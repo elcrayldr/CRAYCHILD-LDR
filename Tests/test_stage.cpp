@@ -58,6 +58,8 @@ int main() {
     // 1c. Instantaneous differential tube-bank core: balanced symmetry and BALANCE-generated H2.
     {
         PushPullAudioStage audioStage;
+        // Synthetic 10 kΩ plate-to-plate load-line fixture; not a claimed T102 value.
+        audioStage.plateToPlateLoadOhms = 10000.0;
         CHECK(std::fabs(audioStage.processGridVolts(0.0, 0.0, 0.0)) < 1e-10,
               "push-pull audio core: balanced banks null at zero signal");
         CHECK(std::fabs(audioStage.processGridVolts(0.0, 0.0, 50.0)) > 1e-7,
