@@ -12,7 +12,7 @@
 // Optional calibration.cfg tubePathEnabled=1 selects the instantaneous 6386
 // differential path and output-feedback timing network (experimental).
 // Neither path yet models measured transformer dynamics or the complete sidechain
-// amplifier. The tube path uses provisional output scaling and a placeholder T102 load.
+// amplifier. The tube path uses provisional output scaling and a 20 kΩ T102 load hypothesis.
 namespace f670 {
 class LimiterChannel {
 public:
