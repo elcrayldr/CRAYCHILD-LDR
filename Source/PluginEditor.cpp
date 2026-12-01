@@ -382,7 +382,7 @@ void Fairchild670Editor::paint(Graphics& g)
                      Justification::centred, 1);
     g.setColour(Colour(0xffaeb2ac));
     g.setFont(Font(9.5f * sy));
-    g.drawFittedText(modeSelector.getValue() < 0.5 ? "CHANNEL A - B" : "LATERAL - VERTICAL",
+    g.drawFittedText(modeSelector.getValue() < 0.5 ? "LEFT - RIGHT" : "LATERAL - VERTICAL",
                      roundToInt(935*sx), roundToInt(437*sy), roundToInt(165*sx), roundToInt(18*sy),
                      Justification::centred, 1);
 
