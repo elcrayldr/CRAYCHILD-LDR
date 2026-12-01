@@ -1,9 +1,10 @@
 #pragma once
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstddef>
-#include <memory>
+#include <mutex>
 
 // Published GE-curve-fitted 6386 remote-cutoff model.
 // Source: P. Raffensperger, "Toward a Wave Digital Filter Model of the
@@ -40,8 +41,15 @@ struct Tube6386Published {
     static constexpr int kVakSteps = 601; // 0..600 V, 1 V spacing
     static constexpr int kVgkSteps = 501; // -120..+5 V, 0.25 V spacing
 
-    static void prepareLookup() noexcept {
-        (void) lookupTable();
+    static void prepareLookup() {
+        std::call_once(lookupOnce(), [] {
+            auto& t = lookupTable();
+            for (int v = 0; v < kVakSteps; ++v)
+                for (int g = 0; g < kVgkSteps; ++g)
+                    t[static_cast<std::size_t>(v) * kVgkSteps + g] =
+                        ip(static_cast<double>(v), -120.0 + 0.25 * g);
+            lookupReady().store(true, std::memory_order_release);
+        });
     }
 
     // Bilinear lookup for the real-time tube-bank solver. The table is built
@@ -59,6 +67,8 @@ struct Tube6386Published {
         const double gy = (g + 120.0) * 4.0;
         const int gi = std::min(static_cast<int>(gy), kVgkSteps - 2);
         const double gf = gy - static_cast<double>(gi);
+        if (!lookupReady().load(std::memory_order_acquire))
+            return ip(v, g); // safe fallback if a caller forgot prepareLookup()
         const auto& t = lookupTable();
         const auto at = [&](int vIndex, int gIndex) {
             return t[static_cast<std::size_t>(vIndex) * kVgkSteps + gIndex];
@@ -80,16 +90,19 @@ struct Tube6386Published {
         return (ip(hi, vgk) - ip(lo, vgk)) / (hi - lo);
     }
 private:
-    static const std::array<double, kVakSteps * kVgkSteps>& lookupTable() noexcept {
-        static const auto table = [] {
-            auto values = std::make_unique<std::array<double, kVakSteps * kVgkSteps>>();
-            for (int v = 0; v < kVakSteps; ++v)
-                for (int g = 0; g < kVgkSteps; ++g)
-                    (*values)[static_cast<std::size_t>(v) * kVgkSteps + g] =
-                        ip(static_cast<double>(v), -120.0 + 0.25 * g);
-            return values;
-        }();
-        return *table;
+    static std::array<double, kVakSteps * kVgkSteps>& lookupTable() noexcept {
+        static std::array<double, kVakSteps * kVgkSteps> table{};
+        return table;
+    }
+
+    static std::atomic<bool>& lookupReady() noexcept {
+        static std::atomic<bool> ready{ false };
+        return ready;
+    }
+
+    static std::once_flag& lookupOnce() noexcept {
+        static std::once_flag flag;
+        return flag;
     }
 
 };
