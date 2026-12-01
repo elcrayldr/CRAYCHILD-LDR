@@ -1,5 +1,6 @@
 #pragma once
 #include "TransformerModel.h"
+#include <cmath>
 
 namespace f670 {
 
