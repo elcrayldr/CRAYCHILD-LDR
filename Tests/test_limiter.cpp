@@ -52,6 +52,18 @@ int main() {
     LimiterChannel z; z.prepare(fs); z.setControls(20, 10.0, 6); bool fin = true; for (int n = 0; n < 200000; ++n) { double y = z.process((n / 500) % 2 ? 0.9 : -0.9); if (!std::isfinite(y)) fin = false; }
     CHECK(fin, "finite output under hard square-wave input at maximum drive");
 
+    // Invalid host samples must not poison limiter state or escape as NaN/Inf.
+    {
+        LimiterChannel invalid;
+        invalid.prepare(fs);
+        invalid.setControls(13, 0.0, 3);
+        const double nanOut = invalid.process(std::numeric_limits<double>::quiet_NaN());
+        const double infOut = invalid.process(std::numeric_limits<double>::infinity());
+        const double recovery = invalid.process(0.1);
+        CHECK(std::isfinite(nanOut) && std::isfinite(infOut) && std::isfinite(recovery),
+              "NaN/Inf input samples are sanitized and limiter recovers");
+    }
+
     // Front-panel gain changes are smoothed to avoid zipper steps when the input attenuator moves.
     {
         LimiterChannel ramp;
