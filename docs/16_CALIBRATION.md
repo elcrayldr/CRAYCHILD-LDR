@@ -9,7 +9,7 @@ This document records the calibration parameters consumed by the DSP. A numerica
 | `k` | 51.5 | FITTED | Effective sidechain gain used to fit the factory curve 3 |
 | `vdc` | 68.5 V | FITTED | Effective DC offset used with `k` for curve 3 |
 | `rSrc` | 200 ohm | FITTED / EFFECTIVE | Effective charging resistance fitted using a 90% gain-reduction criterion; not a measured transformer or rectifier source resistance |
-| `zpp` | 10 kohm | UNKNOWN | T102 plate-to-plate reflected load; curve 3 static fit is weakly sensitive to it |
+| `zpp` | 20 kohm | PROVISIONAL / MANUFACTURER DATA | Triad HS-52 current datasheet lists a 20 kΩ CT primary; exact 1959 tap/connection must still be confirmed |
 | `matrixScale` | 0.5 | UNKNOWN / PROVISIONAL | V/L encoding scale; 0.5 and 0.7071 remain plausible pending schematic winding/polarity trace |
 | `dbfsToDbm` | 27 dBm | REFERENCE CHOICE | Maps digital full-scale peak to the manual's stated clipping reference; not a physical 600-ohm interface |
 | `stageGainDb` | 7 dB | DOCUMENTED SPEC | Manual gain without limiting |
@@ -32,7 +32,7 @@ This document records the calibration parameters consumed by the DSP. A numerica
 - `rSrc` depends on the selected attack-time measurement criterion and burst level. Do not label 200 ohm as the physical source impedance.
 - The legacy active tube model is fitted to Tung-Sol 6386 reissue typical data at 100 V. Its plate-voltage dependence away from 100 V is extrapolated. The opt-in tube path uses the separate Raffensperger DAFx-12 equation fitted to GE ET-T1113 curves, but its complete circuit mapping remains provisional.
 - The experimental tube-path static-equilibrium fit is approximately 0.19 dB RMS against the 12 curve-3 points after normalising output to unity at -5 dBm and fitting `tubeK`/`tubeVdc`. This is a calibration fit, not independent validation or a time-domain/DAW result.
-- The experimental tube-path fit is conditional on `zpp=10 kΩ`, `tubeGridDrive=38.7298`, `rk=730 Ω` and the current GE-fitted tube equation. Changing any of these requires refitting `tubeOutputScale`, `tubeK` and `tubeVdc` against the reference curve.
+- The experimental tube-path fit is conditional on `zpp=20 kΩ`, `tubeGridDrive=38.7298`, `rk=730 Ω` and the current GE-fitted tube equation. Changing any of these requires refitting `tubeOutputScale`, `tubeK` and `tubeVdc` against the reference curve.
 - Transformer turns ratios, inductances, winding resistances, leakage inductance and core characteristics are not specified by the available manual data. Do not invent these values.
 
 ## External calibration file
@@ -67,7 +67,7 @@ Example:
 k=51.5
 vdc=68.5
 rSrc=200
-zpp=10000
+zpp=20000
 matrixScale=0.5
 dbfsToDbm=27
 stageGainDb=7
