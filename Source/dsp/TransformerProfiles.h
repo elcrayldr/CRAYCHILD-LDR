@@ -36,6 +36,52 @@ struct TransformerProfiles {
         return p;
     }
 
+    // UTC Y-6431 control-amplifier input transformer.
+    // Original-unit owner reports ~1:9.7 at 1 kHz (600 Ω to 55.3 kΩ)
+    // and approximately 10 H. DCR and high-frequency parasitics are unknown.
+    static TransformerModel::Parameters utcY6431ControlInput(
+        double sourceOhms, double loadOhms,
+        double primaryResistance, double secondaryResistance,
+        double primaryLeakageH, double secondaryLeakageH,
+        double interwindingCapF, double coreLossOhms) {
+        TransformerModel::Parameters p;
+        p.turnsRatioNsOverNp = 9.7;
+        p.sourceOhms = sourceOhms;
+        p.loadOhms = loadOhms;
+        p.primaryResistance = primaryResistance;
+        p.primaryLeakageH = primaryLeakageH;
+        p.secondaryResistance = secondaryResistance;
+        p.secondaryLeakageH = secondaryLeakageH;
+        p.interwindingCapF = interwindingCapF;
+        p.coreLossOhms = coreLossOhms;
+        p.magnetisingH = 10.0;
+        return p;
+    }
+
+    // Chicago Transformer PSO-150 control-amplifier output.
+    // 1958 catalogue: 10 kΩ CT primary to 600 Ω line tap, 3.94:1,
+    // 15 W, 200 mA DC, 50 Hz–10 kHz. Magnetising/leakage and DCR values
+    // are not supplied by that catalogue and must be caller inputs.
+    static TransformerModel::Parameters chicagoPSO150ControlOutput(
+        double sourceOhms, double loadOhms,
+        double primaryResistance, double secondaryResistance,
+        double primaryLeakageH, double secondaryLeakageH,
+        double interwindingCapF, double coreLossOhms,
+        double magnetisingH) {
+        TransformerModel::Parameters p;
+        p.turnsRatioNsOverNp = 1.0 / 3.94;
+        p.sourceOhms = sourceOhms;
+        p.loadOhms = loadOhms;
+        p.primaryResistance = primaryResistance;
+        p.primaryLeakageH = primaryLeakageH;
+        p.secondaryResistance = secondaryResistance;
+        p.secondaryLeakageH = secondaryLeakageH;
+        p.interwindingCapF = interwindingCapF;
+        p.coreLossOhms = coreLossOhms;
+        p.magnetisingH = magnetisingH;
+        return p;
+    }
+
     // Triad's current HS-52 datasheet (29 Feb 2024) publishes 5.6:1
     // overall ratio and 360 H minimum magnetising inductance at 1 V/60 Hz.
     // The DCR pin sections are published but their exact Fairchild tap wiring
