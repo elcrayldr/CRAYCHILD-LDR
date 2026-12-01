@@ -1,9 +1,58 @@
 #pragma once
 #include "PluginProcessor.h"
-// Generic editor placeholder. The faithful panel is Phase 5 and needs the manual's
-// front-panel photo plus measurements (docs/09). No fake GUI is claimed as final.
-class Fairchild670Editor : public juce::GenericAudioProcessorEditor
+#include <juce_audio_utils/juce_audio_utils.h>
+
+class Fairchild670Editor : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:
-    explicit Fairchild670Editor (Fairchild670Processor& p) : juce::GenericAudioProcessorEditor (p) {}
+    explicit Fairchild670Editor(Fairchild670Processor&);
+    ~Fairchild670Editor() override;
+
+    void paint(juce::Graphics&) override;
+    void resized() override;
+
+private:
+    class HardwareLookAndFeel : public juce::LookAndFeel_V4
+    {
+    public:
+        void drawRotarySlider(juce::Graphics&, int, int, int, int, float, float, float, juce::Slider&) override;
+        void drawToggleButton(juce::Graphics&, juce::ToggleButton&, bool, bool) override;
+    };
+
+    class MeterView : public juce::Component
+    {
+    public:
+        explicit MeterView(std::atomic<float>& v) : value(v) {}
+        void setSelector(int s) { selector = juce::jlimit(0, 2, s); repaint(); }
+        void paint(juce::Graphics&) override;
+    private:
+        std::atomic<float>& value;
+        int selector = 1;
+    };
+
+    using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
+    using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
+
+    void timerCallback() override;
+    void configureDial(juce::Slider&, double, double, double, double);
+    juce::String meterModeText(int) const;
+    juce::String channelValueText(const juce::Slider&, const juce::Slider&, const juce::Slider&, const juce::Slider&) const;
+
+    Fairchild670Processor& processor;
+    HardwareLookAndFeel hardwareLook;
+
+    juce::Slider meterSelL, inputGainL, thresholdL, timeConstantL;
+    juce::Slider meterSelR, inputGainR, thresholdR, timeConstantR;
+    juce::Slider modeSelector;
+    juce::ToggleButton powerButton;
+
+    MeterView meterLeft;
+    MeterView meterRight;
+
+    std::unique_ptr<SliderAttachment> meterSelLAttachment, inputGainLAttachment, thresholdLAttachment, timeConstantLAttachment;
+    std::unique_ptr<SliderAttachment> meterSelRAttachment, inputGainRAttachment, thresholdRAttachment, timeConstantRAttachment;
+    std::unique_ptr<SliderAttachment> modeAttachment;
+    std::unique_ptr<ButtonAttachment> powerAttachment;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Fairchild670Editor)
 };
