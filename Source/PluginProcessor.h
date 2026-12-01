@@ -20,7 +20,7 @@ public:
     const juce::String getName() const override { return "CRAY LDR FAIRCHILD 670"; }
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.0; }
+    double getTailLengthSeconds() const override { return 25.0; }
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
     void setCurrentProgram (int) override {}
@@ -39,7 +39,10 @@ public:
 private:
     double sr = 44100.0;
     float powerMix = 1.0f; // 10 ms click-free transition between powered processing and bypass
-    f670::LimiterChannel chA, chB;   // A = LEFT-LAT, B = RIGHT-VERT
+    float modeMix = 0.0f;  // 10 ms crossfade: 0 = LEFT-RIGHT, 1 = LAT-VERT
+    // Run both matrix topologies in parallel so changing MODE never reuses a limiter's
+    // detector history for a different signal and never hard-switches the audio path.
+    f670::LimiterChannel chLeft, chRight, chLat, chVert;
     f670::StereoMatrix matrix;
     f670::PushPullStage meterStageL, meterStageR;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Fairchild670Processor)
