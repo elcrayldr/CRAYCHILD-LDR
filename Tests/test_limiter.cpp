@@ -1,4 +1,5 @@
 #include "../Source/dsp/LimiterChannel.h"
+#include <cmath>
 #include <cstdio>
 #include <limits>
 using namespace f670;
@@ -94,5 +95,28 @@ int main() {
         }
     }
     CHECK(allRatesFinite, "finite limiter state/output at 44.1, 48, 88.2, 96 and 192 kHz");
+    // Front-panel ZERO trim must alter the legacy gain law through its effective bias shift.
+    {
+        LimiterChannel nominal, moreNegative;
+        nominal.prepare(48000.0);
+        moreNegative.prepare(48000.0);
+        nominal.setControls(13, 10.0, 3);
+        moreNegative.setControls(13, 10.0, 3);
+        nominal.setZeroBiasPosition(DafxBiasNetwork::nominalZeroPosition);
+        moreNegative.setZeroBiasPosition(1.0);
+        double sumNominal = 0.0, sumShifted = 0.0;
+        const int total = 48000, measureFrom = 43200;
+        for (int n = 0; n < total; ++n) {
+            const double x = 0.1 * std::sin(2.0 * kPi * 997.0 * n / 48000.0);
+            const double y0 = nominal.process(x);
+            const double y1 = moreNegative.process(x);
+            if (n >= measureFrom) { sumNominal += y0 * y0; sumShifted += y1 * y1; }
+        }
+        const double rmsNominal = std::sqrt(sumNominal / (total - measureFrom));
+        const double rmsShifted = std::sqrt(sumShifted / (total - measureFrom));
+        CHECK(std::isfinite(rmsNominal) && std::isfinite(rmsShifted) && rmsShifted < rmsNominal,
+              "ZERO trim: more-negative grid-bias position reduces gain in legacy model");
+    }
+
     std::printf("\n%s (%d failures)\n", fails ? "FAILED" : "ALL PASSED", fails); return fails;
 }
