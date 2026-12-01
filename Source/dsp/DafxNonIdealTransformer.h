@@ -64,7 +64,7 @@ public:
             && Lm.prepare(p.magnetizingInductance, fs)
             && Ls.prepare(p.secondaryLeakageInductance, fs)
             && Cw.prepare(p.interwindingCapacitance, fs);
-        return ok && positive(root.resistance());
+        return ok && positive(ideal.resistance()) && positive(root.resistance());
     }
 
     void reset()
