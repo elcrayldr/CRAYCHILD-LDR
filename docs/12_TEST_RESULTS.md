@@ -45,7 +45,7 @@ Important: source changes were committed AFTER that successful run and are NOT y
 - initial AC threshold set to the documented factory fully-clockwise position;
 - mode legend correction;
 - 5 ms one-pole smoothing for continuous input-gain and AC-threshold changes, plus a new test for gradual threshold engagement.
-- BALANCE trim is now routed into all four limiter instances; the 6386 differential gain law uses opposing bank operating resistances, with precomputed -50/0/+50 trim tables and centre-preserving interpolation. A stage test covers the trim-dependent gain law.
+- BALANCE trim is now routed into all four limiter instances; the 6386 differential gain law uses opposing bank operating resistances, with precomputed -50/0/+50 trim tables and centre-preserving interpolation. A stage test covers the trim-dependent gain law, and the limiter test checks that opposite trim settings produce different steady-state audio gain.
 - Therefore artifact 15483961116 is a verified build of the preceding revision, not the current HEAD.
 
 FL Studio 26 and Cubase 13 load tests have not been performed.
