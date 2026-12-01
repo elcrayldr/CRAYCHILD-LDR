@@ -75,4 +75,4 @@ zeroR=0
 2. Establish independent curve and transient validation, including a consistent attack/release measurement definition.
 3. Obtain original GE/RCA 6386 characteristic curves or clearly bound the reissue-model extrapolation.
 4. Obtain transformer measurements or keep transformer behavior ideal and explicitly provisional.
-5. Run the Steinberg VST3 validator and DAW tests. Linux standalone tests and one Windows/MSVC VST3 build have passed; the latest meter-selector revision is awaiting its Windows rebuild.
+5. Run the Steinberg VST3 validator and DAW tests. Linux standalone tests and one Windows/MSVC VST3 build have passed; the latest meter-selector revision has also passed Windows/MSVC in run 46636819944.
