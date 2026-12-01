@@ -72,8 +72,18 @@ int main() {
                 peakB = std::max(peakB, std::fabs(yb));
             }
         }
-        CHECK(std::isfinite(peakA) && std::isfinite(peakB) && std::fabs(peakA - peakB) > 1e-8,
-              "BALANCE trim changes the limiter audio gain response through the 6386 bank model");
+        LimiterChannel centre; centre.prepare(fs); centre.setControls(13, 10.0, 3, 0.0);
+        double peakCentre = 0.0;
+        for (int n = 0; n < (int)(6.0 * fs); ++n) {
+            const double x = a * std::sin(2 * kPi * 1000.0 * n / fs);
+            const double y = centre.process(x);
+            if (n > (int)(5.95 * fs)) peakCentre = std::max(peakCentre, std::fabs(y));
+        }
+        CHECK(std::isfinite(peakA) && std::isfinite(peakB) && std::isfinite(peakCentre)
+              && std::fabs(peakA - peakCentre) > 1e-8
+              && std::fabs(peakB - peakCentre) > 1e-8
+              && std::fabs(peakA - peakB) < 1e-7,
+              "BALANCE trim magnitude changes limiter gain; opposite trim directions are symmetric in this static model");
     }
 
     LimiterChannel z; z.prepare(fs); z.setControls(20, 10.0, 6); bool fin = true; for (int n = 0; n < 200000; ++n) { double y = z.process((n / 500) % 2 ? 0.9 : -0.9); if (!std::isfinite(y)) fin = false; }
