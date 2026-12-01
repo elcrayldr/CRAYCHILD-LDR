@@ -2,6 +2,7 @@
 #include "PushPullStage.h"
 #include "TimingNetwork.h"
 #include "Calibration.h"
+#include "TubeLimiterPath.h"
 #include "../Fairchild670Data.h"
 #include <vector>
 #include <cmath>
@@ -32,6 +33,7 @@ public:
         }
         net.rSrc = cal.rSrc; vOut27 = std::sqrt(2.0 * 1e-3 * std::pow(10.0, cal.dbfsToDbm / 10.0) * 600.0);
         net.setPosition(pos); net.reset(0.0); gainLin = 1.0;
+        tubePath.prepare(fs, cal);
     }
 
     void setControls(int inputStep, double acThr0to10, int timePos1to6, double balanceTrimOhms = 0.0) {
@@ -50,10 +52,17 @@ public:
         }
         const int safePos = std::clamp(timePos1to6, 1, 6);
         if (safePos != pos) { pos = safePos; net.setPosition(pos); }
+        tubePath.setControls(inputStep, ac, safePos, targetBalanceOhms);
     }
 
     double process(double x) {
         if (!std::isfinite(x)) x = 0.0;
+        if (tubePath.isEnabled()) {
+            const double output = tubePath.process(x);
+            lastVc = tubePath.controlVoltage();
+            gainLin = std::pow(10.0, -tubePath.grDbNow() / 20.0);
+            return std::isfinite(output) ? output : 0.0;
+        }
         // 5 ms one-pole smoothing for continuous gain and AC-threshold controls.
         netGainLin += controlSmooth * (targetNetGainLin - netGainLin);
         k += controlSmooth * (targetK - k);
@@ -79,8 +88,8 @@ public:
         return std::isfinite(y) ? y : 0.0;
     }
 
-    double controlVoltage() const { return lastVc; }
-    double grDbNow() const { return -20.0 * std::log10(std::max(gainLin, 1e-9)); }
+    double controlVoltage() const { return tubePath.isEnabled() ? tubePath.controlVoltage() : lastVc; }
+    double grDbNow() const { return tubePath.isEnabled() ? tubePath.grDbNow() : -20.0 * std::log10(std::max(gainLin, 1e-9)); }
     static constexpr int kStepMax = kInputGainSteps - 1;
 
 private:
@@ -89,7 +98,7 @@ private:
     double balanceOhms = 0.0, targetBalanceOhms = 0.0;
     double vOut27 = 24.5, gainLin = 1.0, netGainLin = 1.0, targetNetGainLin = 1.0, lastVc = 0.0;
     bool controlsInitialized = false;
-    Calibration cal; int pos = 3; TimingNetwork net;
+    Calibration cal; int pos = 3; TimingNetwork net; TubeLimiterPath tubePath;
     std::vector<double> gainTabA, gainTabCenter, gainTabB;
 };
 }
