@@ -16,7 +16,7 @@ APVTS::ParameterLayout Fairchild670Processor::createLayout()
         l.add (std::make_unique<AudioParameterInt>   (ParameterID { "inGain" + suffix, 1 }, panelName + " INPUT GAIN", 0, f670::kInputGainSteps - 1, f670::kInputGainDefaultStep));
         l.add (std::make_unique<AudioParameterFloat> (ParameterID { "acThr" + suffix, 1 }, panelName + " THRESHOLD", NormalisableRange<float> (0.f, 10.f), 10.f));
         l.add (std::make_unique<AudioParameterChoice>(ParameterID { "timeC" + suffix, 1 }, panelName + " TIME CONSTANT", StringArray { "1", "2", "3", "4", "5", "6" }, 2));
-        l.add (std::make_unique<AudioParameterChoice>(ParameterID { "meter" + suffix, 1 }, panelName + " METERING", StringArray { "BAL", "ZERO", "BAL" }, 1));
+        l.add (std::make_unique<AudioParameterChoice>(ParameterID { "meter" + suffix, 1 }, panelName + " METERING", StringArray { "BAL A", "ZERO", "BAL B" }, 1));
     }
     // Small front-panel screwdriver trimmers beneath each metering selector.
     l.add (std::make_unique<AudioParameterFloat>(ParameterID { "balanceL", 1 }, "LEFT-LAT BALANCE", NormalisableRange<float>(-50.0f, 50.0f, 0.1f), 0.0f));
