@@ -56,6 +56,10 @@ public:
         Rs.R = p.secondaryResistance;
         Rc.R = p.coreLossResistance;
         load.R = p.secondaryLoad;
+        Rp.lastA = Rp.lastB = 0.0;
+        Rs.lastA = Rs.lastB = 0.0;
+        Rc.lastA = Rc.lastB = 0.0;
+        load.lastA = load.lastB = 0.0;
         const bool ok = Lp.prepare(p.primaryLeakageInductance, fs)
             && Lm.prepare(p.magnetizingInductance, fs)
             && Ls.prepare(p.secondaryLeakageInductance, fs)
