@@ -115,6 +115,9 @@ public:
         termination.R = terminationResistance;
         source.R = root.resistance();
         source.voltage = 0.0;
+        source.lastA = source.lastB = 0.0;
+        termination.lastA = termination.lastB = 0.0;
+        inputResistanceElement.lastA = inputResistanceElement.lastB = 0.0;
         fs = sampleRate;
         return std::isfinite(root.resistance()) && root.resistance() > 0.0;
     }
