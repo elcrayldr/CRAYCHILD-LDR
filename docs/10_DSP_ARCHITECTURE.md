@@ -32,5 +32,5 @@ Status legend: DOCUMENTED / INFERRED / FITTED / UNKNOWN.
 
 - Standalone DSP tests have historical Linux/g++17 results only; the most recent source edits have not been executed.
 - JUCE 8.0.6 is fetched by CMake when no local checkout exists; a Windows x64 MSVC build of the VST3 target has succeeded (run 46635736600).
-- Standalone DSP tests and the calibration tool have compiled and passed on Linux/g++17 and Windows/MSVC. A Windows VST3 artifact was uploaded by that run.
+- Standalone DSP tests and the calibration tool have compiled and passed on Linux/g++17 and Windows/MSVC, including the BAL/ZERO/BAL meter selector revision (run 46636819944). A Windows x64 VST3 artifact was uploaded by that run.
 - No Steinberg VST3 validator, FL Studio 26 load test or Cubase 13 load test has yet been performed.
