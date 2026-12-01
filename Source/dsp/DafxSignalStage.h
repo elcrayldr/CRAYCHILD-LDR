@@ -141,7 +141,9 @@ public:
     void setBalanceResistance(double resistanceOhms)
     {
         if (std::isfinite(resistanceOhms))
-            cathodeBalance.R = std::clamp(resistanceOhms, 100.0, 2000.0);
+            cathodeBalance.R = std::clamp(resistanceOhms,
+                                          nominalBalanceResistance - 50.0,
+                                          nominalBalanceResistance + 50.0);
     }
 
     Result process(double gridVoltage)
