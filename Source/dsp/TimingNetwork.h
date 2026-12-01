@@ -1,5 +1,7 @@
 #pragma once
 #include <algorithm>
+#include <cmath>
+
 // S102/S202 timing network, left-channel values (DOCUMENTED from schematic).
 // Topology is INFERRED: control node (bridge output) loaded by R137||C109 always, plus branches chosen per position:
 //  pos1: R141 68k to return; pos2: R138 470k; pos3: C113 2uF; pos4: C113 + C111 4uF;
@@ -9,32 +11,47 @@ namespace f670 {
 class TimingNetwork {
 public:
     double rSrc = 1000.0;  // UNKNOWN, placeholder only for attack shaping
-    void setPosition(int pos) { p = pos; configure(); }
-    void reset(double v = 0.0) { vc = v; vb1 = v; vb2 = v; }
+    void setPosition(int pos) { p = std::clamp(pos, 1, 6); configure(); }
+    void reset(double v = 0.0) { vc = std::isfinite(v) ? std::max(0.0, v) : 0.0; vb1 = vc; vb2 = vc; }
     double voltage() const { return vc; }
+
     // vs: open-circuit control voltage the rectifier would reach (>=0). dt in seconds.
     double step(double vs, double dt) {
+        if (!std::isfinite(dt) || dt <= 0.0) return vc;
+        if (!std::isfinite(vs)) vs = 0.0;
+        vs = std::max(0.0, vs);
+
         const double gl = 1.0 / 220e3 + gExtra;
-        double ctot = cDirect, num0 = 0, geffSum = 0, num1 = 0;
-        double a1 = 0, a2 = 0, g1 = 0, g2 = 0;
-        if (hasB1) { a1 = dt / (cB1 * rB1); g1 = 1.0 / (rB1 * (1 + a1)); geffSum += g1; num1 += g1 * vb1; }
-        if (hasB2) { a2 = dt / (cB2 * rB2); g2 = 1.0 / (rB2 * (1 + a2)); geffSum += g2; num1 += g2 * vb2; }
-        auto solve = [&](double gs) {
+        const double ctot = cDirect;
+        double geffSum = 0.0, num1 = 0.0;
+        double a1 = 0.0, a2 = 0.0, g1 = 0.0, g2 = 0.0;
+        if (hasB1) { a1 = dt / (cB1 * rB1); g1 = 1.0 / (rB1 * (1.0 + a1)); geffSum += g1; num1 += g1 * vb1; }
+        if (hasB2) { a2 = dt / (cB2 * rB2); g2 = 1.0 / (rB2 * (1.0 + a2)); geffSum += g2; num1 += g2 * vb2; }
+
+        const auto solve = [&](double gs) {
             return (ctot / dt * vc + num1 + gs * vs) / (ctot / dt + gl + geffSum + gs);
         };
+
         double vn = solve(0.0);
-        if (vn < vs) vn = solve(1.0 / rSrc);   // ideal one-way charge through rectifier
-        if (hasB1) vb1 = (vb1 + a1 * vn) / (1 + a1);
-        if (hasB2) vb2 = (vb2 + a2 * vn) / (1 + a2);
-        vc = vn; (void)num0; return vc;
+        const double sourceR = std::isfinite(rSrc) && rSrc >= 1e-6 ? rSrc : 1e6;
+        if (vn < vs) vn = solve(1.0 / sourceR); // ideal one-way charge through rectifier
+
+        if (hasB1) vb1 = (vb1 + a1 * vn) / (1.0 + a1);
+        if (hasB2) vb2 = (vb2 + a2 * vn) / (1.0 + a2);
+        vc = std::isfinite(vn) ? std::max(0.0, vn) : 0.0;
+        return vc;
     }
+
     double totalDirectC() const { return cDirect; }
+
 private:
-    int p = 3; double vc = 0, vb1 = 0, vb2 = 0;
-    double cDirect = 2e-6, gExtra = 0;
-    bool hasB1 = false, hasB2 = false; double rB1 = 1, cB1 = 1, rB2 = 1, cB2 = 1;
+    int p = 3; double vc = 0.0, vb1 = 0.0, vb2 = 0.0;
+    double cDirect = 2e-6, gExtra = 0.0;
+    bool hasB1 = false, hasB2 = false;
+    double rB1 = 1.0, cB1 = 1.0, rB2 = 1.0, cB2 = 1.0;
+
     void configure() {
-        cDirect = 2e-6; gExtra = 0; hasB1 = hasB2 = false;               // C109 always
+        cDirect = 2e-6; gExtra = 0.0; hasB1 = hasB2 = false; // C109 always
         if (p == 1) gExtra = 1.0 / 68e3;
         if (p == 2) gExtra = 1.0 / 470e3;
         if (p == 3) cDirect += 2e-6;
