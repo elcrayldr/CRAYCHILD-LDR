@@ -34,16 +34,30 @@ struct PushPullStage {
 
     Op operatingPoint(double vcv) const { return operatingPoint(vcv, rk); }
 
-    double gainLinear(double vcv) const {
-        const Op o = operatingPoint(vcv);
-        const double g = Tube6386::gm(o.vp, o.vg);
-        const double r = 1.0 / std::max(Tube6386::gp(o.vp, o.vg), 1e-12);
-        return g * r * zpp / (zpp + 2.0 * r / ns);
+    // Differential small-signal gain of the two push-pull banks.
+    // The front-panel BALANCE control changes the two cathode operating resistances
+    // in opposite directions, so the two banks no longer contribute equally.
+    // This is a static differential-gain model, not a claim to reproduce tube
+    // waveform distortion or the undocumented transformer transfer.
+    double gainLinear(double vcv, double trimOhms) const {
+        const double trim = std::clamp(trimOhms, -50.0, 50.0);
+        const auto bankGain = [this, vcv](double sideRk) {
+            const Op o = operatingPoint(vcv, sideRk);
+            const double gm = std::max(Tube6386::gm(o.vp, o.vg), 0.0);
+            const double rp = 1.0 / std::max(Tube6386::gp(o.vp, o.vg), 1e-12);
+            return gm * rp * zpp / (zpp + 2.0 * rp / ns);
+        };
+        return 0.5 * (bankGain(rk + trim) + bankGain(rk - trim));
     }
 
-    double grDb(double vcv) const {
-        return -20.0 * std::log10(std::max(gainLinear(vcv), 1e-12) / gainLinear(0.0));
+    double gainLinear(double vcv) const { return gainLinear(vcv, balanceOhms); }
+
+    double grDb(double vcv, double trimOhms) const {
+        const double idle = std::max(gainLinear(0.0, trimOhms), 1e-12);
+        return -20.0 * std::log10(std::max(gainLinear(vcv, trimOhms), 1e-12) / idle);
     }
+
+    double grDb(double vcv) const { return grDb(vcv, balanceOhms); }
 
     double meterCurrentSide(double vcv, int side) const {
         const double trim = std::clamp(balanceOhms, -50.0, 50.0);
