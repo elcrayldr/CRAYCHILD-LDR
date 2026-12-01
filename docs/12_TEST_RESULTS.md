@@ -64,7 +64,9 @@ Latest revision:
 - Release diagnostic changed to drive at +15 dBm (approximately 9.6 dB GR on curve 3) and measure recovery to 1 dB residual GR. The manual gives release from 10 dB limiting but does not state the endpoint criterion; the new diagnostic makes its own endpoint explicit. Not executed yet.
 - Custom vector editor refinements: cream meter faces, physical BAL/ZERO/BAL selector positions, ZERO-left / BAL-right trims, exact 0–20 (2 dB), 0–10 (1-unit) and 1–6 scales, two-position AGC lever, power toggle and aspect-ratio-preserving resize.
 - The APVTS meter choices now distinguish BAL A / ZERO / BAL B for host automation while the panel itself retains the original BAL / ZERO / BAL legends.
-- Original GE 6386 ET-T1113 (8-54) transfer and plate curves at 100–300 V have been located. They have not yet been digitized/refitted; the current tube model remains based on Tung-Sol reissue typicals.
+- Original GE 6386 ET-T1113 (8-54) transfer and plate curves at 100–300 V have been located. A separate `Tube6386GE.h` candidate implements the published DAFx-12 Eq. 1 / Table 1 fit to those curves; it is not yet integrated into the active signal path.
+- A separate `DafxSidechain.h` candidate implements DAFx-12 Eqs. 10–14, and `TimingNetwork::stepCurrent()` adds the current-source timing-network form. These candidate models have not been integrated, compiled or executed.
+- The current active limiter still uses the earlier static gain-law and voltage-source sidechain approximation.
 
 ## Known deviations and missing validation
 
