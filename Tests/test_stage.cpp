@@ -46,6 +46,18 @@ int main() {
     std::printf("curve3 RMS %.2f dB, max %.2f dB\n", rms, mx);
     CHECK(rms < 0.35, "loop: factory curve 3 reproduced within 0.35 dB RMS (CALIBRATED, 2 free parameters)");
     CHECK(std::fabs(outDbm(t, -10, k, vdc) + 10) < 0.05, "loop: below threshold the stage is unity (curve 1)");
+    // 4b. The front-panel BALANCE trim must affect the modeled differential audio gain law.
+    const double grBalanced = s.grDb(30.0, 0.0);
+    const double grTrimA = s.grDb(30.0, -50.0);
+    const double grTrimB = s.grDb(30.0, 50.0);
+    CHECK(std::isfinite(grTrimA) && std::isfinite(grTrimB)
+          && std::fabs(grTrimA - grTrimB) > 1e-6,
+          "stage: BALANCE trim changes differential 6386 audio-path gain law");
+    CHECK(std::fabs(s.grDb(0.0, -50.0)) < 1e-9
+          && std::fabs(s.grDb(0.0, 50.0)) < 1e-9
+          && std::isfinite(grBalanced),
+          "stage: each BALANCE setting is independently normalised at zero limiting");
+
     // 5. Meter source falls with control voltage
     CHECK(s.meterCurrentSide(30) < s.meterCurrentSide(0), "meter: side plate current decreases as control voltage rises");
     PushPullStage meterModel;
