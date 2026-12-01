@@ -1,4 +1,5 @@
 #include "../Source/dsp/TransformerModel.h"
+#include "../Source/dsp/TransformerProfiles.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -66,6 +67,19 @@ int main() {
         if (!std::isfinite(t.process(x))) finite = false;
     }
     CHECK(finite, "transformer equivalent: finite output under alternating full-scale input");
+
+    // The DAFx-12 profiles are kept separate from original Fairchild factory data.
+    const auto dafxIn = TransformerProfiles::dafx12SignalInput(600.0, 100000.0);
+    const auto dafxOut = TransformerProfiles::dafx12SignalOutput(10000.0, 600.0);
+    const auto dafxSc = TransformerProfiles::dafx12SidechainInput(600.0, 152000.0);
+    CHECK(std::fabs(dafxIn.turnsRatioNsOverNp - 1.0 / 9.0) < 1e-12
+          && std::fabs(dafxOut.turnsRatioNsOverNp - 9.0) < 1e-12
+          && std::fabs(dafxSc.turnsRatioNsOverNp - 17.0) < 1e-12,
+          "DAFx-12 transformer profiles preserve the paper's stated ratio convention");
+    TransformerModel ti, to, ts;
+    CHECK(ti.prepare(96000.0, dafxIn) && to.prepare(96000.0, dafxOut)
+          && ts.prepare(96000.0, dafxSc),
+          "DAFx-12 signal input/output and sidechain profiles prepare independently");
 
     auto bad = p;
     bad.magnetisingH = 0.0;
