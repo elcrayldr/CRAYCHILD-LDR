@@ -107,6 +107,20 @@ int main() {
               "opt-in tube path: finite nonlinear output and active output-feedback control voltage");
     }
 
+    // The output transformer blocks DC; the experimental path has a 5 Hz safety blocker.
+    {
+        Calibration tubeCal; tubeCal.tubePathEnabled = 1.0;
+        LimiterChannel tube; tube.prepare(fs, tubeCal); tube.setControls(13, 0.0, 3, 50.0);
+        double first = 0.0, last = 0.0;
+        for (int n = 0; n < (int)(0.5 * fs); ++n) {
+            const double y = tube.process(0.0);
+            if (n == 0) first = y;
+            last = y;
+        }
+        CHECK(std::fabs(first) > 1e-5 && std::fabs(last) < 1e-4,
+              "opt-in tube path: BALANCE idle-current offset is rejected as DC at the output");
+    }
+
     LimiterChannel z; z.prepare(fs); z.setControls(20, 10.0, 6); bool fin = true; for (int n = 0; n < 200000; ++n) { double y = z.process((n / 500) % 2 ? 0.9 : -0.9); if (!std::isfinite(y)) fin = false; }
     CHECK(fin, "finite output under hard square-wave input at maximum drive");
 
