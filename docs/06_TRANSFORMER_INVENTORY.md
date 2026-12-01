@@ -28,7 +28,7 @@ Raffensperger (DAFx-12, 2012) publishes WDF transformer parameter sets:
 - Signal output: Rp=5 ohm, Lp=100 uH, Rs=1 ohm, Ls=400 uH, Cw=1 pF, stated Np/Ns=1/9.
 - Sidechain input: Rp=10 ohm, Lp=2 mH, Rs=50 ohm, Ls=1 mH, Cw=10 pF, stated Np/Ns=1/17.
 
-These are values in a published circuit model, not original factory winding measurements. The DAFx signal-output ratio notation conflicts with modern replacement catalogue interpretations and with some reported original-transformer winding data. Preserve it as a separate model hypothesis; do not silently promote it to original hardware truth.
+These are values in a published circuit model, not original factory winding measurements. DAFx states overall signal-output Np/Ns=1/9 (effective 1/4.5 for each push/pull half) and a four-coil sidechain output transformer with secondary ratio 4 and tertiary feedback ratio 9.5. The signal-output ratio notation conflicts with modern replacement catalogue interpretations and with some reported original-transformer winding data. Preserve it as a separate model hypothesis; do not silently promote it to original hardware truth.
 
 ## Open points
 
