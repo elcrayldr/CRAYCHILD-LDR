@@ -68,7 +68,7 @@ public:
         k += controlSmooth * (targetK - k);
         balanceOhms += controlSmooth * (targetBalanceOhms - balanceOhms);
         const double y = x * netGainLin * gainLin;
-        const double vs = std::max(0.0, k * std::fabs(y) * vOut27 - cal.vdc);
+        const double vs = std::clamp(std::max(0.0, k * std::fabs(y) * vOut27 - cal.vdc), 0.0, vmax);
         const double vc = net.step(vs, dt);
         const double safeVc = std::isfinite(vc) ? std::clamp(vc, 0.0, vmax) : 0.0;
         const double idx = std::min(safeVc, vmax - 1e-9) / dv;
