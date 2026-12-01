@@ -18,7 +18,7 @@ This is a peer-reviewed engineering model and a strong implementation reference.
 | Germanium bridge and current saturation | Eqs. 12–14, Vd=0.3 V, λ=10, Rout=160 Ω, Imax=0.5 A | `DafxSidechain.h` | Candidate only |
 | Six-position timing network | Fig. 8 / Table 3 | `TimingNetwork::stepCurrent()` | Candidate current-source drive; old limiter still uses voltage-source `step()` |
 | Signal amplifier push/pull stage | Figs. 5–6, Eqs. 4–9 | Not integrated | Next major DSP task |
-| Signal and sidechain transformers | Table 2 | Not integrated | Model values are secondary evidence, not original-unit measurements |
+| Signal and sidechain transformers | Table 2 | `Source/dsp/WDFIdealTransformer.h` provides the lossless ideal two-port primitive | Winding loss/leakage/core loss and circuit tree are not integrated; model values are secondary evidence, not original-unit measurements |
 
 ## GE 6386 equation
 
