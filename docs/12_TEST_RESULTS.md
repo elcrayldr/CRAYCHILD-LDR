@@ -31,17 +31,22 @@ The BAL / ZERO / BAL selector now has a two-bank 6386 plate-current model:
 
 ## Windows validation
 
-Previously verified baseline, run 46636819944:
-- JUCE 8.0.6 fetched by CMake; MSVC x64 VST3 target built successfully.
-- Standalone DSP tests and calibration tool compiled; CTest 3/3 passed.
-- Artifact ID 15483640002, 2,846,652 bytes, expires 2026-12-31.
-- This baseline predates the custom vector editor and APVTS front-panel BALANCE/ZERO trimmer controls.
+Successful Windows x64 build, run 46638142530:
+- JUCE 8.0.6 configured and the custom vector GUI revision compiled with MSVC.
+- VST3 bundle uploaded as artifact ID 15483961116 (2,862,668 bytes), expires 2026-12-31.
+- Standalone DSP tests and calibration tool compiled.
+- CTest: 3/3 passed (dsp, stage, limiter).
+- Build log includes JUCE Font constructor deprecation warnings (C4996); these are warnings, not build failures.
+- This successful artifact includes the custom editor and APVTS front-panel BALANCE/ZERO trims.
 
-Latest revision:
-- Windows run 46638142530 was triggered for the custom editor and front-panel trimmer revision.
-- At the last status check, CMake configuration was still in progress. Do not claim the latest GUI has compiled until that run completes.
-- FL Studio 26 and Cubase 13 load tests have not been performed.
+Important: source changes were committed AFTER that successful run and are NOT yet validated by a new build:
+- independent parallel LEFT-RIGHT and LAT-VERT limiter paths with a 10 ms mode crossfade;
+- 25-second plugin tail declaration;
+- initial AC threshold set to the documented factory fully-clockwise position;
+- mode legend correction.
+- Therefore artifact 15483961116 is a verified build of the preceding revision, not the current HEAD.
 
+FL Studio 26 and Cubase 13 load tests have not been performed.
 ## Historical module coverage
 
 | Module | Test | Last recorded result |
