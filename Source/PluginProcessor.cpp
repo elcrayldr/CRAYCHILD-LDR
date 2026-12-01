@@ -61,7 +61,7 @@ void Fairchild670Processor::prepareToPlay (double s, int samplesPerBlock)
         oversampling->initProcessing(static_cast<size_t>(juce::jmax(1, samplesPerBlock)));
         oversampling->reset();
         setLatencySamples(juce::roundToInt(oversampling->getLatencyInSamples()));
-        processingSampleRate = sr * 8.0;
+        processingSampleRate = sr * static_cast<double>(oversampling->getOversamplingFactor());
     } else {
         oversampling.reset();
         setLatencySamples(0);
@@ -81,7 +81,7 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
     if (b.getNumChannels() < 2) return;
     juce::dsp::AudioBlock<float> inputBlock (b);
     auto processingBlock = oversampling ? oversampling->processSamplesUp (inputBlock) : inputBlock;
-    const double processingSampleRate = sr * (oversampling ? 8.0 : 1.0);
+    const double processingSampleRate = sr * (oversampling ? static_cast<double>(oversampling->getOversamplingFactor()) : 1.0);
     auto val = [this] (const char* id) { return apvts.getRawParameterValue (id)->load(); };
     const auto gainL = (int) val ("inGainL"), gainR = (int) val ("inGainR");
     const auto thrL = val ("acThrL"), thrR = val ("acThrR");
