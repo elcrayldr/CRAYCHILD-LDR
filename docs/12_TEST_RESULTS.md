@@ -1,8 +1,8 @@
 # 12 TEST RESULTS
 
-## Latest Linux validation
+## Last validated baseline (before current development branch)
 
-CI run 46638142264 compiled and ran the standalone DSP suite after the front-panel BALANCE/ZERO parameter refactor:
+CI run 46638142264 compiled and ran the standalone DSP suite after the earlier front-panel BALANCE/ZERO parameter refactor. These results do NOT validate the later meter GUI, aspect-ratio handling, input/threshold smoothing, power crossfade, or engraved selector work:
 - `test_dsp`: passed.
 - `test_stage`: passed, including independent 6386 bank-current and BAL/ZERO/BAL meter selector checks.
 - `test_limiter`: passed, including finite-state checks at 44.1, 48, 88.2, 96 and 192 kHz.
@@ -35,11 +35,11 @@ Previously verified baseline, run 46636819944:
 - JUCE 8.0.6 fetched by CMake; MSVC x64 VST3 target built successfully.
 - Standalone DSP tests and calibration tool compiled; CTest 3/3 passed.
 - Artifact ID 15483640002, 2,846,652 bytes, expires 2026-12-31.
-- This baseline predates the custom vector editor and APVTS front-panel BALANCE/ZERO trimmer controls.
+- This baseline predates the latest editor and DSP refinements now being assembled on `dev/precompile-finalization`.
 
 Latest revision:
-- Windows run 46638142530 was triggered for the custom editor and front-panel trimmer revision.
-- At the last status check, CMake configuration was still in progress. Do not claim the latest GUI has compiled until that run completes.
+- The latest source is being developed on `dev/precompile-finalization` specifically to avoid repeated builds while controls and visuals are still changing.
+- No compile or test result is claimed for the current branch. Do not trigger a new build until the implementation and visual review are complete.
 - FL Studio 26 and Cubase 13 load tests have not been performed.
 
 ## Historical module coverage
@@ -54,6 +54,14 @@ Latest revision:
 | Meter selector | BAL bank A / ZERO differential / BAL bank B; balance and zero trims | pass on Linux |
 | LimiterChannel | threshold behavior, curve 3 and hard square-wave finite output | pass |
 
+## Current branch additions awaiting tests
+
+- 5 ms one-pole smoothing for input gain and AC-threshold automation.
+- 10 ms linear crossfade for POWER on/off instead of an instantaneous bypass.
+- Regression test added for input-gain smoothing; not executed yet.
+- Custom vector editor refinements: cream meter faces, physical BAL/ZERO/BAL selector positions, engraved scales, two-position mode lever, power toggle and aspect-ratio-preserving resize.
+- The APVTS meter choices now distinguish BAL A / ZERO / BAL B for host automation while the panel itself retains the original BAL / ZERO / BAL legends.
+
 ## Known deviations and missing validation
 
 - Curve 3 was used to fit k and Vdc. Its residual is a calibration residual, not independent validation.
@@ -65,4 +73,4 @@ Latest revision:
 
 ## Validation levels
 
-L0 compile, L1 unit tests, L2 numerical tests, L3 manual specification comparison, L4 DAW load, L5 comparison against a real hardware unit must be reported separately. Linux standalone DSP tests pass. A previous Windows VST3 build passes, but the latest GUI revision remains pending Windows validation.
+L0 compile, L1 unit tests, L2 numerical tests, L3 manual specification comparison, L4 DAW load, L5 comparison against a real hardware unit must be reported separately. The earlier standalone DSP tests and Windows VST3 build passed on older commits. The current development branch has not been compiled or executed; all new changes remain unverified until the final validation phase.
