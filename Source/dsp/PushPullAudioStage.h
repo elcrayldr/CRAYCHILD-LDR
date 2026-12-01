@@ -76,18 +76,23 @@ private:
         const double safeRk = std::clamp(std::isfinite(rk) ? rk : 680.0, 10.0, 10000.0);
         const int count = std::clamp(sectionsPerBank, 1, 16);
 
-        double lo = 0.0;
-        double hi = 0.25; // safely above the published per-section current range
-        for (int n = 0; n < 32; ++n) {
-            const double current = 0.5 * (lo + hi);
+        double current = (loadHalf > 0.0 && idleCurrent > 0.0) ? idleCurrent : 0.02;
+        for (int n = 0; n < 5; ++n) {
             const double vak = safeB - (safeRs + safeRk) * current
                              - loadHalf * (current - idleCurrent);
             const double vgk = gridVoltage - safeRk * current;
-            const double tubeCurrent = count * Tube6386Published::ipFast(vak, vgk);
-            if (current > tubeCurrent) hi = current;
-            else lo = current;
+            double tubeCurrent = 0.0, gm = 0.0, gp = 0.0;
+            Tube6386Published::ipGmGpFast(vak, vgk, tubeCurrent, gm, gp);
+            const double error = current - count * tubeCurrent;
+            if (std::fabs(error) < 1.0e-11) break;
+            const double slope = 1.0 + count * (gp * (safeRs + safeRk + loadHalf)
+                                                  + gm * safeRk);
+            if (!std::isfinite(slope) || slope <= 1.0e-12) break;
+            const double next = current - error / slope;
+            if (!std::isfinite(next)) break;
+            current = std::clamp(next, 0.0, 0.25);
         }
-        return 0.5 * (lo + hi);
+        return current;
     }
 };
 
