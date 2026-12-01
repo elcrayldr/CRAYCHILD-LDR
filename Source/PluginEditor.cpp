@@ -435,13 +435,9 @@ void Fairchild670Editor::paint(Graphics& g)
                      Justification::centred, 1);
 
     // Replace the original Fairchild wordmark in its lower-panel position.
-    g.setColour(Colour(0xffc54a38));
+    g.setColour(Colour(0xffd8d5ca));
     g.setFont(Font(23.0f * sy, Font::bold | Font::italic));
     g.drawFittedText("CRAY LDR", roundToInt(485*sx), roundToInt(565*sy), roundToInt(205*sx), roundToInt(30*sy),
-                     Justification::centred, 1);
-    g.setColour(Colour(0xffc7c1b2));
-    g.setFont(Font(8.5f * sy, Font::bold));
-    g.drawFittedText("STEREO LIMITING AMPLIFIER", roundToInt(700*sx), roundToInt(576*sy), roundToInt(180*sx), roundToInt(14*sy),
                      Justification::centred, 1);
     g.drawFittedText("MODEL 670", roundToInt(905*sx), roundToInt(576*sy), roundToInt(130*sx), roundToInt(14*sy),
                      Justification::centred, 1);
