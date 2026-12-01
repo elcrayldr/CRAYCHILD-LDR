@@ -128,67 +128,86 @@ void Fairchild670Editor::HardwareLookAndFeel::drawToggleButton(Graphics& g, Togg
 void Fairchild670Editor::MeterView::paint(Graphics& g)
 {
     auto bounds = getLocalBounds().toFloat().reduced(2.0f);
-    g.setColour(Colour(0xff080a0b));
-    g.fillRoundedRectangle(bounds.translated(0.0f, 3.0f), 8.0f);
+    g.setColour(Colour(0xff050607));
+    g.fillRoundedRectangle(bounds.translated(0.0f, 3.0f), 5.0f);
 
-    ColourGradient housing(Colour(0xffb9b8af), bounds.getX(), bounds.getY(),
-                           Colour(0xff424749), bounds.getRight(), bounds.getBottom(), false);
+    ColourGradient housing(Colour(0xff4a4e4e), bounds.getX(), bounds.getY(),
+                           Colour(0xff090b0c), bounds.getRight(), bounds.getBottom(), false);
     g.setGradientFill(housing);
-    g.fillRoundedRectangle(bounds, 8.0f);
-    g.setColour(Colour(0xffd7d2c4));
-    g.drawRoundedRectangle(bounds, 8.0f, 1.2f);
+    g.fillRoundedRectangle(bounds, 5.0f);
+    g.setColour(Colour(0xffb7b4a9));
+    g.drawRoundedRectangle(bounds, 5.0f, 1.4f);
 
-    auto face = bounds.reduced(7.0f);
-    g.setColour(Colour(0xff101719));
-    g.fillRoundedRectangle(face, 5.0f);
-    g.setColour(Colour(0xffd5d0bd));
-    g.drawRoundedRectangle(face, 5.0f, 1.0f);
+    // Original-style cream meter face, black scale and mechanical needle.
+    auto face = bounds.reduced(10.0f, 9.0f);
+    ColourGradient paper(Colour(0xfffff1cf), face.getX(), face.getY(),
+                         Colour(0xffcbbd9e), face.getRight(), face.getBottom(), false);
+    g.setGradientFill(paper);
+    g.fillRoundedRectangle(face, 2.0f);
+    g.setColour(Colour(0xff4b4438));
+    g.drawRoundedRectangle(face, 2.0f, 0.9f);
 
     const float cx = face.getCentreX();
-    const float cy = face.getBottom() - 15.0f;
-    const float radius = std::min(face.getWidth() * 0.43f, face.getHeight() * 0.78f);
+    const float cy = face.getBottom() - 24.0f;
+    const float radius = std::min(face.getWidth() * 0.43f, face.getHeight() * 0.73f);
     const float start = MathConstants<float>::pi * (200.0f / 180.0f);
     const float finish = MathConstants<float>::pi * (340.0f / 180.0f);
 
-    Path arc;
-    for (int i = 0; i <= 48; ++i)
+    Path scaleArc;
+    for (int i = 0; i <= 64; ++i)
     {
-        const float a = start + (finish - start) * (float(i) / 48.0f);
-        const Point<float> p(cx + std::cos(a) * radius, cy + std::sin(a) * radius * 0.82f);
-        if (i == 0) arc.startNewSubPath(p); else arc.lineTo(p);
+        const float t = float(i) / 64.0f;
+        const float angle = start + (finish - start) * t;
+        const Point<float> p(cx + std::cos(angle) * radius,
+                             cy + std::sin(angle) * radius * 0.82f);
+        if (i == 0) scaleArc.startNewSubPath(p); else scaleArc.lineTo(p);
     }
-    g.setColour(Colour(0xffd9d4c6));
-    g.strokePath(arc, PathStrokeType(1.5f));
+    g.setColour(Colour(0xff28251f));
+    g.strokePath(scaleArc, PathStrokeType(1.3f));
 
-    for (int i = 0; i <= 10; ++i)
+    // Fine graduation marks; no invented VU/dB scale is printed because the
+    // original meter movement calibration has not yet been reconstructed.
+    for (int i = 0; i <= 20; ++i)
     {
-        const float t = float(i) / 10.0f;
-        const float a = start + (finish - start) * t;
-        const float r1 = radius - 2.0f;
-        const float r2 = radius - (i % 5 == 0 ? 13.0f : 8.0f);
-        g.drawLine(cx + std::cos(a) * r1, cy + std::sin(a) * r1 * 0.82f,
-                   cx + std::cos(a) * r2, cy + std::sin(a) * r2 * 0.82f,
-                   i % 5 == 0 ? 1.5f : 0.8f);
+        const float t = float(i) / 20.0f;
+        const float angle = start + (finish - start) * t;
+        const bool major = (i % 5) == 0;
+        const float rOuter = radius - 1.0f;
+        const float rInner = radius - (major ? 11.0f : 6.0f);
+        g.setColour(Colour(0xff28251f));
+        g.drawLine(cx + std::cos(angle) * rOuter,
+                   cy + std::sin(angle) * rOuter * 0.82f,
+                   cx + std::cos(angle) * rInner,
+                   cy + std::sin(angle) * rInner * 0.82f,
+                   major ? 1.35f : 0.7f);
     }
 
     const float raw = value.load(std::memory_order_relaxed);
     const float t = selector == 1 ? jlimit(0.0f, 1.0f, 0.5f + raw * 0.5f)
                                   : jlimit(0.0f, 1.0f, raw);
     const float needleAngle = start + (finish - start) * t;
-    g.setColour(Colour(0xffc83c2e));
-    g.drawLine(cx, cy, cx + std::cos(needleAngle) * radius * 0.82f,
-               cy + std::sin(needleAngle) * radius * 0.82f, 2.0f);
-    g.setColour(Colour(0xffd5d0bd));
-    g.fillEllipse(cx - 4.0f, cy - 4.0f, 8.0f, 8.0f);
+    g.setColour(Colour(0xff24201b));
+    g.drawLine(cx + 1.0f, cy + 1.0f,
+               cx + std::cos(needleAngle) * radius * 0.88f,
+               cy + std::sin(needleAngle) * radius * 0.72f, 2.0f);
+    g.setColour(Colour(0xffa52f24));
+    g.fillEllipse(cx - 3.2f, cy - 3.2f, 6.4f, 6.4f);
+    g.setColour(Colour(0xffeee0c2));
+    g.drawEllipse(cx - 3.2f, cy - 3.2f, 6.4f, 6.4f, 0.8f);
 
-    g.setColour(Colour(0xffe6e0d0));
-    g.setFont(Font(9.5f, Font::bold));
-    g.drawFittedText(selector == 1 ? "ZERO NULL" : (selector == 0 ? "BANK A CURRENT" : "BANK B CURRENT"),
-                     face.toNearestInt().withHeight(17).translated(0, 5),
+    g.setColour(Colour(0xff51483a));
+    g.setFont(Font(7.5f, Font::bold));
+    g.drawFittedText("CRAY LDR",
+                     Rectangle<int>((int)face.getX() + 4, (int)face.getY() + 4,
+                                    (int)face.getWidth() - 8, 11),
                      Justification::centred, 1);
-    g.setFont(Font(8.5f));
-    g.drawFittedText(selector == 1 ? "-       0       +" : "PLATE CURRENT  /  RELATIVE",
-                     Rectangle<int>((int)face.getX() + 4, (int)cy + 1, (int)face.getWidth() - 8, 13),
+    g.setColour(Colour(0xff29251e));
+    g.setFont(Font(8.0f, Font::bold));
+    const String meterLabel = selector == 1 ? "ZERO NULL"
+                              : (selector == 0 ? "BANK A CURRENT" : "BANK B CURRENT");
+    g.drawFittedText(meterLabel,
+                     Rectangle<int>((int)face.getX() + 4, (int)face.getBottom() - 17,
+                                    (int)face.getWidth() - 8, 11),
                      Justification::centred, 1);
 }
 
