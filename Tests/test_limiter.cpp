@@ -29,16 +29,25 @@ int main() {
         double fin = gr[N - 1], t90 = -1; for (long n = 0; n < N; ++n) if (gr[n] >= 0.9 * fin) { t90 = n / fs * 1000; break; }
         std::printf("pos %d: final GR %.1f dB, time to 90%% = %.2f ms (manual attack %.1f ms)\n", pos, fin, t90, pos == 1 ? 0.2 : 0.4);
     }
-    // release timing from ~10 dB GR (manual p.4) for positions 1-4
+    // Release timing: drive near the manual's 10 dB limiting condition, then measure to 1 dB GR.
+    // The manual specifies release "from 10 dB of limiting" but does not state the endpoint criterion;
+    // 1 dB residual GR is recorded here as an explicit, repeatable test definition.
     const double man[5] = {0, 0.3, 0.8, 2.0, 5.0};
     for (int pos = 1; pos <= 4; ++pos) {
         LimiterChannel d; d.prepare(fs); d.setControls(13, 10.0, pos);
-        double a = dbm2dig(20.0); long N = (long)(20 * fs);
-        for (long n = 0; n < N; ++n) d.process(a * std::sin(2 * kPi * 1000.0 * n / fs));
-        double gr0 = d.grDbNow();
-        // find input level giving ~10 dB GR instead if needed: report what we got
-        long M = (long)(60 * fs); double t = -1; for (long n = 0; n < M; ++n) { d.process(0.0); if (d.grDbNow() < 0.1 * gr0) { t = n / fs; break; } }
-        std::printf("pos %d: GR before release %.1f dB, time to recover to 10%% = %.2f s (manual %.1f s from 10 dB)\n", pos, gr0, t, man[pos]);
+        const double a = dbm2dig(15.0); // curve 3 gives approximately 9.6 dB GR at +15 dBm input
+        const long N = (long)(20 * fs);
+        for (long n = 0; n < N; ++n)
+            d.process(a * std::sin(2 * kPi * 1000.0 * n / fs));
+        const double gr0 = d.grDbNow();
+        const long M = (long)(60 * fs);
+        double t = -1.0;
+        for (long n = 0; n < M; ++n) {
+            d.process(0.0);
+            if (d.grDbNow() <= 1.0) { t = n / fs; break; }
+        }
+        std::printf("pos %d: start GR %.1f dB, time to 1 dB residual = %.2f s (manual %.1f s from 10 dB)\\n",
+                    pos, gr0, t, man[pos]);
     }
     LimiterChannel z; z.prepare(fs); z.setControls(20, 10.0, 6); bool fin = true; for (int n = 0; n < 200000; ++n) { double y = z.process((n / 500) % 2 ? 0.9 : -0.9); if (!std::isfinite(y)) fin = false; }
     CHECK(fin, "finite output under hard square-wave input at maximum drive");
