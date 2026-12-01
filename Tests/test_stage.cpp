@@ -72,17 +72,18 @@ int main() {
     // DAFx-12 nonlinear tube port: bounded Newton solve of Eqs. 7–8.
     {
         bool allConverged = true;
-        for (double r0 : {10.0, 100.0, 500.0, 1000.0})
-            for (double a : {50.0, 100.0, 200.0, 250.0})
-                for (double vg : {0.0, -10.0, -30.0, -50.0}) {
-                    const auto result = DafxTubePort::solve(a, vg, r0);
-                    allConverged = allConverged && result.converged
-                        && std::isfinite(result.vak) && std::isfinite(result.ia)
-                        && std::fabs(result.residual) < 1.0e-5;
-                }
+        for (double sections : {2.0, 4.0})
+            for (double r0 : {10.0, 100.0, 500.0, 1000.0})
+                for (double a : {50.0, 100.0, 200.0, 250.0})
+                    for (double vg : {0.0, -10.0, -30.0, -50.0}) {
+                        const auto result = DafxTubePort::solve(a, vg, r0, sections);
+                        allConverged = allConverged && result.converged
+                            && std::isfinite(result.vak) && std::isfinite(result.ia)
+                            && std::fabs(result.residual) < 1.0e-5;
+                    }
         const auto invalid = DafxTubePort::solve(100.0, -10.0, 0.0);
         const auto noRoot = DafxTubePort::solve(400.0, -50.0, 10.0);
-        CHECK(allConverged, "DAFx tube port: Newton solve converges over representative operating grid");
+        CHECK(allConverged, "DAFx tube port: Newton solve converges for 2- and 4-section configurations");
         CHECK(!invalid.converged && !noRoot.converged,
               "DAFx tube port: invalid resistance and out-of-domain no-root states rejected");
     }
