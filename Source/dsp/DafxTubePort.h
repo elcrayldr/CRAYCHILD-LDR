@@ -21,11 +21,12 @@ struct DafxTubePort
         bool converged = false;
     };
 
-    static Result solve(double incidentWave, double vgk, double r0)
+    static Result solve(double incidentWave, double vgk, double r0, double parallelSections = 2.0)
     {
         Result out;
         if (!std::isfinite(incidentWave) || !std::isfinite(vgk)
-            || !std::isfinite(r0) || r0 <= 0.0)
+            || !std::isfinite(r0) || r0 <= 0.0
+            || !std::isfinite(parallelSections) || parallelSections <= 0.0)
             return out;
 
         const double a = incidentWave;
@@ -34,7 +35,7 @@ struct DafxTubePort
         const double vg = std::clamp(vgk, Tube6386GE::minGridVoltage, Tube6386GE::maxGridVoltage);
         double lo = 0.0;
         double hi = Tube6386GE::maxPlateVoltage;
-        const double fHi = hi + 4.0 * r0 * Tube6386GE::ip(hi, vg) - a;
+        const double fHi = hi + 2.0 * r0 * parallelSections * Tube6386GE::ip(hi, vg) - a;
         if (fHi < 0.0)
             return out; // No root inside the published GE plate-voltage domain.
         double vak = std::clamp(a, lo, hi);
@@ -42,7 +43,7 @@ struct DafxTubePort
         for (int n = 0; n < 24; ++n)
         {
             const double singleCurrent = Tube6386GE::ip(vak, vg);
-            const double ia = 2.0 * singleCurrent;
+            const double ia = parallelSections * singleCurrent;
             const double f = vak + 2.0 * r0 * ia - a;
             out.iterations = n + 1;
             out.residual = f;
@@ -57,7 +58,7 @@ struct DafxTubePort
             }
 
             if (f > 0.0) hi = vak; else lo = vak;
-            const double derivative = 1.0 + 4.0 * r0 * Tube6386GE::gp(vak, vg);
+            const double derivative = 1.0 + 2.0 * r0 * parallelSections * Tube6386GE::gp(vak, vg);
             double candidate = (derivative > 0.0 && std::isfinite(derivative))
                              ? vak - f / derivative
                              : 0.5 * (lo + hi);
@@ -68,7 +69,7 @@ struct DafxTubePort
 
         // Return the bounded final iterate for diagnostics, but do not claim convergence.
         out.vak = vak;
-        out.ia = 2.0 * Tube6386GE::ip(vak, vg);
+        out.ia = parallelSections * Tube6386GE::ip(vak, vg);
         out.reflectedWave = vak - 2.0 * r0 * out.ia;
         out.residual = vak + 2.0 * r0 * out.ia - a;
         out.converged = std::fabs(out.residual) < 1.0e-5;
