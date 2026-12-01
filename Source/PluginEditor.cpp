@@ -265,14 +265,6 @@ void Fairchild670Editor::MeterView::paint(Graphics& g)
     g.setColour(Colour(0xff51483a));
     g.setFont(Font(7.5f, Font::bold));
     g.drawFittedText("CRAY LDR",
-                     Rectangle<int>((int)face.getX() + 4, (int)face.getY() + 4,
-                                    (int)face.getWidth() - 8, 11),
-                     Justification::centred, 1);
-    g.setColour(Colour(0xff29251e));
-    g.setFont(Font(8.0f, Font::bold));
-    const String meterLabel = selector == 1 ? "ZERO NULL"
-                              : (selector == 0 ? "BANK A CURRENT" : "BANK B CURRENT");
-    g.drawFittedText(meterLabel,
                      Rectangle<int>((int)face.getX() + 4, (int)face.getBottom() - 17,
                                     (int)face.getWidth() - 8, 11),
                      Justification::centred, 1);
