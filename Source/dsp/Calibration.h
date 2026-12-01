@@ -8,7 +8,7 @@
 namespace f670 {
 struct Calibration {
     double k = 51.5;            // sidechain gain, V of control voltage per V peak at output. FITTED to manual curve 3.
-    double vdc = 68.5;          // DC-threshold delay, volts. FITTED to manual curve 3 (curve 4 fits with ~7.9 V).
+    double vdc = 68.5;          // Effective DC offset, volts. FITTED to factory curve 3; other curves require different effective settings.
     double rSrc = 200.0;        // effective charging source resistance, ohm. FITTED using assumed 90% GR criterion; not a measured part.
     double zpp = 10000.0;       // T102 plate-to-plate reflected load, ohm. UNKNOWN; curve fit insensitive (docs/16).
     double matrixScale = 0.5;   // V/L matrix input scale. UNKNOWN (0.5 or 0.7071 plausible). Shifts V/L threshold by up to 3 dB.
