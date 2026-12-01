@@ -5,11 +5,43 @@
 using namespace juce;
 
 void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int x, int y, int w, int h,
-                                                               float proportion, float start, float end, Slider&)
+                                                               float proportion, float start, float end, Slider& slider)
 {
     const float cx = x + w * 0.5f, cy = y + h * 0.48f;
     const float radius = std::min(w, h) * 0.36f;
     const float angle = start + proportion * (end - start);
+
+    // The original BAL / ZERO / BAL selector is a three-position rotary switch,
+    // visually distinct from the continuously variable audio controls.
+    if (slider.getName() == "METERING_SELECTOR")
+    {
+        const float r = std::min(w, h) * 0.25f;
+        const float sx = x + w * 0.5f, sy = y + h * 0.43f;
+        g.setColour(Colour(0xff080a0b));
+        g.fillEllipse(sx - r - 3.0f, sy - r + 2.0f, (r + 3.0f) * 2.0f, (r + 3.0f) * 2.0f);
+        ColourGradient shell(Colour(0xffc7c5ba), sx-r, sy-r, Colour(0xff343a3b), sx+r, sy+r, false);
+        g.setGradientFill(shell);
+        g.fillEllipse(sx-r, sy-r, r*2.0f, r*2.0f);
+        g.setColour(Colour(0xffece8dc));
+        g.drawEllipse(sx-r, sy-r, r*2.0f, r*2.0f, 1.2f);
+        for (int i=0;i<3;++i)
+        {
+            const float a = MathConstants<float>::pi * (1.25f + 0.25f * i);
+            const float tx = sx + std::cos(a) * (r + 10.0f);
+            const float ty = sy + std::sin(a) * (r + 10.0f);
+            g.setColour(Colour(0xffded9cb));
+            g.drawText(i==0 ? "BAL A" : (i==1 ? "ZERO" : "BAL B"),
+                       Rectangle<int>(roundToInt(tx-21), roundToInt(ty-6), 42, 12),
+                       Justification::centred, false);
+        }
+        const float selected = start + proportion * (end-start);
+        g.setColour(Colour(0xff171b1d));
+        g.drawLine(sx, sy, sx + std::cos(selected) * r * 0.72f,
+                   sy + std::sin(selected) * r * 0.72f, 4.0f);
+        g.setColour(Colour(0xfff0eee4));
+        g.fillEllipse(sx-4.0f, sy-4.0f, 8.0f, 8.0f);
+        return;
+    }
 
     // Small BALANCE / ZERO screwdriver trims are drawn as slotted calibration screws.
     if (radius < 25.0f)
@@ -150,11 +182,11 @@ void Fairchild670Editor::MeterView::paint(Graphics& g)
 
     g.setColour(Colour(0xffe6e0d0));
     g.setFont(Font(9.5f, Font::bold));
-    g.drawFittedText(selector == 1 ? "BALANCE ZERO" : "PLATE CURRENT",
+    g.drawFittedText(selector == 1 ? "ZERO NULL" : (selector == 0 ? "BANK A CURRENT" : "BANK B CURRENT"),
                      face.toNearestInt().withHeight(17).translated(0, 5),
                      Justification::centred, 1);
     g.setFont(Font(8.5f));
-    g.drawFittedText(selector == 1 ? "-       0       +" : "MIN     RELATIVE     IDLE",
+    g.drawFittedText(selector == 1 ? "-       0       +" : "PLATE CURRENT  /  RELATIVE",
                      Rectangle<int>((int)face.getX() + 4, (int)cy + 1, (int)face.getWidth() - 8, 13),
                      Justification::centred, 1);
 }
@@ -174,6 +206,7 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
     };
 
     setupDial(meterSelL, 0, 2, 1, 1);
+    meterSelL.setName("METERING_SELECTOR");
     setupDial(balanceTrimL, -50, 50, 0.1, 0);
     setupDial(zeroTrimL, -1, 1, 0.001, 0);
     setupDial(inputGainL, 0, 20, 1, 13);
@@ -181,6 +214,7 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
     setupDial(timeConstantL, 0, 5, 1, 2);
 
     setupDial(meterSelR, 0, 2, 1, 1);
+    meterSelR.setName("METERING_SELECTOR");
     setupDial(balanceTrimR, -50, 50, 0.1, 0);
     setupDial(zeroTrimR, -1, 1, 0.001, 0);
     setupDial(inputGainR, 0, 20, 1, 13);
@@ -237,7 +271,7 @@ void Fairchild670Editor::configureDial(Slider& s, double min, double max, double
 
 String Fairchild670Editor::meterModeText(int v) const
 {
-    return v == 1 ? "ZERO" : "BAL";
+    return v == 0 ? "BAL A" : (v == 1 ? "ZERO" : "BAL B");
 }
 
 String Fairchild670Editor::channelValueText(const Slider& gain, const Slider& threshold,
@@ -343,13 +377,13 @@ void Fairchild670Editor::paint(Graphics& g)
                      Justification::centred, 1);
     g.setColour(Colour(0xffaeb2ac));
     g.setFont(Font(9.5f * sy));
-    g.drawFittedText(modeSelector.getValue() < 0.5 ? "LEFT - RIGHT" : "LATERAL - VERTICAL",
+    g.drawFittedText(modeSelector.getValue() < 0.5 ? "CHANNEL A - B" : "LATERAL - VERTICAL",
                      roundToInt(935*sx), roundToInt(437*sy), roundToInt(165*sx), roundToInt(18*sy),
                      Justification::centred, 1);
 
     g.setColour(Colour(0xff8e918a));
     g.setFont(Font(8.5f * sy));
-    g.drawFittedText("DC THRESHOLD / BALANCE / ZERO ARE INTERNAL CALIBRATIONS",
+    g.drawFittedText("DC THRESHOLD IS AN INTERNAL SERVICE ADJUSTMENT  /  BALANCE + ZERO ARE FRONT TRIMS",
                      roundToInt(335*sx), roundToInt(588*sy), roundToInt(540*sx), roundToInt(14*sy),
                      Justification::centred, 1);
     g.setColour(Colour(0xff777d7c));
