@@ -9,6 +9,32 @@ namespace f670 {
 // factory transformer specifications. External source/load impedances must
 // be supplied by the caller because they depend on the surrounding circuit.
 struct TransformerProfiles {
+    // UTC 1949 catalogue identifies A-26 as a 30 kΩ plate-to-plate
+    // winding to multiple 50..600 Ω line taps. In the Fairchild T101 role it
+    // is reported used backwards, so the 600 Ω line tap drives the 30 kΩ CT
+    // winding: nominal voltage step-up sqrt(30000/600) = 7.071.
+    // DCR, Lm, leakage and capacitance are not published in the located sheet
+    // and must be supplied by the caller.
+    static TransformerModel::Parameters utcA26ReverseInput(
+        double sourceOhms, double loadOhms,
+        double primaryResistance, double secondaryResistance,
+        double primaryLeakageH, double secondaryLeakageH,
+        double interwindingCapF, double coreLossOhms,
+        double magnetisingH) {
+        TransformerModel::Parameters p;
+        p.turnsRatioNsOverNp = std::sqrt(30000.0 / 600.0);
+        p.sourceOhms = sourceOhms;
+        p.loadOhms = loadOhms;
+        p.primaryResistance = primaryResistance;
+        p.primaryLeakageH = primaryLeakageH;
+        p.secondaryResistance = secondaryResistance;
+        p.secondaryLeakageH = secondaryLeakageH;
+        p.interwindingCapF = interwindingCapF;
+        p.coreLossOhms = coreLossOhms;
+        p.magnetisingH = magnetisingH;
+        return p;
+    }
+
     // Triad's current HS-52 datasheet (29 Feb 2024) publishes 5.6:1
     // overall ratio and 360 H minimum magnetising inductance at 1 V/60 Hz.
     // The DCR pin sections are published but their exact Fairchild tap wiring
