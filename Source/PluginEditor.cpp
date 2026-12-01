@@ -119,7 +119,7 @@ void Fairchild670Editor::HardwareLookAndFeel::drawToggleButton(Graphics& g, Togg
     g.setColour(Colour(0xffc7c5bb));
     g.drawEllipse(lamp, 1.0f);
     g.setColour(Colour(0xffe8e4d8));
-    g.setFont(Font(13.0f, Font::bold));
+    g.setFont(Font(FontOptions(13.0f, Font::bold)));
     g.drawFittedText(on ? "POWER  ON" : "POWER  OFF",
                      b.getLocalBounds().reduced(26, 0), Justification::centred, 1);
     if (down) g.setColour(Colour(0x22000000));
@@ -182,11 +182,11 @@ void Fairchild670Editor::MeterView::paint(Graphics& g)
     g.fillEllipse(cx - 4.0f, cy - 4.0f, 8.0f, 8.0f);
 
     g.setColour(Colour(0xffe6e0d0));
-    g.setFont(Font(9.5f, Font::bold));
+    g.setFont(Font(FontOptions(9.5f, Font::bold)));
     g.drawFittedText(selector == 1 ? "ZERO NULL" : (selector == 0 ? "BANK A CURRENT" : "BANK B CURRENT"),
                      face.toNearestInt().withHeight(17).translated(0, 5),
                      Justification::centred, 1);
-    g.setFont(Font(8.5f));
+    g.setFont(Font(FontOptions(8.5f)));
     g.drawFittedText(selector == 1 ? "-       0       +" : "PLATE CURRENT  /  RELATIVE",
                      Rectangle<int>((int)face.getX() + 4, (int)cy + 1, (int)face.getWidth() - 8, 13),
                      Justification::centred, 1);
@@ -317,17 +317,17 @@ void Fairchild670Editor::paint(Graphics& g)
         g.drawVerticalLine(roundToInt(x * sx), roundToInt(22 * sy), roundToInt(616 * sy));
 
     g.setColour(Colour(0xffd8d5ca));
-    g.setFont(Font(25.0f * sy, Font::bold));
+    g.setFont(Font(FontOptions(25.0f * sy, Font::bold)));
     g.drawFittedText("CRAY LDR", roundToInt(440*sx), roundToInt(27*sy), roundToInt(300*sx), roundToInt(34*sy),
                      Justification::centred, 1);
     g.setColour(Colour(0xffb8b8af));
-    g.setFont(Font(11.0f * sy, Font::bold));
+    g.setFont(Font(FontOptions(11.0f * sy, Font::bold)));
     g.drawFittedText("FAIRCHILD 670  /  STEREO LIMITING AMPLIFIER",
                      roundToInt(360*sx), roundToInt(61*sy), roundToInt(460*sx), roundToInt(20*sy),
                      Justification::centred, 1);
 
     g.setColour(Colour(0xffb7b6ac));
-    g.setFont(Font(13.0f * sy, Font::bold));
+    g.setFont(Font(FontOptions(13.0f * sy, Font::bold)));
     g.drawFittedText("LEFT / LATERAL", roundToInt(260*sx), roundToInt(113*sy), roundToInt(600*sx), roundToInt(20*sy),
                      Justification::centredLeft, 1);
     g.drawFittedText("RIGHT / VERTICAL", roundToInt(260*sx), roundToInt(337*sy), roundToInt(600*sx), roundToInt(20*sy),
@@ -339,23 +339,23 @@ void Fairchild670Editor::paint(Graphics& g)
     auto label = [&g, sx, sy](int x, int y, const String& title, const String& value)
     {
         g.setColour(Colour(0xffd6d2c5));
-        g.setFont(Font(10.5f * sy, Font::bold));
+        g.setFont(Font(FontOptions(10.5f * sy, Font::bold)));
         g.drawFittedText(title, roundToInt(x*sx), roundToInt(y*sy), roundToInt(135*sx), roundToInt(17*sy),
                          Justification::centred, 1);
         g.setColour(Colour(0xff9fa39f));
-        g.setFont(Font(9.0f * sy));
+        g.setFont(Font(FontOptions(9.0f * sy)));
         g.drawFittedText(value, roundToInt(x*sx), roundToInt((y+17)*sy), roundToInt(135*sx), roundToInt(15*sy),
                          Justification::centred, 1);
     };
 
     g.setColour(Colour(0xffd6d2c5));
-    g.setFont(Font(9.5f * sy, Font::bold));
+    g.setFont(Font(FontOptions(9.5f * sy, Font::bold)));
     g.drawFittedText("METERING", roundToInt(255*sx), roundToInt(130*sy), roundToInt(135*sx), roundToInt(14*sy), Justification::centred, 1);
     g.setColour(Colour(0xffaeb2ac));
-    g.setFont(Font(8.5f * sy));
+    g.setFont(Font(FontOptions(8.5f * sy)));
     g.drawFittedText(meterModeText(roundToInt(meterSelL.getValue())), roundToInt(255*sx), roundToInt(235*sy), roundToInt(135*sx), roundToInt(12*sy), Justification::centred, 1);
     g.setColour(Colour(0xffd6d2c5));
-    g.setFont(Font(8.0f * sy, Font::bold));
+    g.setFont(Font(FontOptions(8.0f * sy, Font::bold)));
     g.drawFittedText("BAL", roundToInt(265*sx), roundToInt(285*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
     g.drawFittedText("ZERO", roundToInt(327*sx), roundToInt(285*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
     label(405, 270, "INPUT GAIN", "STEP " + String(roundToInt(inputGainL.getValue())));
@@ -363,13 +363,13 @@ void Fairchild670Editor::paint(Graphics& g)
     label(705, 270, "TIME CONSTANT", String(roundToInt(timeConstantL.getValue()) + 1));
 
     g.setColour(Colour(0xffd6d2c5));
-    g.setFont(Font(9.5f * sy, Font::bold));
+    g.setFont(Font(FontOptions(9.5f * sy, Font::bold)));
     g.drawFittedText("METERING", roundToInt(255*sx), roundToInt(352*sy), roundToInt(135*sx), roundToInt(14*sy), Justification::centred, 1);
     g.setColour(Colour(0xffaeb2ac));
-    g.setFont(Font(8.5f * sy));
+    g.setFont(Font(FontOptions(8.5f * sy)));
     g.drawFittedText(meterModeText(roundToInt(meterSelR.getValue())), roundToInt(255*sx), roundToInt(457*sy), roundToInt(135*sx), roundToInt(12*sy), Justification::centred, 1);
     g.setColour(Colour(0xffd6d2c5));
-    g.setFont(Font(8.0f * sy, Font::bold));
+    g.setFont(Font(FontOptions(8.0f * sy, Font::bold)));
     g.drawFittedText("BAL", roundToInt(265*sx), roundToInt(507*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
     g.drawFittedText("ZERO", roundToInt(327*sx), roundToInt(507*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
     label(405, 492, "INPUT GAIN", "STEP " + String(roundToInt(inputGainR.getValue())));
@@ -377,17 +377,17 @@ void Fairchild670Editor::paint(Graphics& g)
     label(705, 492, "TIME CONSTANT", String(roundToInt(timeConstantR.getValue()) + 1));
 
     g.setColour(Colour(0xffd7d2c5));
-    g.setFont(Font(10.5f * sy, Font::bold));
+    g.setFont(Font(FontOptions(10.5f * sy, Font::bold)));
     g.drawFittedText("MODE SELECTOR", roundToInt(935*sx), roundToInt(418*sy), roundToInt(165*sx), roundToInt(18*sy),
                      Justification::centred, 1);
     g.setColour(Colour(0xffaeb2ac));
-    g.setFont(Font(9.5f * sy));
+    g.setFont(Font(FontOptions(9.5f * sy)));
     g.drawFittedText(modeSelector.getValue() < 0.5 ? "LEFT - RIGHT" : "LATERAL - VERTICAL",
                      roundToInt(935*sx), roundToInt(437*sy), roundToInt(165*sx), roundToInt(18*sy),
                      Justification::centred, 1);
 
     g.setColour(Colour(0xff8e918a));
-    g.setFont(Font(8.5f * sy));
+    g.setFont(Font(FontOptions(8.5f * sy)));
     g.drawFittedText("DC THRESHOLD IS AN INTERNAL SERVICE ADJUSTMENT  /  BALANCE + ZERO ARE FRONT TRIMS",
                      roundToInt(335*sx), roundToInt(588*sy), roundToInt(540*sx), roundToInt(14*sy),
                      Justification::centred, 1);
