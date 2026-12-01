@@ -78,7 +78,7 @@ private:
 
         double lo = 0.0;
         double hi = 0.25; // safely above the published per-section current range
-        for (int n = 0; n < 40; ++n) {
+        for (int n = 0; n < 32; ++n) {
             const double current = 0.5 * (lo + hi);
             const double vak = safeB - (safeRs + safeRk) * current
                              - loadHalf * (current - idleCurrent);
