@@ -95,6 +95,6 @@ They are saved as APVTS parameters in the plugin state and are not read from `ca
 
 1. Trace S102/S202 and T101–T104 wiring from the original schematic.
 2. Establish independent curve and transient validation, including a consistent attack/release measurement definition.
-3. Obtain original GE/RCA 6386 characteristic curves or clearly bound the reissue-model extrapolation.
-4. Obtain transformer measurements or keep transformer behavior ideal and explicitly provisional.
+3. Digitise GE ET-T1113 original 6386 plate/transfer curves and cross-validate the published equation; the source is located but the project has not yet completed its own curve extraction.
+4. Trace T101/T102 pin/tap connections and fit their published UTC A-26 / Triad HS-52 data; obtain missing leakage, capacitance and core-loss measurements. Keep T103/T104 ideal until their data are resolved.
 5. Run standalone DSP tests using the JUCE-free CMake option, then build the Windows/MSVC VST3 and run the Steinberg validator and DAW tests. The new tube-path and transformer tests have been authored but not compiled or run.
