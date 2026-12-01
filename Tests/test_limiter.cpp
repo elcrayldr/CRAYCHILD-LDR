@@ -1,5 +1,6 @@
 #include "../Source/dsp/LimiterChannel.h"
 #include <cstdio>
+#include <limits>
 using namespace f670;
 static constexpr double kPi = 3.14159265358979323846;
 static int fails = 0;
