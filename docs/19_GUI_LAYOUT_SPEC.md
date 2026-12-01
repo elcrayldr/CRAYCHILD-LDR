@@ -25,18 +25,21 @@ Main panel:
 9. RIGHT-VERT THRESHOLD: 0–10, continuously variable.
 10. RIGHT-VERT TIME CONSTANT: positions 1–6.
 11. MODE SELECTOR: LEFT-RIGHT / LAT-VERT.
+12. Small BALANCE screwdriver trimmer beneath each metering selector.
+13. Small ZERO screwdriver trimmer beneath each metering selector.
 
-Internal/service controls, not normal front-panel user controls:
-- DC THRESHOLD adjustment per channel.
-- BALANCE and ZERO calibration adjustments per channel.
+Beneath-panel/service controls:
+- DC THRESHOLD screwdriver adjustment per channel.
 - B+ adjustment is service-only and must not be exposed as an ordinary user parameter.
+
+The BALANCE and ZERO screwdriver trims are on the front panel and must be represented as small trim controls, not full-size user knobs.
 
 ## Functional requirements
 
 - Every visible control must attach to its real APVTS parameter and change its intended DSP behavior.
 - Meter selector positions must update the meter source: bank A plate current, differential ZERO, bank B plate current.
 - Meter readings must come from the two modeled 6386 plate-current banks. Do not label the scale as calibrated VU or dB gain reduction until the shunt/movement transfer has been measured.
-- The internal BALANCE and ZERO calibration values live in calibration.cfg; do not expose them as ordinary front-panel knobs.
+- The front-panel BALANCE and ZERO trims must change the modeled bank-current balance and meter null; they are small screwdriver controls, not full-size rotary knobs.
 - Time constant switch positions must retain the documented six-position semantics, including automatic recovery for 5 and 6.
 - Power-off bypass must be click-free in the final implementation; current immediate bypass is provisional.
 - LEFT-RIGHT and LAT-VERT mode switching must preserve stereo identity and level.
