@@ -25,7 +25,7 @@ Status legend: DOCUMENTED / INFERRED / FITTED / UNKNOWN.
 - 12AX7, 12BH7A and 6973 sidechain amplifier dynamics.
 - Full rectifier/bridge behavior and the physical control-voltage power stage.
 - Verified S301 deck-by-deck stereo matrix wiring and exact V/L scaling.
-- The BALANCE / ZERO / BALANCE selector now reads two modeled 6386 plate-current banks and their differential null; per-channel internal balance and zero trims are available in calibration.cfg. The exact shunt/movement transfer and VU scale remain uncalibrated.
+- The BALANCE / ZERO / BALANCE selector now reads two modeled 6386 plate-current banks and their differential null; per-channel internal balance and zero trims are available in calibration.cfg. The exact shunt/movement transfer and VU scale remain uncalibrated. The balance trim currently affects the meter-bank model only; audio-path asymmetry is not modeled because the nonlinear 6386 audio path is not yet implemented.
 - Parameter smoothing, oversampling decision backed by aliasing measurements, and complete front-panel GUI.
 
 ## Build and validation status
