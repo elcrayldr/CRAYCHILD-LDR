@@ -57,7 +57,7 @@ int main() {
 
     // 1c. Warm and validate the interpolated tube-current table before the audio-core tests.
     Tube6386Published::prepareLookup();
-    double maxLookupRelError = 0.0;
+    double maxLookupRelError = 0.0, maxGmRelError = 0.0, maxGpRelError = 0.0;
     for (int vi = 0; vi <= 40; ++vi) {
         const double vp = 100.0 + 5.0 * vi;
         for (int gi = 0; gi <= 65; ++gi) {
@@ -66,11 +66,21 @@ int main() {
             const double fast = Tube6386Published::ipFast(vp + 0.37, vg + 0.13);
             maxLookupRelError = std::max(maxLookupRelError,
                 std::fabs(fast - exact) / std::max(exact, 1.0e-12));
+            double currentFast = 0.0, gmFast = 0.0, gpFast = 0.0;
+            Tube6386Published::ipGmGpFast(vp + 0.37, vg + 0.13, currentFast, gmFast, gpFast);
+            const double gmExact = Tube6386Published::gm(vp + 0.37, vg + 0.13);
+            const double gpExact = Tube6386Published::gp(vp + 0.37, vg + 0.13);
+            maxGmRelError = std::max(maxGmRelError,
+                std::fabs(gmFast - gmExact) / std::max(std::fabs(gmExact), 1.0e-12));
+            maxGpRelError = std::max(maxGpRelError,
+                std::fabs(gpFast - gpExact) / std::max(std::fabs(gpExact), 1.0e-12));
         }
     }
     std::printf("6386 lookup maximum relative error %.4f%%\\n", maxLookupRelError * 100.0);
     CHECK(maxLookupRelError < 0.002,
-          "published 6386 lookup: interpolation error stays below 0.2% in the normal operating region");
+          "published 6386 lookup: current interpolation error stays below 0.2%");
+    CHECK(maxGmRelError < 0.005 && maxGpRelError < 0.01,
+          "published 6386 lookup: gm/gp derivatives stay within 0.5%/1%");
 
     // 1d. Instantaneous differential tube-bank core: balanced symmetry and BALANCE-generated H2.
     {
