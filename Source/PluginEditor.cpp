@@ -211,7 +211,7 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
     setupDial(balanceTrimL, -50, 50, 0.1, 0);
     setupDial(zeroTrimL, -1, 1, 0.001, 0);
     setupDial(inputGainL, 0, 20, 1, 13);
-    setupDial(thresholdL, 0, 10, 0.01, 0);
+    setupDial(thresholdL, 0, 10, 0.01, 10);
     setupDial(timeConstantL, 0, 5, 1, 2);
 
     setupDial(meterSelR, 0, 2, 1, 1);
@@ -219,7 +219,7 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
     setupDial(balanceTrimR, -50, 50, 0.1, 0);
     setupDial(zeroTrimR, -1, 1, 0.001, 0);
     setupDial(inputGainR, 0, 20, 1, 13);
-    setupDial(thresholdR, 0, 10, 0.01, 0);
+    setupDial(thresholdR, 0, 10, 0.01, 10);
     setupDial(timeConstantR, 0, 5, 1, 2);
     setupDial(modeSelector, 0, 1, 1, 0);
 
