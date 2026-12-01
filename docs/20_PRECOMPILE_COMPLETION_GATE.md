@@ -1,0 +1,85 @@
+# 20 — PRE-COMPILE COMPLETION GATE
+
+## Rule
+
+Do not start a new Windows VST3 build merely because the source has changed. First close the functional audit and the visual review. The final build is a validation gate after the implementation is frozen, not the normal development loop.
+
+The current development work is on `dev/precompile-finalization`. The branch is intentionally not covered by the `main`-only build workflows while the design is being completed.
+
+## Front-panel parameter audit
+
+| Control | APVTS parameter | GUI attachment | DSP destination | Current status / caveat |
+|---|---|---|---|---|
+| LEFT input gain | `inGainL` | Slider | Channel A input attenuation | Connected; physical direction still inferred |
+| RIGHT input gain | `inGainR` | Slider | Channel B input attenuation | Connected; physical direction still inferred |
+| LEFT-LAT threshold | `acThrL` | Slider | Channel A sidechain gain | Connected; linear taper inferred; default 10 = full clockwise |
+| RIGHT-VERT threshold | `acThrR` | Slider | Channel B sidechain gain | Connected; linear taper inferred; default 10 = full clockwise |
+| LEFT time constant | `timeCL` | Six-position slider | Channel A timing network | Connected; absolute attack/release mismatch remains |
+| RIGHT time constant | `timeCR` | Six-position slider | Channel B timing network | Connected; right-side schematic values still need separate tracing |
+| LEFT metering | `meterL` | BAL / ZERO / BAL selector | Bank A / differential / bank B meter source | Connected; meter movement scale uncalibrated |
+| RIGHT metering | `meterR` | BAL / ZERO / BAL selector | Bank A / differential / bank B meter source | Connected; meter movement scale uncalibrated |
+| LEFT BAL trim | `balanceL` | Small front screwdriver trim | Differential plate-current balance | Connected to meter-bank model; audio-path asymmetry not modeled |
+| LEFT ZERO trim | `zeroL` | Small front screwdriver trim | Meter null offset | Connected; normalized offset, not physical potentiometer resistance |
+| RIGHT BAL trim | `balanceR` | Small front screwdriver trim | Differential plate-current balance | Connected to meter-bank model; audio-path asymmetry not modeled |
+| RIGHT ZERO trim | `zeroR` | Small front screwdriver trim | Meter null offset | Connected; normalized offset, not physical potentiometer resistance |
+| Mode selector | `mode` | Two-position lever | L/R or lateral/vertical matrix routing | Connected; exact S301 winding topology remains inferred |
+| Power | `power` | Mechanical toggle with pilot lamp | 10 ms wet/dry crossfade | Connected in source; click-free behavior not yet measured |
+
+## DSP completion gate
+
+- [x] Input gain and AC-threshold parameter changes have a 5 ms one-pole smoothing stage.
+- [x] POWER transitions use a 10 ms linear crossfade instead of an instantaneous bypass.
+- [x] Nonlinear meter-current calculations are moved out of the audio callback and run from the editor timer.
+- [x] The audio callback does not allocate memory in the current limiter path.
+- [ ] Verify all controls against the original manual and schematic, including direction, taper, ranges and six time-constant semantics.
+- [ ] Resolve the input gain 7 dB / approximately 10 dB attenuation discrepancy.
+- [ ] Establish the physical AC threshold control law across manual curves; current linear taper is an inference.
+- [ ] Reconcile time-constant attack/release figures with the manual; do not treat ordering-only agreement as full calibration.
+- [ ] Complete the nonlinear audio path and transformer/sidechain models, or explicitly freeze and label any remaining approximations before release.
+- [ ] Validate L/R and L/V matrix behavior with mono, dual-mono, in-phase and out-of-phase test signals.
+- [ ] Test automation, preset/state save-restore, sample-rate changes, denormals, NaN/Inf input and long-duration stability.
+- [ ] Measure aliasing and decide whether oversampling is required.
+
+## GUI completion gate
+
+- [x] Two vertically stacked analog meters on the left.
+- [x] Cream meter faces, dark mechanical housings and moving needles.
+- [x] Meter selector rendered as a three-position BAL / ZERO / BAL control.
+- [x] ZERO trim positioned left and BALANCE trim positioned right beneath each meter selector.
+- [x] Input gain scales show 0–20; threshold scales show 0–10; time constant selectors show 1–6.
+- [x] Time-constant knobs are visually smaller than the main gain/threshold knobs.
+- [x] Mode selector is a two-position hardware lever at the right.
+- [x] POWER is a mechanical toggle with a pilot lamp at the left.
+- [x] CRAY LDR wordmark occupies the original lower-panel brand position; no Fairchild wordmark is reproduced.
+- [x] Resizing preserves the 1200:640 design aspect ratio instead of stretching controls.
+- [ ] Render the JUCE editor and inspect an actual screenshot at minimum, default and maximum sizes.
+- [ ] Compare all control centers, relative sizes, labels and panel proportions against a high-resolution original front photograph.
+- [ ] Check that no labels, tick marks, trimmers or controls overlap at any supported size.
+- [ ] Check host scaling at 100%, 125%, 150% and 200% Windows display scaling.
+- [ ] Confirm mouse hit areas, double-click reset, automation feedback and preset restore for every control.
+- [ ] Finalize the logo lettering, panel finish, meter illumination, screws and small hardware details after the rendered review.
+
+## Final validation gate — only after all above items are closed
+
+1. Build Windows x64 VST3 with pinned JUCE 8.0.6 and MSVC.
+2. Build all standalone DSP tests and the calibration tool.
+3. Run CTest and every numerical regression test.
+4. Run Steinberg VST3 validator.
+5. Install and load in FL Studio 26 on Windows.
+6. Install and load in Cubase 13 on Windows.
+7. Test stereo routing, automation, preset save/restore, bypass transitions and CPU load.
+8. Archive the exact source commit, build log, test logs and VST3 artifact.
+
+## Reporting rule
+
+Report separately:
+- Implemented in source.
+- Static code review completed.
+- Compiled.
+- Unit/regression tests passed.
+- VST3 validator passed.
+- Loaded and tested in FL Studio.
+- Loaded and tested in Cubase.
+- Compared against real Fairchild 670 hardware.
+
+Never collapse these into a single claim such as “fully verified”.
