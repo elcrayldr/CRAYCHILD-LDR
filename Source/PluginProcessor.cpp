@@ -80,11 +80,13 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
             lat = chA.process (lat);
             vert = chB.process (vert);
             matrix.decode (lat, vert, wetL, wetR);
+            matrix.applySeparation (wetL, wetR, true);
         }
         else
         {
             wetL = chA.process (dryL);
             wetR = chB.process (dryR);
+            matrix.applySeparation (wetL, wetR, false);
         }
 
         // Linear 10 ms crossfade prevents a discontinuity when the front-panel power switch is used.
