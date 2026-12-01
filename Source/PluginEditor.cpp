@@ -400,16 +400,6 @@ void Fairchild670Editor::paint(Graphics& g)
     for (int x = 26; x < 1170; x += 7)
         g.drawVerticalLine(roundToInt(x * sx), roundToInt(22 * sy), roundToInt(616 * sy));
 
-    g.setColour(Colour(0xffd8d5ca));
-    g.setFont(Font(25.0f * sy, Font::bold));
-    g.drawFittedText("CRAY LDR", roundToInt(440*sx), roundToInt(27*sy), roundToInt(300*sx), roundToInt(34*sy),
-                     Justification::centred, 1);
-    g.setColour(Colour(0xffb8b8af));
-    g.setFont(Font(11.0f * sy, Font::bold));
-    g.drawFittedText("FAIRCHILD 670  /  STEREO LIMITING AMPLIFIER",
-                     roundToInt(360*sx), roundToInt(61*sy), roundToInt(460*sx), roundToInt(20*sy),
-                     Justification::centred, 1);
-
     g.setColour(Colour(0xffb7b6ac));
     g.setFont(Font(13.0f * sy, Font::bold));
     g.drawFittedText("LEFT-LAT", roundToInt(260*sx), roundToInt(113*sy), roundToInt(600*sx), roundToInt(20*sy),
@@ -470,15 +460,17 @@ void Fairchild670Editor::paint(Graphics& g)
                      roundToInt(935*sx), roundToInt(405*sy), roundToInt(165*sx), roundToInt(18*sy),
                      Justification::centred, 1);
 
-    g.setColour(Colour(0xff8e918a));
-    g.setFont(Font(8.5f * sy));
-    g.drawFittedText("DC THRESHOLD IS AN INTERNAL SERVICE ADJUSTMENT  /  BALANCE + ZERO ARE FRONT TRIMS",
-                     roundToInt(335*sx), roundToInt(588*sy), roundToInt(540*sx), roundToInt(14*sy),
+    // Replace the original Fairchild wordmark in its lower-panel position.
+    g.setColour(Colour(0xffc54a38));
+    g.setFont(Font(23.0f * sy, Font::bold | Font::italic));
+    g.drawFittedText("CRAY LDR", roundToInt(485*sx), roundToInt(565*sy), roundToInt(205*sx), roundToInt(30*sy),
                      Justification::centred, 1);
-    g.setColour(Colour(0xff777d7c));
-    g.drawFittedText("CRAY LDR  •  ANALOG MODEL  •  BUILD 0.1",
-                     roundToInt(900*sx), roundToInt(588*sy), roundToInt(240*sx), roundToInt(14*sy),
-                     Justification::centredRight, 1);
+    g.setColour(Colour(0xffc7c1b2));
+    g.setFont(Font(8.5f * sy, Font::bold));
+    g.drawFittedText("STEREO LIMITING AMPLIFIER", roundToInt(700*sx), roundToInt(576*sy), roundToInt(180*sx), roundToInt(14*sy),
+                     Justification::centred, 1);
+    g.drawFittedText("MODEL 670", roundToInt(905*sx), roundToInt(576*sy), roundToInt(130*sx), roundToInt(14*sy),
+                     Justification::centred, 1);
 }
 
 void Fairchild670Editor::resized()
