@@ -53,7 +53,7 @@ void Fairchild670Processor::prepareToPlay (double s, int samplesPerBlock)
 
     // Only the nonlinear experimental tube path requires 8x FIR oversampling.
     // The legacy static path stays zero-latency and avoids unnecessary CPU load.
-    if (cal.tubePathEnabled >= 0.5) {
+    if (std::isfinite(cal.tubePathEnabled) && cal.tubePathEnabled >= 0.5 && cal.tubePathEnabled <= 1.0) {
         oversampling = std::make_unique<juce::dsp::Oversampling<float>>(
             2, oversamplingOrder,
             juce::dsp::Oversampling<float>::filterHalfBandFIREquiripple,
