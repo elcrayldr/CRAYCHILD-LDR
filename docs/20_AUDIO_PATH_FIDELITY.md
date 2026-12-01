@@ -48,7 +48,7 @@ Limit:
 - Run all standalone DSP tests, including the new BALANCE trim test.
 - Verify that all four limiter instances receive the correct channel trim and that changing BALANCE produces no clicks or block-boundary discontinuity.
 - Validate the new transformer state-space implementation in the final Windows/DSP test pass; then parameterise a clearly identified DAFx-12 research profile and keep it separate from original-unit data.
-- Validate the opt-in `TubeLimiterPath` regression test, then replace the provisional input/output scales and 10 kΩ load placeholder with a defensible T101/T102 model; add transformer loading and cathode-bypass dynamics before considering it as the default audio path.
+- Validate the opt-in `TubeLimiterPath` regression test, then replace the provisional input/output scales with a fully coupled T101/T102 model and verify the provisional 20 kΩ plate load against the original pin/tap connection; add transformer loading and cathode-bypass dynamics before considering it as the default audio path.
 - Measure the implemented 8× FIR oversampling path for alias rejection, latency reporting in FL Studio/Cubase and CPU cost. Do not select a lower factor without comparative spectral measurements.
 - Measure THD and frequency response only after the nonlinear audio path and transformer data are implemented; current values must not be represented as original-unit specifications.
 - Load and audition in FL Studio 26 and Cubase 13. No DAW validation is claimed by this document.
