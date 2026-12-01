@@ -45,7 +45,7 @@ struct DafxTubePort
         for (int n = 0; n < 24; ++n)
         {
             const double singleCurrent = Tube6386GE::ip(vak, vg);
-            const double ia = parallelSections * singleCurrent;
+            const double ia = currentMultiplicity * singleCurrent;
             const double f = vak + 2.0 * r0 * ia - a;
             out.iterations = n + 1;
             out.residual = f;
@@ -60,7 +60,7 @@ struct DafxTubePort
             }
 
             if (f > 0.0) hi = vak; else lo = vak;
-            const double derivative = 1.0 + 2.0 * r0 * parallelSections * Tube6386GE::gp(vak, vg);
+            const double derivative = 1.0 + 2.0 * r0 * currentMultiplicity * Tube6386GE::gp(vak, vg);
             double candidate = (derivative > 0.0 && std::isfinite(derivative))
                              ? vak - f / derivative
                              : 0.5 * (lo + hi);
@@ -71,7 +71,7 @@ struct DafxTubePort
 
         // Return the bounded final iterate for diagnostics, but do not claim convergence.
         out.vak = vak;
-        out.ia = parallelSections * Tube6386GE::ip(vak, vg);
+        out.ia = currentMultiplicity * Tube6386GE::ip(vak, vg);
         out.reflectedWave = vak - 2.0 * r0 * out.ia;
         out.residual = vak + 2.0 * r0 * out.ia - a;
         out.converged = std::fabs(out.residual) < 1.0e-5;
