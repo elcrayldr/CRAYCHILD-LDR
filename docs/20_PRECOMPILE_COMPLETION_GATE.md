@@ -27,6 +27,8 @@ The current development work is on `dev/precompile-finalization`. The branch is 
 
 ## DSP completion gate
 
+- [x] Static source audit: all 14 APVTS parameters have matching GUI attachments and are read by the processor; no missing or orphan attachments.
+- [x] Static editor audit: all 16 visible controls/components are added to the editor and receive explicit bounds in `resized()`.
 - [x] Input gain and AC-threshold parameter changes have a 5 ms one-pole smoothing stage.
 - [x] POWER transitions use a 10 ms linear crossfade instead of an instantaneous bypass.
 - [x] Nonlinear meter-current calculations are moved out of the audio callback and run from the editor timer.
