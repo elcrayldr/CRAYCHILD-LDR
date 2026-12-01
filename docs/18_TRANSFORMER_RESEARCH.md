@@ -45,10 +45,11 @@ Reference: https://bench.swellamps.com/compressor-varimu-stereo-1959/
 
 - The present `zpp=10 kohm` value in `Calibration.h` remains an UNKNOWN model placeholder. The 60 kohm CT value of Sowter 8344E is a replacement design datum, not proof of the original T102 load. Do not change `zpp` solely on that basis.
 - No transformer saturation curve, B-H loop, core area/stack, primary DCR, secondary DCR, magnetising inductance, leakage inductance or interwinding capacitance is yet established well enough for a faithful nonlinear transformer model.
+- Accordingly, the default DSP deliberately does not add transformer coloration. This is not an omission disguised as a model: it avoids inventing frequency response, saturation, phase shift or loss that the Fairchild manual does not specify. The schematic's transformer locations and 600-ohm system interfaces are documented, but they are insufficient to derive each transformer's transfer function.
 - T101 and T103 have reported winding/core details that can guide a later parameterised model, but the winding connections must be reconciled with the schematic first.
 - T102 has a reported winding section count and core description, but not a verified winding connection.
 - T104 has the weakest original electrical evidence; its replacement's 10 kohm CT / 600 ohm interface must remain a replacement reference only.
-- Until a transformer is measured or its winding/pin topology is fully resolved, the safe implementation is to keep transformer behavior ideal/provisional and expose any experimental model as explicitly non-default. Do not add arbitrary saturation, low-frequency roll-off or HF resonance merely to make the plugin sound coloured.
+- Until a transformer is measured or its winding/pin topology is fully resolved, the safe implementation is to keep transformer behavior ideal (unity transfer in the digital signal path) and expose any experimental model as explicitly non-default. Do not add arbitrary saturation, low-frequency roll-off or HF resonance merely to make the plugin sound coloured.
 
 ## References
 
