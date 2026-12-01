@@ -14,7 +14,7 @@
 13. 6386 symbols: confirm that "V101A V102A" means two A halves in parallel by reading the heater/cathode wiring; electrode names need the 6386 datasheet.
 14. Right channel input side of S301 decks not cross-checked against left.
 15. PARTIALLY RESOLVED (primary source located): General Electric 6386 datasheet ET-T1113, dated August 21, 1953, contains original-manufacturer average plate characteristics for each section and cascode plate curves on page 5, plus transfer curves on page 4. The curves are now available for pixel digitisation; the current Tube6386 fit has NOT yet been recalibrated against them. Source: https://frank.pocnet.net/sheets/142/6/6386.pdf
-16. Raffensperger full paper not yet read (only abstract); read before critiquing its simplifications.
+16. RESOLVED: Raffensperger DAFx-12 full paper reviewed. It gives a published GE-curve-fitted 6386 equation, a WDF signal-amplifier model, transformer equivalent-circuit parameter hypotheses, and a simplified sidechain. Its values remain a research model, not factory transformer specifications; see docs/18 and docs/20.
 17. GPL v2 status of Wavechild670: affects any reuse of its code or tube model. Legal review.
 18. RESOLVED (secondary source): V301 "6234" is a misprint of GZ34; Radiomuseum notes the same.
 19. Radiomuseum lists 19 tubes; manual (p.5) lists 20 (8+1+1+2+2+1+4+1) and the schematic matches 20. Treat Radiomuseum as an error.
