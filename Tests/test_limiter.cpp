@@ -162,6 +162,29 @@ int main() {
               "integrated tube path: balanced H2 cancels and BALANCE trim generates measurable H2");
     }
 
+    // BALANCE automation must not create a sample discontinuity in the tube path.
+    {
+        Calibration tubeCal; tubeCal.tubePathEnabled = 1.0;
+        LimiterChannel tube; tube.prepare(fs, tubeCal); tube.setControls(13, 0.0, 3, 0.0);
+        const double peakIn = 0.1;
+        double previous = 0.0, stableMaxStep = 0.0, transitionMaxStep = 0.0;
+        const int stableSamples = static_cast<int>(0.1 * fs);
+        for (int n = 0; n < stableSamples; ++n) {
+            const double y = tube.process(peakIn * std::sin(2.0 * kPi * 750.0 * n / fs));
+            if (n > 1000) stableMaxStep = std::max(stableMaxStep, std::fabs(y - previous));
+            previous = y;
+        }
+        tube.setControls(13, 0.0, 3, 50.0);
+        for (int n = 0; n < stableSamples; ++n) {
+            const double phaseSample = stableSamples + n;
+            const double y = tube.process(peakIn * std::sin(2.0 * kPi * 750.0 * phaseSample / fs));
+            transitionMaxStep = std::max(transitionMaxStep, std::fabs(y - previous));
+            previous = y;
+        }
+        CHECK(stableMaxStep > 1e-5 && transitionMaxStep < stableMaxStep * 2.0,
+              "BALANCE automation: 5 ms smoothing avoids a large sample discontinuity");
+    }
+
     // The output transformer blocks DC; the experimental path has a 5 Hz safety blocker.
     {
         Calibration tubeCal; tubeCal.tubePathEnabled = 1.0;
