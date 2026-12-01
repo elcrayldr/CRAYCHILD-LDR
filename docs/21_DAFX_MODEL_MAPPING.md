@@ -70,7 +70,7 @@ The paper treats the AC threshold control as an effective voltage-divider ratio 
 - Vdiff = |Vstage3| - previous Vsc
 - Bridge current and current saturation from Eqs. 12–14.
 
-The candidate code accepts VRload from a future sidechain input-transformer model. It does not invent the transformer gain or loading. The timing-network current-source method currently uses backward-Euler integration; DAFx-12 uses bilinear/WDF discretization, so this numerical difference must be measured and resolved before integration.
+The candidate code accepts VRload from a future sidechain input-transformer model. It does not invent the transformer gain or loading. The timing-network current-source method now uses trapezoidal/bilinear companion models for CT, CU and CV, matching the paper's discretization family. It still needs numerical comparison against the paper's time-domain traces and the manual release criteria.
 
 ## Timing network cross-check
 
