@@ -77,6 +77,25 @@ int main() {
     CHECK(a26Model.prepare(96000.0, a26),
           "UTC A-26 profile prepares with explicitly supplied unknown parasitics");
 
+    // UTC Y-6431 measured control-input ratio and reported ~10 H.
+    const auto y6431 = TransformerProfiles::utcY6431ControlInput(
+        600.0, 55300.0, 10.0, 100.0, 1.0e-3, 100.0e-6, 100.0e-12, 100000.0);
+    CHECK(std::fabs(y6431.turnsRatioNsOverNp - 9.7) < 1e-12
+          && std::fabs(y6431.magnetisingH - 10.0) < 1e-12,
+          "UTC Y-6431 profile preserves the reported 1:9.7 ratio and ~10 H");
+    TransformerModel y6431Model;
+    CHECK(y6431Model.prepare(96000.0, y6431),
+          "UTC Y-6431 profile prepares with explicitly supplied unknown parasitics");
+
+    // Chicago PSO-150 catalogue ratio; magnetising inductance and DCR remain caller-supplied.
+    const auto pso150 = TransformerProfiles::chicagoPSO150ControlOutput(
+        2000.0, 600.0, 100.0, 3.0, 1.0e-3, 100.0e-6, 100.0e-12, 100000.0, 10.0);
+    CHECK(std::fabs(pso150.turnsRatioNsOverNp - 1.0 / 3.94) < 1e-12,
+          "Chicago PSO-150 profile derives the published 3.94:1 step-down ratio");
+    TransformerModel pso150Model;
+    CHECK(pso150Model.prepare(96000.0, pso150),
+          "Chicago PSO-150 profile prepares with explicitly supplied unknown parasitics");
+
     // The DAFx-12 profiles are kept separate from original Fairchild factory data.
     const auto dafxIn = TransformerProfiles::dafx12SignalInput(600.0, 100000.0);
     const auto dafxOut = TransformerProfiles::dafx12SignalOutput(10000.0, 600.0);
