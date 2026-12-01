@@ -215,18 +215,21 @@ int main() {
     {
         DafxTransformerCoreParams params;
         params.secondaryLoad = 100000.0;
-        DafxInputTransformer inputTransformer(9.0);
-        const bool prepared = inputTransformer.prepare(48000.0, params, 600.0, 1360.0);
-        bool finite = prepared;
-        double energy = 0.0;
+        DafxInputTransformer tableLiteralRatio(9.0);
+        DafxInputTransformer stepUpRatio(1.0 / 9.0);
+        const bool preparedA = tableLiteralRatio.prepare(48000.0, params, 600.0, 1360.0);
+        const bool preparedB = stepUpRatio.prepare(48000.0, params, 600.0, 1360.0);
+        bool finite = preparedA && preparedB;
+        double energyA = 0.0, energyB = 0.0;
         for (int n = 0; n < 48000; ++n) {
             const double x = 0.1 * std::sin(2.0 * 3.14159265358979323846 * 997.0 * n / 48000.0);
-            const double y = inputTransformer.process(x);
-            finite = finite && std::isfinite(y);
-            if (n > 24000) energy += y * y;
+            const double yA = tableLiteralRatio.process(x);
+            const double yB = stepUpRatio.process(x);
+            finite = finite && std::isfinite(yA) && std::isfinite(yB);
+            if (n > 24000) { energyA += yA * yA; energyB += yB * yB; }
         }
-        CHECK(finite && energy > 1.0e-12,
-              "DAFx input transformer: WDF tree remains finite and transfers a 997 Hz signal");
+        CHECK(finite && energyA > 1.0e-12 && energyB > 1.0e-12,
+              "DAFx input transformer: both documented ratio conventions remain finite and transfer signal");
     }
 
     // 1. Tube fit vs reissue datasheet points
