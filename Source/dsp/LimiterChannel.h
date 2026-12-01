@@ -8,10 +8,11 @@
 #include <cmath>
 #include <algorithm>
 
-// One limiter channel: feedback topology (sidechain taps the OUTPUT, as the T102 secondary tap suggests, INFERRED).
-//   out = in * 10^((netGain - GR(Vc))/20);  Vs = max(0, k*|out_volts| - Vdc);  Vc = TimingNetwork(Vs);  GR = stage.grDb(Vc)
-// CALIBRATED against manual curve 3 (k, Vdc) and attack (rSrc effective fit; not measured hardware impedance).
-// NOT modeled yet: transformer nonlinearity/frequency response, tube distortion in the audio path, sidechain amplifier dynamics.
+// One limiter channel. Default mode retains the calibrated static gain-law path.
+// Optional calibration.cfg tubePathEnabled=1 selects the instantaneous 6386
+// differential path and output-feedback timing network (experimental).
+// Neither path yet models measured transformer dynamics or the complete sidechain
+// amplifier. The tube path uses provisional output scaling and a placeholder T102 load.
 namespace f670 {
 class LimiterChannel {
 public:
