@@ -12,9 +12,10 @@ namespace f670 {
 // each bank, unlike the older static small-signal gain law.
 //
 // Deliberately NOT yet a complete Fairchild signal amplifier: the T101/T102
-// transformer networks, inter-bank cathode bypass capacitor, plate-to-plate
-// load-line coupling and measured input/output voltage calibration are not
-// included here. The output is differential plate current in amperes, not
+// transformer networks, inter-bank cathode bypass capacitor and measured
+// input/output voltage calibration are not included here. An optional static
+// plate-to-plate load-line term can be supplied, but has no default because
+// the original T102 load remains unknown. The output is differential plate current in amperes, not
 // calibrated audio volts. Keep this core isolated until those blocks are
 // connected and validated.
 class PushPullAudioStage {
