@@ -29,7 +29,7 @@ I_a = rac{p_1 V_{ak}^{p_2}}
 {(p_3-p_4V_{gk})^{p_5},[p_6+exp(p_7V_{ak}-p_8V_{gk})]}
 ]
 
-with the eight parameters from DAFx-12 Table 1. The fitted data points are taken from the original GE 6386 datasheet. The candidate is bounded to the manufacturer's 0–300 V plate-voltage range and -70–0 V grid-voltage range.
+with the eight parameters from DAFx-12 Table 1. The fitted data points are taken from the original GE 6386 datasheet. The candidate is bounded to the manufacturer's 0–300 V plate-voltage range and -50–0 V fitted grid-voltage range.
 
 The current `Tube6386.h` model remains active until the complete signal-stage topology is replaced and validated. Do not change the active tube model in isolation: the current `PushPullStage` has a simplified bias/load equation that is not the DAFx WDF topology.
 
