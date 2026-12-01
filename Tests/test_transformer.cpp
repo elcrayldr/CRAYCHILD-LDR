@@ -40,6 +40,7 @@ int main() {
     TransformerModel t;
     CHECK(t.prepare(48000.0, p) && t.isPrepared(),
           "transformer equivalent: valid parameter set prepares");
+    const double gain20 = sineGainDb(t, 48000.0, 20.0);
     const double gain1k = sineGainDb(t, 48000.0, 1000.0);
     const double gain10k = sineGainDb(t, 48000.0, 10000.0);
     std::printf("linear transformer test case: 1 kHz %.2f dB, 10 kHz %.2f dB\n", gain1k, gain10k);
