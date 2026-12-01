@@ -51,7 +51,6 @@ The current development work is on `dev/precompile-finalization`. The branch is 
 - [ ] Complete the nonlinear audio path and transformer/sidechain models, or explicitly freeze and label any remaining approximations before release.
 - [ ] Validate L/R and L/V matrix behavior with mono, dual-mono, in-phase and out-of-phase test signals.
 - [ ] Test automation, preset/state save-restore, sample-rate changes, denormals, NaN/Inf input and long-duration stability.
-- [ ] Measure aliasing and decide whether oversampling is required.
 
 ## GUI completion gate
 
