@@ -88,8 +88,8 @@ public:
         const double output = rawOutput - dcBlockX1 + dcBlockR * dcBlockY1;
         dcBlockX1 = rawOutput;
         dcBlockY1 = output;
-        const double detectorOpenCircuit = std::max(
-            0.0, k * std::fabs(output) * vOut27 - cal.tubeVdc);
+        const double detectorOpenCircuit = std::clamp(
+            std::max(0.0, k * std::fabs(output) * vOut27 - cal.tubeVdc), 0.0, 160.0);
         const double vc = net.step(detectorOpenCircuit, dt);
         lastVc = std::isfinite(vc) ? std::clamp(vc, 0.0, 160.0) : 0.0;
         return std::isfinite(output) ? output : 0.0;
