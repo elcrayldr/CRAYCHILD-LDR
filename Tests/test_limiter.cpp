@@ -50,8 +50,8 @@ int main() {
         }
         std::printf("pos %d: GR before release %.1f dB, time to 1 dB GR %.2f s (manual %.1f s from 10 dB)\\n",
                     pos, gr0, t, man[pos]);
-        CHECK(gr0 >= 8.0 && gr0 <= 12.0 && t >= 0.0,
-              "release test: start near 10 dB GR and reach 1 dB GR within 15 seconds");
+        CHECK(gr0 >= 8.0 && gr0 <= 12.0 && t >= man[pos] * 0.5 && t <= man[pos] * 1.6,
+              "release test: start near 10 dB GR and recover to 1 dB within +/- a broad 60% tolerance");
     }
     // Runtime AC-threshold changes are smoothed over 5 ms, not stepped in one sample.
     {
