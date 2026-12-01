@@ -42,6 +42,28 @@ public:
         return vc;
     }
 
+    // DAFx-12 Fig. 8 current-source form. The sidechain amplifier/bridge supplies Isc
+    // directly into CT || RT and the switched series-RC branches.
+    double stepCurrent(double isc, double dt)
+    {
+        if (!std::isfinite(dt) || dt <= 0.0) return vc;
+        if (!std::isfinite(isc)) isc = 0.0;
+        isc = std::max(0.0, isc);
+
+        const double gl = 1.0 / 220e3 + gExtra;
+        double geffSum = 0.0, num = 0.0;
+        double a1 = 0.0, a2 = 0.0, g1 = 0.0, g2 = 0.0;
+        if (hasB1) { a1 = dt / (cB1 * rB1); g1 = 1.0 / (rB1 * (1.0 + a1)); geffSum += g1; num += g1 * vb1; }
+        if (hasB2) { a2 = dt / (cB2 * rB2); g2 = 1.0 / (rB2 * (1.0 + a2)); geffSum += g2; num += g2 * vb2; }
+
+        const double cOverDt = cDirect / dt;
+        const double vn = (cOverDt * vc + num + isc) / (cOverDt + gl + geffSum);
+        if (hasB1) vb1 = (vb1 + a1 * vn) / (1.0 + a1);
+        if (hasB2) vb2 = (vb2 + a2 * vn) / (1.0 + a2);
+        vc = std::isfinite(vn) ? std::max(0.0, vn) : 0.0;
+        return vc;
+    }
+
     double totalDirectC() const { return cDirect; }
 
 private:
