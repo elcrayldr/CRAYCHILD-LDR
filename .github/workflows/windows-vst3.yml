@@ -1,13 +1,6 @@
 name: Windows VST3 build
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "CMakeLists.txt"
-      - "Source/**"
-      - "Tests/**"
-      - ".github/workflows/windows-vst3.yml"
   workflow_dispatch:
 
 permissions:
