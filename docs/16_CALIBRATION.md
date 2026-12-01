@@ -31,6 +31,7 @@ This document records the calibration parameters consumed by the DSP. A numerica
 - Curve digitisation uncertainty is approximately ±0.3 dB according to the current project notes.
 - `rSrc` depends on the selected attack-time measurement criterion and burst level. Do not label 200 ohm as the physical source impedance.
 - The legacy active tube model is fitted to Tung-Sol 6386 reissue typical data at 100 V. Its plate-voltage dependence away from 100 V is extrapolated. The opt-in tube path uses the separate Raffensperger DAFx-12 equation fitted to GE ET-T1113 curves, but its complete circuit mapping remains provisional.
+- The experimental tube-path static-equilibrium fit is approximately 0.19 dB RMS against the 12 curve-3 points after normalising output to unity at -5 dBm and fitting `tubeK`/`tubeVdc`. This is a calibration fit, not independent validation or a time-domain/DAW result.
 - The experimental tube-path fit is conditional on `zpp=10 kΩ`, `tubeGridDrive=2.72`, `rk=730 Ω` and the current GE-fitted tube equation. Changing any of these requires refitting `tubeOutputScale`, `tubeK` and `tubeVdc` against the reference curve.
 - Transformer turns ratios, inductances, winding resistances, leakage inductance and core characteristics are not specified by the available manual data. Do not invent these values.
 
