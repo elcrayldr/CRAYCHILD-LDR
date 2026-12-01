@@ -72,6 +72,22 @@ The current development work is on `dev/precompile-finalization`. The branch is 
 - [ ] Confirm mouse hit areas, double-click reset, automation feedback and preset restore for every control.
 - [ ] Finalize the logo lettering, panel finish, meter illumination, screws and small hardware details after the rendered review.
 
+## WDF and transformer integration gate
+
+- [x] Two-pass WDF series, parallel and matched-transformer tree nodes added.
+- [x] WDF RC divider analytic step-response regression test added.
+- [x] DAFx-12 non-ideal transformer core and signal-input wrapper added.
+- [x] DAFx-12 signal-input, signal-output and sidechain-input parameter sets added.
+- [ ] Compile and execute all WDF node, RC divider and transformer smoke tests.
+- [ ] Compare transformer frequency/phase response against DAFx-12 figures, not merely finite-output smoke tests.
+- [ ] Resolve the signal-input transformer ratio convention against the original schematic.
+- [ ] Trace the original tube pins and reconcile DAFx multiplier two with four triode sections per push/pull half.
+- [ ] Implement the four-coil sidechain output transformer and tertiary feedback winding.
+- [ ] Integrate transformer and nonlinear tube ports into the active signal path.
+- [ ] Replace the legacy ZERO effective-CV shift with the actual grid-bias network in the WDF stage.
+- [ ] Connect BALANCE to push/pull branch asymmetry in the audio path; it currently affects the meter-bank model only.
+- [ ] Calibrate the meter movement, shunt and absolute plate-current/VU scale.
+
 ## Final validation gate — only after all above items are closed
 
 1. Build Windows x64 VST3 with pinned JUCE 8.0.6 and MSVC.
