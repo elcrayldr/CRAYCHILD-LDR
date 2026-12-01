@@ -17,9 +17,9 @@ This document records the calibration parameters consumed by the DSP. A numerica
 | `rk` | 730 ohm | INFERRED | R103 680 ohm plus half of R105 100 ohm |
 | `tubePathEnabled` | 0 | OPT-IN | 0 keeps the legacy calibrated gain-law path; 1 enables the experimental instantaneous 6386 feedback path |
 | `tubeGridDrive` | 38.7298 V/FS | INFERRED / PROVISIONAL | 24.524 V/FS × sqrt(30 kΩ / 600 Ω) × 10^(-7/20) ÷ 2; assumes reversed T101 A-26, 7 dB default input pad and one CT half-winding per bank |
-| `tubeOutputScale` | 25.1086 digital peak/A | FITTED / PROVISIONAL | Output scaling fitted to unity at -5 dBm; absorbs unmodelled T102 ratio/loss and is not a measured transformer gain |
-| `tubeK` | 61.1034 | FITTED | Sidechain gain fitted to manual curve 3 with the instantaneous tube path |
-| `tubeVdc` | 79.6354 V | FITTED | Effective DC offset fitted to manual curve 3 with the instantaneous tube path |
+| `tubeOutputScale` | 30.3778 digital peak/A | FITTED / PROVISIONAL | Output scaling fitted to unity at -5 dBm; absorbs unmodelled T102 ratio/loss and is not a measured transformer gain |
+| `tubeK` | 61.7957 | FITTED | Sidechain gain fitted to manual curve 3 with the instantaneous tube path |
+| `tubeVdc` | 79.5012 V | FITTED | Effective DC offset fitted to manual curve 3 with the instantaneous tube path |
 | `balanceL`, `balanceR` | 0 ohm | PROVISIONAL | Front-panel R105/R205 balance screwdriver trim from centre; ±50 ohm equivalent range |
 | `zeroL`, `zeroR` | 0 | PROVISIONAL | Internal meter null offset normalised to idle plate current; not a physical resistance value |
 
@@ -76,9 +76,9 @@ rk=730
 # Experimental path is disabled by default; set to 1 only for A/B evaluation.
 tubePathEnabled=0
 tubeGridDrive=38.7298
-tubeOutputScale=25.1086
-tubeK=61.1034
-tubeVdc=79.6354
+tubeOutputScale=30.3778
+tubeK=61.7957
+tubeVdc=79.5012
 ```
 
 To A/B the experimental nonlinear tube path, change only `tubePathEnabled=1` and reload the plugin so `prepareToPlay` reads the file. It affects all four internal channel instances (L/R and L/V). Keep a copy of the default file; this mode is experimental and may not yet be stable enough for production sessions.
