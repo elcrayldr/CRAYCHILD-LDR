@@ -10,6 +10,7 @@
 #include <sstream>
 #include <cstring>
 using namespace f670;
+static constexpr double kPi = 3.14159265358979323846;
 typedef std::vector<std::pair<double,double>> Pts;
 static Pts load(const char* p) { Pts v; std::ifstream f(p); std::string l; std::getline(f, l); while (std::getline(f, l)) { double a, b; char c; std::istringstream s(l); if (s >> a >> c >> b) v.push_back({a, b}); } return v; }
 static double rms(const StaticLaw& L, const Pts& P, double k, double vd) { double s = 0; for (auto& p : P) { double e = L.outDbm(p.first, k, vd) - p.second; s += e * e; } return std::sqrt(s / P.size()); }
@@ -57,14 +58,14 @@ int main(int argc, char** argv) {
             for (int pos = 1; pos <= 6; ++pos) { if (pos == 4) continue;   // anomaly, excluded from the fit
                 Calibration c; c.rSrc = rs; LimiterChannel ch; ch.prepare(fs, c); ch.setControls(13, 10.0, pos);
                 double a = std::pow(10.0, (20.0 - 27.0) / 20.0); long N = (long)(0.05 * fs); std::vector<double> g(N);
-                for (long i = 0; i < N; ++i) { ch.process(a * std::sin(2 * M_PI * 1000.0 * i / fs)); g[i] = ch.grDbNow(); }
+                for (long i = 0; i < N; ++i) { ch.process(a * std::sin(2 * kPi * 1000.0 * i / fs)); g[i] = ch.grDbNow(); }
                 double fin = g[N - 1], t = 0; for (long i = 0; i < N; ++i) if (g[i] >= 0.9 * fin) { t = i / fs * 1000; break; }
                 double e = t - tgt[pos - 1]; se += e * e; ++n; }
             double r = std::sqrt(se / n); if (r < bestE) { bestE = r; bestR = rs; } }
         std::printf("best rSrc = %.0f ohm, rms attack error = %.3f ms (positions 1,2,3,5,6)\n", bestR, bestE);
         for (int pos = 1; pos <= 6; ++pos) { Calibration c; c.rSrc = bestR; LimiterChannel ch; ch.prepare(fs, c); ch.setControls(13, 10.0, pos);
             double a = std::pow(10.0, (20.0 - 27.0) / 20.0); long N = (long)(0.05 * fs); std::vector<double> g(N);
-            for (long i = 0; i < N; ++i) { ch.process(a * std::sin(2 * M_PI * 1000.0 * i / fs)); g[i] = ch.grDbNow(); }
+            for (long i = 0; i < N; ++i) { ch.process(a * std::sin(2 * kPi * 1000.0 * i / fs)); g[i] = ch.grDbNow(); }
             double fin = g[N - 1], t = 0; for (long i = 0; i < N; ++i) if (g[i] >= 0.9 * fin) { t = i / fs * 1000; break; }
             std::printf("  pos %d: model %.3f ms, manual %.1f ms\n", pos, t, tgt[pos - 1]); }
         return 0;
