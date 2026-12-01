@@ -1,4 +1,5 @@
 #include "../Source/dsp/PushPullStage.h"
+#include "../Source/dsp/Tube6386Published.h"
 #include <cstdio>
 #include <vector>
 using namespace f670;
@@ -29,6 +30,28 @@ int main() {
     CHECK(std::fabs(gm - 4000e-6) / 4000e-6 < 0.05, "tube: gm within 5%");
     CHECK(std::fabs(rp - 4250) / 4250 < 0.10, "tube: rp within 10%");
     CHECK(std::fabs(gm16 - 100e-6) / 100e-6 < 0.10, "tube: gm at -16 V within 10% (remote cutoff)");
+    // 1b. Independent published 6386 model (Raffensperger DAFx-12 Eq. 1 / Table 1).
+    const double geIp = Tube6386Published::ip(100.0, -1.92);
+    const double geGmCutoff = Tube6386Published::gm(100.0, -16.0);
+    bool geMonotonic = true;
+    double gePrev = 1.0e9;
+    for (int i = 0; i <= 700; ++i) {
+        const double vg = -0.1 * i;
+        const double current = Tube6386Published::ip(100.0, vg);
+        if (!std::isfinite(current) || current > gePrev + 1e-12) geMonotonic = false;
+        gePrev = current;
+    }
+    CHECK(std::fabs(geIp - 9.6e-3) / 9.6e-3 < 0.15,
+          "published GE-curve fit: 100 V / -1.92 V current within 15% of GE typical point");
+    CHECK(std::fabs(geGmCutoff - 100e-6) / 100e-6 < 0.20,
+          "published GE-curve fit: remote-cutoff gm at -16 V within 20% of GE typical point");
+    CHECK(geMonotonic && Tube6386Published::ip(100.0, -70.0) < Tube6386Published::ip(100.0, -40.0),
+          "published GE-curve fit: current decreases smoothly toward remote cutoff");
+    CHECK(Tube6386Published::ip(0.0, -5.0) == 0.0
+          && Tube6386Published::ip(100.0, std::numeric_limits<double>::quiet_NaN()) == 0.0
+          && std::isfinite(Tube6386Published::ip(400.0, -70.0)),
+          "published GE-curve fit: invalid inputs and extreme operating points remain finite");
+
     // 2. Operating point sanity
     PushPullStage s; auto o = s.operatingPoint(0);
     std::printf("op: Ip_side %.1f mA Vp %.0f V Vg %.1f V, plate dissipation/section %.2f W\n", o.ipSide * 1e3, o.vp, o.vg, o.vp * o.ipSide / 4);
