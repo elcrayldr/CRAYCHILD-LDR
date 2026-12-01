@@ -1,12 +1,13 @@
 #include "../Source/dsp/LimiterChannel.h"
 #include <cstdio>
 using namespace f670;
+static constexpr double kPi = 3.14159265358979323846;
 static int fails = 0;
 #define CHECK(c, msg) do { if (!(c)) { std::printf("FAIL: %s\n", msg); ++fails; } else std::printf("ok:   %s\n", msg); } while (0)
 static double dbm2dig(double dbm) { return std::pow(10.0, (dbm - 27.0) / 20.0); }   // peak digital for sine of given dBm at 600 ohm
 static double steady(LimiterChannel& c, double inDbm, double secs, double fs, double f0 = 1000.0) {
     double a = dbm2dig(inDbm), peak = 0; long N = (long)(secs * fs);
-    for (long n = 0; n < N; ++n) { double y = c.process(a * std::sin(2 * M_PI * f0 * n / fs)); if (n > N - (long)(fs * 0.05)) peak = std::max(peak, std::fabs(y)); }
+    for (long n = 0; n < N; ++n) { double y = c.process(a * std::sin(2 * kPi * f0 * n / fs)); if (n > N - (long)(fs * 0.05)) peak = std::max(peak, std::fabs(y)); }
     return 20 * std::log10(peak) + 27.0;
 }
 int main() {
@@ -24,7 +25,7 @@ int main() {
     for (int pos : {1, 3}) {
         LimiterChannel d; d.prepare(fs); d.setControls(13, 10.0, pos);
         double a = dbm2dig(15.0); long N = (long)(0.2 * fs); std::vector<double> gr(N);
-        for (long n = 0; n < N; ++n) { d.process(a * std::sin(2 * M_PI * 1000.0 * n / fs)); gr[n] = d.grDbNow(); }
+        for (long n = 0; n < N; ++n) { d.process(a * std::sin(2 * kPi * 1000.0 * n / fs)); gr[n] = d.grDbNow(); }
         double fin = gr[N - 1], t90 = -1; for (long n = 0; n < N; ++n) if (gr[n] >= 0.9 * fin) { t90 = n / fs * 1000; break; }
         std::printf("pos %d: final GR %.1f dB, time to 90%% = %.2f ms (manual attack %.1f ms)\n", pos, fin, t90, pos == 1 ? 0.2 : 0.4);
     }
@@ -33,7 +34,7 @@ int main() {
     for (int pos = 1; pos <= 4; ++pos) {
         LimiterChannel d; d.prepare(fs); d.setControls(13, 10.0, pos);
         double a = dbm2dig(20.0); long N = (long)(20 * fs);
-        for (long n = 0; n < N; ++n) d.process(a * std::sin(2 * M_PI * 1000.0 * n / fs));
+        for (long n = 0; n < N; ++n) d.process(a * std::sin(2 * kPi * 1000.0 * n / fs));
         double gr0 = d.grDbNow();
         // find input level giving ~10 dB GR instead if needed: report what we got
         long M = (long)(60 * fs); double t = -1; for (long n = 0; n < M; ++n) { d.process(0.0); if (d.grDbNow() < 0.1 * gr0) { t = n / fs; break; } }
@@ -48,7 +49,7 @@ int main() {
         LimiterChannel d; d.prepare(rate); d.setControls(13, 10.0, 3);
         const int count = static_cast<int>(0.1 * rate);
         for (int n = 0; n < count; ++n) {
-            const double x = 0.95 * std::sin(2.0 * M_PI * 997.0 * n / rate);
+            const double x = 0.95 * std::sin(2.0 * kPi * 997.0 * n / rate);
             if (!std::isfinite(d.process(x)) || !std::isfinite(d.controlVoltage()) || !std::isfinite(d.grDbNow()))
                 allRatesFinite = false;
         }
