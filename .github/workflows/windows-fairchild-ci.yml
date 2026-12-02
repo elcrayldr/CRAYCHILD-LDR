@@ -94,7 +94,7 @@ jobs:
           CRAY LDR FAIRCHILD 670 — Windows x64 complete snapshot
           Source commit: $env:GITHUB_SHA
           Workflow run: $env:GITHUB_RUN_ID
-          DSP profile: calibrated Fairchild 670-style approximation
+          DSP profile: legacy Fairchild-inspired feedback/gain-law approximation; not circuit-accurate
           Active processor: legacy feedback/gain-law LimiterChannel path
           Experimental WDF path: included in source, not active in the plugin
           Build target: Windows x64 VST3, JUCE 8.0.6, C++17
