@@ -235,6 +235,48 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
 void Fairchild670Editor::HardwareLookAndFeel::drawToggleButton(Graphics& g, ToggleButton& b,
                                                                bool highlighted, bool down)
 {
+    const bool on = b.getToggleState();
+
+    if (b.getName() == "POWER")
+    {
+        const auto lamp = loadFairchildArtwork(on ? "luz_POWER/luz_power_ON.png"
+                                                  : "luz_POWER/luz_power_OFF.png");
+        const auto lever = loadFairchildArtwork(on ? "PALANCA/palanca_ON.png"
+                                                    : "PALANCA/palanca_oFF.png");
+        const auto r = b.getLocalBounds().toFloat().reduced(2.0f);
+        const float side = std::min(r.getHeight() - 4.0f, r.getWidth() * 0.46f);
+        if (lamp.isValid())
+            g.drawImage(lamp, Rectangle<float>(r.getX(), r.getCentreY() - side * 0.5f, side, side));
+        if (lever.isValid())
+            g.drawImage(lever, Rectangle<float>(r.getRight() - side, r.getCentreY() - side * 0.5f, side, side));
+        g.setColour(Colour(0xffd6d2c5));
+        g.setFont(Font(9.0f, Font::bold));
+        g.drawText("POWER", Rectangle<int>(roundToInt(r.getX() + side + 3.0f),
+                                            roundToInt(r.getY() + 4.0f),
+                                            roundToInt(std::max(0.0f, r.getWidth() - 2.0f * side - 6.0f)),
+                                            roundToInt(r.getHeight() - 8.0f)),
+                   Justification::centred, false);
+        return;
+    }
+
+    if (b.getName() == "LINK_LR")
+    {
+        const auto artwork = loadFairchildArtwork("link_vert_lat_vert_link_ind/link_vert_lat_vert_link_ind.png");
+        const auto r = b.getLocalBounds().toFloat().reduced(2.0f);
+        if (artwork.isValid())
+        {
+            const float side = std::min(r.getHeight() - 18.0f, r.getWidth() * 0.72f);
+            g.drawImage(artwork, Rectangle<float>(r.getCentreX() - side * 0.5f,
+                                                   r.getY(), side, side));
+        }
+        g.setColour(Colour(0xffd6d2c5));
+        g.setFont(Font(9.0f, Font::bold));
+        g.drawText("LINK L/R", Rectangle<int>(roundToInt(r.getX()), roundToInt(r.getBottom() - 17.0f),
+                                              roundToInt(r.getWidth()), 15),
+                   Justification::centred, false);
+        return;
+    }
+
     auto r = b.getLocalBounds().toFloat().reduced(2.0f);
     g.setColour(Colour(0xff07090a));
     g.fillRoundedRectangle(r.translated(0.0f, 2.0f), 4.0f);
@@ -286,7 +328,71 @@ void Fairchild670Editor::HardwareLookAndFeel::drawToggleButton(Graphics& g, Togg
 
 void Fairchild670Editor::MeterView::paint(Graphics& g)
 {
-    auto bounds = getLocalBounds().toFloat().reduced(2.0f);
+    auto bounds = getLocalBounds().toFloat().reduced(1.0f);
+
+    // Rebuild each meter from the original PSD layers: recessed dial, original
+    // scale artwork, live needle, then the transparent front bezel.
+    const auto suffix = leftChannel ? String("L") : String("R");
+    const auto fondo = loadFairchildArtwork("vu/FONDO_VU/fondo_vu_" + suffix + ".png");
+    const auto dial = loadFairchildArtwork("vu/DIBUJO_VU_" + suffix + "__GROUP.png");
+    const auto needle = loadFairchildArtwork("vu/AGUJA/aguja_" + suffix + ".png");
+    const auto cover = loadFairchildArtwork("vu/TAPA_vU/tapa_Vu_" + suffix + ".png");
+
+    if (fondo.isValid() && dial.isValid() && needle.isValid() && cover.isValid())
+    {
+        constexpr float housingWidth = 572.0f;
+        constexpr float housingHeight = 597.0f;
+        const int housingX = 211;
+        const int housingY = leftChannel ? 139 : 957;
+        const int fondoX = leftChannel ? 311 : 262;
+        const int fondoY = leftChannel ? 247 : 1065;
+        const int dialX = 320;
+        const int dialY = leftChannel ? 303 : 1122;
+        const int needleX = leftChannel ? 319 : 318;
+        const int needleY = leftChannel ? 385 : 1203;
+
+        const float scale = std::min(bounds.getWidth() / housingWidth,
+                                     bounds.getHeight() / housingHeight);
+        const float originX = bounds.getX() + (bounds.getWidth() - housingWidth * scale) * 0.5f;
+        const float originY = bounds.getY() + (bounds.getHeight() - housingHeight * scale) * 0.5f;
+
+        auto destinationFor = [=](int sourceX, int sourceY, const Image& image)
+        {
+            return Rectangle<float>(originX + (sourceX - housingX) * scale,
+                                     originY + (sourceY - housingY) * scale,
+                                     image.getWidth() * scale, image.getHeight() * scale);
+        };
+
+        g.drawImage(fondo, destinationFor(fondoX, fondoY, fondo));
+        g.drawImage(dial, destinationFor(dialX, dialY, dial));
+
+        const float grDb = jlimit(0.0f, 20.0f, gainReduction.load(std::memory_order_relaxed));
+        const auto needleBounds = destinationFor(needleX, needleY, needle);
+        const float pivotX = needleBounds.getX();
+        const float pivotY = needleBounds.getY();
+        {
+            Graphics::ScopedSaveState save(g);
+            const float sweep = (0.5f - grDb / 20.0f) * 0.9f;
+            g.addTransform(AffineTransform::rotation(sweep, pivotX, pivotY));
+            g.drawImage(needle, needleBounds);
+        }
+
+        g.drawImage(cover, destinationFor(housingX, housingY, cover));
+
+        // Numeric GR remains explicit because the PSD's factory meter scale is
+        // not yet calibrated to the modeled plate-current transfer.
+        g.setColour(Colour(0xff3a3023));
+        g.setFont(Font(std::max(7.0f, 10.0f * scale), Font::bold));
+        g.drawFittedText("GR " + String(grDb, 1) + " dB",
+                         Rectangle<int>(roundToInt(originX + 105.0f * scale),
+                                        roundToInt(originY + 520.0f * scale),
+                                        roundToInt(360.0f * scale),
+                                        roundToInt(30.0f * scale)),
+                         Justification::centred, 1);
+        return;
+    }
+
+    auto fallbackBounds = getLocalBounds().toFloat().reduced(2.0f);
     g.setColour(Colour(0xff050607));
     g.fillRoundedRectangle(bounds.translated(0.0f, 3.0f), 5.0f);
 
@@ -395,7 +501,7 @@ void Fairchild670Editor::MeterView::paint(Graphics& g)
 }
 
 Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
-    : AudioProcessorEditor(&p), processor(p), meterLeft(p.meterL, p.gainReductionL), meterRight(p.meterR, p.gainReductionR)
+    : AudioProcessorEditor(&p), processor(p), meterLeft(p.meterL, p.gainReductionL, true), meterRight(p.meterR, p.gainReductionR, false)
 {
     setSize(1200, 640);
     setResizable(true, true);
@@ -425,6 +531,7 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
     setupDial(timeConstantR, 0, 5, 1, 2); timeConstantR.setName("TIME_CONSTANT_R");
     setupDial(modeSelector, 0, 1, 1, 0); modeSelector.setName("MODE_SELECTOR");
 
+    powerButton.setName("POWER");
     powerButton.setLookAndFeel(&hardwareLook);
     powerButton.setClickingTogglesState(true);
     addAndMakeVisible(powerButton);
@@ -670,9 +777,9 @@ void Fairchild670Editor::resized()
                     roundToInt(w * scale), roundToInt(h * scale));
     };
 
-    place(powerButton, 48, 47, 125, 38);
-    place(meterLeft, 42, 137, 190, 160);
-    place(meterRight, 42, 362, 190, 160);
+    place(powerButton, 48, 35, 185, 95);
+    place(meterLeft, 42, 118, 190, 198);
+    place(meterRight, 42, 354, 190, 198);
 
     place(meterSelL, 255, 145, 135, 88);
     place(zeroTrimL, 265, 247, 50, 38);
@@ -689,7 +796,7 @@ void Fairchild670Editor::resized()
     place(timeConstantR, 705, 367, 135, 120);
 
     place(modeSelector, 950, 250, 145, 145);
-    place(linkButton, 950, 420, 145, 38);
+    place(linkButton, 950, 410, 145, 110);
 }
 
 void Fairchild670Editor::timerCallback()
