@@ -371,7 +371,6 @@ public:
 
         const auto pushResult = push.process(commonGrid + gridSignal);
         const auto pullResult = pull.process(commonGrid - gridSignal);
-        cathodeDelay.commit();
 
         out.inputGridVolts = gridSignal;
         out.commonGridVolts = commonGrid;
@@ -383,6 +382,15 @@ public:
         out.pullGridCathodeVolts = pullResult.gridCathodeVolts;
         out.pushConverged = pushResult.converged;
         out.pullConverged = pullResult.converged;
+
+        // The two halves and their cathode link form one coupled nonlinear
+        // solve. Never commit only one half's pending wave after a failed
+        // solve: discard the partially advanced state and restart cleanly.
+        if (out.pushConverged && out.pullConverged)
+            cathodeDelay.commit();
+        else
+            reset();
+
         out.outputVolts = pushResult.outputVolts - pullResult.outputVolts;
         // A numerically finite sample is not a valid circuit solution if either
         // nonlinear tube port failed to converge. Fail closed: never expose a
