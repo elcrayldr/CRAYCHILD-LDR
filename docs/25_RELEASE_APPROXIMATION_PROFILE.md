@@ -61,3 +61,6 @@ If the user later chooses to pursue the full circuit model, integrate the WDF si
 5. the audio path passes waveform, frequency-response, distortion, stability and CPU tests.
 
 Until then, keep the current active route stable and preserve the WDF candidate code for research/A-B comparison.
+
+
+Packaging note: the Windows CI success triggers the complete source-plus-VST3 snapshot workflow; use that artifact for the Antigravity GUI handoff.
