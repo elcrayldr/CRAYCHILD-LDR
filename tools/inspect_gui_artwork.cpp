@@ -25,6 +25,35 @@ int main()
     int pngCount = 0;
     int decodedCount = 0;
 
+    static const char* requiredGuiAssets[] =
+    {
+        "IMPUT/IMPUT_GAIN_L.png", "IMPUT/IMPUT_GAIN_R.png",
+        "AC_THRESHOLD/AC_THRESHOLD_L.png", "AC_THRESHOLD/AC_THRESHOLD_R.png",
+        "TIME_CONST/TIME_CONST_L.png", "TIME_CONST/TIME_CONST_R.png",
+        "METERING/metering_L.png", "METERING/metering_R.png",
+        "vu/FONDO_VU/fondo_vu_L.png", "vu/FONDO_VU/fondo_vu_R.png",
+        "vu/DIBUJO_VU_L__GROUP.png", "vu/DIBUJO_VU_R__GROUP.png",
+        "vu/AGUJA/aguja_L.png", "vu/AGUJA/aguja_R.png",
+        "vu/TAPA_vU/tapa_Vu_L.png", "vu/TAPA_vU/tapa_Vu_R.png",
+        "luz_POWER/luz_power_OFF.png", "luz_POWER/luz_power_ON.png",
+        "PALANCA/palanca_oFF.png", "PALANCA/palanca_ON.png",
+        "link_vert_lat_vert_link_ind/link_vert_lat_vert_link_ind.png"
+    };
+
+    int requiredFound = 0;
+    for (const auto* name : requiredGuiAssets)
+    {
+        if (archive.getIndexOfFileName(name) >= 0)
+            ++requiredFound;
+        else
+        {
+            std::fprintf(stderr, "ERROR missing GUI artwork: %s\\n", name);
+            allReadable = false;
+        }
+    }
+    std::printf("Required GUI artwork: %d/%d entries found\\n",
+                requiredFound, static_cast<int>(std::size(requiredGuiAssets)));
+
     for (int i = 0; i < archive.getNumEntries(); ++i)
     {
         const auto* entry = archive.getEntry(i);
