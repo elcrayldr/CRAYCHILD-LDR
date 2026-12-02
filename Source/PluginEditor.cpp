@@ -244,7 +244,7 @@ void Fairchild670Editor::HardwareLookAndFeel::drawToggleButton(Graphics& g, Togg
         const auto lever = loadFairchildArtwork(on ? "PALANCA/palanca_ON.png"
                                                     : "PALANCA/palanca_oFF.png");
         const auto r = b.getLocalBounds().toFloat().reduced(2.0f);
-        const float side = std::min(r.getHeight() - 4.0f, r.getWidth() * 0.46f);
+        const float side = std::min(r.getHeight() - 20.0f, r.getWidth() * 0.38f);
         if (lamp.isValid())
             g.drawImage(lamp, Rectangle<float>(r.getX(), r.getCentreY() - side * 0.5f, side, side));
         if (lever.isValid())
@@ -287,7 +287,6 @@ void Fairchild670Editor::HardwareLookAndFeel::drawToggleButton(Graphics& g, Togg
     g.setColour(highlighted ? Colour(0xffd7c6a0) : Colour(0xff777d7b));
     g.drawRoundedRectangle(r, 4.0f, 1.0f);
 
-    const bool on = b.getToggleState();
     const float cx = r.getX() + 21.0f, cy = r.getCentreY();
     g.setColour(Colour(0xff090b0c));
     g.fillEllipse(cx - 12.0f, cy - 12.0f, 24.0f, 24.0f);
@@ -392,7 +391,6 @@ void Fairchild670Editor::MeterView::paint(Graphics& g)
         return;
     }
 
-    auto fallbackBounds = getLocalBounds().toFloat().reduced(2.0f);
     g.setColour(Colour(0xff050607));
     g.fillRoundedRectangle(bounds.translated(0.0f, 3.0f), 5.0f);
 
@@ -695,17 +693,6 @@ void Fairchild670Editor::paint(Graphics& g)
     for (auto p : { Point<float>(78, 88), Point<float>(78, 540), Point<float>(1122, 88),
                     Point<float>(1122, 540), Point<float>(470, 48), Point<float>(730, 592) })
         drawFastener(p.x, p.y);
-
-    // Original 5 A fuse holder beside the ON switch.
-    g.setColour(Colour(0xff080a0b));
-    g.fillEllipse(49.0f, 94.0f, 27.0f, 27.0f);
-    g.setColour(Colour(0xffc5c6bf));
-    g.drawEllipse(49.0f, 94.0f, 27.0f, 27.0f, 1.4f);
-    g.setColour(Colour(0xff9ca19f));
-    g.fillEllipse(54.0f, 99.0f, 17.0f, 17.0f);
-    g.setColour(Colour(0xffd6d2c5));
-    g.setFont(Font(8.5f * sy, Font::bold));
-    g.drawFittedText("5A", 80, 100, 28, 14, Justification::centredLeft, 1);
 
     auto label = [&g, sx, sy](int x, int titleY, const String& title)
     {
