@@ -9,10 +9,11 @@ struct SmoothNonlinearLoad
     double R = 1200.0;
     double lastIncident = 0.0;
     double lastReflected = 0.0;
+    double bias = 0.12;
     double resistance() const { return R; }
     double reflected(double incident) const
     {
-        return 0.12 + 0.22 * std::tanh(incident / 180.0);
+        return bias + 0.22 * std::tanh(incident / 180.0);
     }
     double reflectionDerivative(double incident) const
     {
@@ -63,6 +64,7 @@ int main()
     constexpr double fs = 48000.0;
     for (int n = 0; n < 2048; ++n)
     {
+        nonlinearLoad.bias = 0.12 * std::sin(2.0 * 3.14159265358979323846 * 997.0 * n / fs);
         valid = connection.step() && valid;
         const auto& a = connection.incidentWaves();
         const auto& b = connection.reflectedWaves();
@@ -88,8 +90,8 @@ int main()
     }
 
     CHECK(valid, "same-sample nonlinear closure converges and advances transformer state once");
-    CHECK(secondaryEnergy >= 0.0 && std::isfinite(secondaryEnergy),
-          "nonlinear multiport secondary remains finite");
+    CHECK(secondaryEnergy > 1.0e-8 && std::isfinite(secondaryEnergy),
+          "nonlinear push branch transfers measurable energy to the common secondary load");
     CHECK(connection.iterations() <= 16,
           "damped Newton solve respects its fixed iteration budget");
 
