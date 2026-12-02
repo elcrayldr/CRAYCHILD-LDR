@@ -1,6 +1,7 @@
 #include "../Source/dsp/DafxSignalStage.h"
 #include "../Source/dsp/DafxFullChannel.h"
 #include "../Source/dsp/TimingNetwork.h"
+#include "../Source/dsp/Hs52TransformerReference.h"
 #include <algorithm>
 #include <cmath>
 #include <complex>
@@ -103,6 +104,21 @@ static double timingReleaseToHalf(int position, double pulseSeconds)
 
 int main()
 {
+    using Hs52 = reference::TriadHs52;
+    CHECK(std::fabs(Hs52::overallTurnsRatio - 5.6) < 1e-12,
+          "HS-52 reference retains Triad's published 5.6:1 turns ratio");
+    CHECK(std::fabs(Hs52::reflected600LoadOhms - 18816.0) < 1e-9
+          && std::fabs(Hs52::reflected600LoadOhms - Hs52::primaryImpedanceCentreTappedOhms)
+                 / Hs52::primaryImpedanceCentreTappedOhms < 0.07,
+          "HS-52 600-ohm secondary reflects close to the nominal 20-kohm CT primary");
+    CHECK(std::fabs(Hs52::primarySeriesDcrOhms - 1025.0) < 1e-12,
+          "HS-52 primary section DCR matches the published 410 + 615 ohms");
+    CHECK(std::fabs(Hs52::secondary600SeriesDcrOhms - 20.92) < 1e-12,
+          "HS-52 600-ohm secondary section DCR sum matches the published winding sections");
+    CHECK(Hs52::minimumPrimaryInductanceH == 360.0
+          && Hs52::pushPullPlateApplication && Hs52::balanced600And250OhmSecondary,
+          "HS-52 reference records minimum primary inductance and push-pull CT application");
+
     // An ideal WDF voltage source obeys b = 2*Vs - a at its own port.
     // This local identity is testable; it does not validate use as an internal
     // generic-tree child, which requires an explicit source adaptor/solution.
