@@ -41,7 +41,7 @@ The current continuation work is on `dev/precompile-finalization-dsp`, branched 
 - [ ] Reconcile time-constant attack/release figures with the manual; do not treat ordering-only agreement as full calibration.
 - [ ] Refit the 6386 model to original GE ET-T1113 transfer/plate curves at 100–300 V; the current model still uses Tung-Sol reissue weights.
 - [x] Add separate physical `WDFResistor` elements for the 33 Ω plate/sensing branch and 705 Ω cathode/balance branch; keep `WDFVoltageSource.R` documented and used as a WDF wave-reference impedance only. A regression checks the physical element values.
-- [ ] Complete the WDF topology audit before integration: verify branch polarity/orientation, plate and cathode node equations, actual quiescent operating point, current directions, transformer winding orientation, and push-pull coupling. The resistor-separation correction is source-level only and is not yet compiled or numerically validated.
+- [ ] Complete the WDF topology audit before integration: verify original branch polarity/orientation, plate and cathode node equations, factory quiescent operating point, current directions, transformer winding orientation, and push-pull coupling. The candidate no-signal point and GE rating bounds now pass numerical regression, but that is not proof of the original unit's exact operating point.
 - [ ] Integrate and validate the DAFx-12 WDF push/pull signal stage using the GE tube model and nonlinear tube-port solver; the current active audio path is still a static gain-law approximation.
 - [x] Separate the tube-section multiplier by model profile: `dafxReference()` uses two to reproduce DAFx-12; `originalIronHypothesis()` uses four triode sections per push/pull half, consistent with the original schematic's four 6386 valves split into two triode banks. The exact pin-level interconnection remains a validation item; this does not certify the WDF topology.
 - [ ] Replace the legacy ZERO control-voltage shift with the actual grid-bias network in the WDF signal stage (DAFx nominal Vbias=-7.2 V).
@@ -49,7 +49,7 @@ The current continuation work is on `dev/precompile-finalization-dsp`, branched 
 - [ ] Validate the bilinear current-source timing update against DAFx time-domain traces and the manual's release-time criteria; the active plugin still uses the previous voltage-source path.
 - [ ] Integrate the DAFx hybrid sidechain and current-source timing network; the new candidate class is not yet active.
 - [ ] Integrate complete transformer WDF trees around the ideal two-port primitive, including winding resistance, leakage inductance, magnetizing branch, core loss and interwinding capacitance; use DAFx values as secondary simulation references and preserve unresolved original-iron differences.
-- [ ] Measure aliasing and CPU at 1x/2x/4x/8x; DAFx-12 used 8x but reports model-specific transient/aliasing tradeoffs.
+- [x] Run the initial 1x/2x/4x/8x/16x convergence and CPU sweep. The corrected selection excludes the 16x reference and selects NONE below 16x for the provisional -70 dB relative-residual target. [ ] Validate an absolute alias metric, resolve non-monotonic 4x results, and profile on target CPUs before selecting a production factor.
 - [ ] Complete the nonlinear audio path and transformer/sidechain models, or explicitly freeze and label any remaining approximations before release.
 - [ ] Validate L/R and L/V matrix behavior with mono, dual-mono, in-phase and out-of-phase test signals.
 - [ ] Test automation, preset/state save-restore, sample-rate changes, denormals, NaN/Inf input and long-duration stability.
@@ -77,11 +77,11 @@ The current continuation work is on `dev/precompile-finalization-dsp`, branched 
 ## WDF and transformer integration gate
 
 - [x] Two-pass WDF series, parallel and matched-transformer tree nodes added.
-- [x] Replace cached ideal-source reflections with an affine same-sample WDF boundary `b = gamma*a + c`; add exact internal-source/Thevenin and nonlinear tube-boundary regression tests. Pending Windows CI before treating as validated.
+- [x] Replace cached ideal-source reflections with an affine same-sample WDF boundary `b = gamma*a + c`; internal-source/Thevenin and nonlinear tube-boundary regressions pass Windows CI (CTest 4/4 on commit `6a3769a`).
 - [x] WDF RC divider analytic step-response regression test added.
 - [x] DAFx-12 non-ideal transformer core and signal-input wrapper added.
 - [x] DAFx-12 signal-input, signal-output and sidechain-input parameter sets added.
-- [ ] Compile and execute all WDF node, RC divider and transformer smoke tests.
+- [x] Compile and execute the WDF node, RC divider, tube-boundary and signal-stage smoke/regression tests under Windows x64 CI (CTest 4/4). [ ] Add transformer frequency/phase-response comparisons; finite-output smoke tests are insufficient.
 - [ ] Compare transformer frequency/phase response against DAFx-12 figures, not merely finite-output smoke tests.
 - [ ] Cross-check the original signal-input transformer winding orientation against the schematic; the current WDF model follows DAFx-12 Np/Ns=9.
 - [ ] Trace the original tube pins and reconcile DAFx multiplier two with four triode sections per push/pull half.
