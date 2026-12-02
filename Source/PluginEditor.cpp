@@ -398,6 +398,16 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
     powerAttachment = std::make_unique<ButtonAttachment>(state, "power", powerButton);
     linkAttachment = std::make_unique<ButtonAttachment>(state, "linkLR", linkButton);
 
+    // Restore the linked channel relationship when an editor is reopened with LINK enabled.
+    if (linkButton.getToggleState())
+    {
+        syncingLinkedControls = true;
+        inputGainR.setValue(inputGainL.getValue(), sendNotificationSync);
+        thresholdR.setValue(thresholdL.getValue(), sendNotificationSync);
+        timeConstantR.setValue(timeConstantL.getValue(), sendNotificationSync);
+        syncingLinkedControls = false;
+    }
+
     startTimerHz(30);
 }
 
