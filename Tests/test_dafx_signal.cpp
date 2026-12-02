@@ -140,6 +140,26 @@ int main()
               "series adaptor produces finite parent current for ideal source");
     }
 
+    // An ideal source in a PARALLEL adaptor must clamp the common node
+    // on this sample and satisfy KCL without using a cached reflected wave.
+    {
+        WDFVoltageSource clamp;
+        clamp.R = 50.0; // wave-reference impedance only
+        clamp.voltage = 12.0;
+        WDFResistor load;
+        load.R = 100.0;
+        WDFParallelNode<WDFVoltageSource, WDFResistor> parallel(clamp, load);
+        const bool ok = parallel.incident(20.0);
+        const double parentCurrent = parallel.current();
+        const double sourceCurrent = clamp.current();
+        const double loadCurrent = load.current();
+        CHECK(ok && std::fabs(clamp.portVoltage() - 12.0) < 1e-10
+              && std::fabs(load.voltage() - 12.0) < 1e-10,
+              "parallel adaptor preserves same-sample ideal-source voltage clamp");
+        CHECK(ok && std::fabs(parentCurrent - sourceCurrent - loadCurrent) < 1e-10,
+              "parallel adaptor satisfies KCL across ideal source and resistive load");
+    }
+
     const auto config = DafxSignalStageConfig::originalIronHypothesis();
 
     // WDF signal stage must prepare at all common DAW rates without allocation
