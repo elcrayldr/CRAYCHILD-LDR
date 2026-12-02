@@ -175,8 +175,10 @@ void Fairchild670Editor::HardwareLookAndFeel::drawToggleButton(Graphics& g, Togg
 
     g.setColour(Colour(0xffe6e1d5));
     g.setFont(Font(11.0f * (r.getHeight() / 34.0f), Font::bold));
-    g.drawText("ON", Rectangle<int>((int)r.getX() + 43, (int)r.getY() + 3,
-                                       (int)r.getWidth() - 76, (int)r.getHeight() - 6),
+    const bool isLink = b.getName() == "LINK_LR";
+    g.drawText(isLink ? "LINK L/R" : "ON",
+               Rectangle<int>((int)r.getX() + 43, (int)r.getY() + 3,
+                              (int)r.getWidth() - 76, (int)r.getHeight() - 6),
                Justification::centredLeft, false);
 
     auto lamp = Rectangle<float>(r.getRight() - 22.0f, cy - 6.0f, 12.0f, 12.0f);
@@ -316,6 +318,51 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
     powerButton.setLookAndFeel(&hardwareLook);
     powerButton.setClickingTogglesState(true);
     addAndMakeVisible(powerButton);
+
+    // Independent front-panel LINK L/R switch. LEFT is master when enabled.
+    // Meter selectors and calibration trims remain independent per channel.
+    linkButton.setName("LINK_LR");
+    linkButton.setButtonText("LINK L/R");
+    linkButton.setLookAndFeel(&hardwareLook);
+    linkButton.setClickingTogglesState(true);
+    addAndMakeVisible(linkButton);
+    linkButton.onClick = [this]
+    {
+        if (linkButton.getToggleState())
+        {
+            syncingLinkedControls = true;
+            inputGainR.setValue(inputGainL.getValue(), sendNotificationSync);
+            thresholdR.setValue(thresholdL.getValue(), sendNotificationSync);
+            timeConstantR.setValue(timeConstantL.getValue(), sendNotificationSync);
+            syncingLinkedControls = false;
+        }
+    };
+
+    auto linkPair = [this](Slider& left, Slider& right)
+    {
+        left.onValueChange = [this, &left, &right]
+        {
+            if (linkButton.getToggleState() && !syncingLinkedControls)
+            {
+                syncingLinkedControls = true;
+                right.setValue(left.getValue(), sendNotificationSync);
+                syncingLinkedControls = false;
+            }
+        };
+        right.onValueChange = [this, &left, &right]
+        {
+            if (linkButton.getToggleState() && !syncingLinkedControls)
+            {
+                syncingLinkedControls = true;
+                left.setValue(right.getValue(), sendNotificationSync);
+                syncingLinkedControls = false;
+            }
+        };
+    };
+    linkPair(inputGainL, inputGainR);
+    linkPair(thresholdL, thresholdR);
+    linkPair(timeConstantL, timeConstantR);
+
     addAndMakeVisible(meterLeft);
     addAndMakeVisible(meterRight);
 
@@ -345,6 +392,7 @@ Fairchild670Editor::~Fairchild670Editor()
                      &meterSelR, &balanceTrimR, &zeroTrimR, &inputGainR, &thresholdR, &timeConstantR, &modeSelector })
         s->setLookAndFeel(nullptr);
     powerButton.setLookAndFeel(nullptr);
+    linkButton.setLookAndFeel(nullptr);
 }
 
 void Fairchild670Editor::configureDial(Slider& s, double min, double max, double step, double initial)
@@ -477,6 +525,7 @@ void Fairchild670Editor::resized()
     place(timeConstantR, 705, 367, 135, 120);
 
     place(modeSelector, 950, 250, 145, 145);
+    place(linkButton, 950, 420, 145, 38);
 }
 
 void Fairchild670Editor::timerCallback()
