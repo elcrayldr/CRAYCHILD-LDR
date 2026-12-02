@@ -22,12 +22,14 @@ private:
     class MeterView : public juce::Component
     {
     public:
-        MeterView(std::atomic<float>& v, std::atomic<float>& gr) : value(v), gainReduction(gr) {}
+        MeterView(std::atomic<float>& v, std::atomic<float>& gr, bool isLeft)
+            : value(v), gainReduction(gr), leftChannel(isLeft) {}
         void setSelector(int s) { selector = juce::jlimit(0, 2, s); repaint(); }
         void paint(juce::Graphics&) override;
     private:
         std::atomic<float>& value;
         std::atomic<float>& gainReduction;
+        bool leftChannel = true;
         int selector = 1;
     };
 
