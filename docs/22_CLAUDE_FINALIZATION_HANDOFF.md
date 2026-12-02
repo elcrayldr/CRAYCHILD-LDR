@@ -12,7 +12,7 @@ Finish the plugin as a release-quality, faithful Fairchild 670 limiter for Windo
 - No build or DAW validation has been performed after the latest WDF candidate changes.
 
 ## Blocking engineering issue — fix first
-In `Source/dsp/DafxSignalStage.h`, the candidate incorrectly uses `WDFVoltageSource.R` as though it were a physical plate/cathode resistor (33 Ω / 705 Ω). In WDF, `R` is the port reference resistance; it is not automatically a physical resistor. The cathode voltage is also read from a source port rather than a verified physical bias branch. Rebuild the circuit topology from the schematic and the documented WDF conventions:
+The original candidate used `WDFVoltageSource.R` as though it were the physical plate/cathode resistor (33 Ω / 705 Ω). A source-level correction now adds explicit `WDFResistor` elements for those values and a regression checks their presence (latest relevant commit: `028ca5d`). This is only a partial correction, not a validated topology. The cathode node is reconstructed from the physical resistor voltage plus the ideal bias-source voltage, but polarity/current orientation has not yet been verified. In addition, `WDFVoltageSource.reflected()` returns a cached wave while `reflected(incident)` performs the instantaneous ideal-source relation; generic tree adaptors call the cached form. Audit this source-scattering convention and startup/DC operating point before trusting the stage. Rebuild/verify the circuit topology from the schematic and documented WDF conventions:
 1. Represent every physical resistor as a resistor element in the circuit tree.
 2. Keep WDF port reference resistance separate from physical component values.
 3. Derive and verify plate and cathode node voltages/currents from the actual branches.
