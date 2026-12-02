@@ -235,7 +235,7 @@ int main()
         double maxStage3 = 0.0;
         for (int n = 0; n < 4800; ++n)
         {
-            const double x = 0.5 * std::sin(2.0 * kPi * 997.0 * n / 48000.0);
+            const double x = 2.0 * std::sin(2.0 * kPi * 997.0 * n / 48000.0);
             const auto y = channel.process(x);
             finite = finite && y.finite && std::isfinite(y.outputVolts)
                      && std::isfinite(channel.controlVoltage())
@@ -244,7 +244,7 @@ int main()
             maxStage3 = std::max(maxStage3, channel.sidechainStage3Volts());
         }
         std::printf("closed-loop max Vsc %.6f V, stage3 %.6f V\\n", maxControl, maxStage3);
-        CHECK(finite && maxControl > 1.0e-4 && maxStage3 > 0.1,
+        CHECK(finite && maxControl > 1.0e-4 && maxStage3 > 0.3,
               "closed-loop output feedback drives one sidechain control path without a second GR stage");
         channel.reset();
         CHECK(std::fabs(channel.controlVoltage()) < 1e-12
