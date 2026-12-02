@@ -112,6 +112,11 @@ int main()
     const double unbalancedH2Ratio = unbalanced.h1 > 1e-12 ? unbalanced.h2 / unbalanced.h1 : 0.0;
     const double convergenceRatio = balanced.samples > 0
         ? static_cast<double>(balanced.converged) / balanced.samples : 0.0;
+    std::printf("BALANCE diagnostic: balanced H1=%.12g H2=%.12g H2/H1=%.12g; "
+                "unbalanced H1=%.12g H2=%.12g H2/H1=%.12g; peaks %.12g / %.12g\\n",
+                balanced.h1, balanced.h2, balancedH2Ratio,
+                unbalanced.h1, unbalanced.h2, unbalancedH2Ratio,
+                balanced.peak, unbalanced.peak);
     CHECK(balanced.peak > 1e-9 && unbalanced.peak > 1e-9,
           "DAFx signal stage produces a non-zero differential output");
     CHECK(convergenceRatio > 0.99,
