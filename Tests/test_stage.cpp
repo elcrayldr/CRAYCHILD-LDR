@@ -109,6 +109,16 @@ int main() {
         CHECK(allConverged, "DAFx tube port: Newton solve converges for 2- and 4-section configurations");
         CHECK(!invalid.converged && !noRoot.converged,
               "DAFx tube port: invalid resistance and out-of-domain no-root states rejected");
+        const double rTube = 100.0;
+        const auto connected = DafxTubePort::solveConnected(-10.0, rTube, 4.0,
+                                                             -1.0/3.0, 8.0/3.0);
+        const double tubeIncident = connected.vak + rTube * connected.ia;
+        const double tubeReflected = connected.vak - rTube * connected.ia;
+        CHECK(connected.converged
+              && std::fabs(connected.reflectedWave - tubeReflected) < 1e-8
+              && std::fabs(tubeIncident - ((-1.0/3.0) * tubeReflected + 8.0/3.0)) < 1e-7,
+              "DAFx tube port: connected nonlinear port satisfies same-sample affine WDF boundary");
+
     }
 
     // WDF ideal transformer: matched-ratio transfer and lossless wave-power conservation.
