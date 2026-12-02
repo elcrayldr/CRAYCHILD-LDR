@@ -16,7 +16,6 @@ struct WDFResistor
     double sourceWave() const { return 0.0; }
     double reflected() const { return sourceWave(); }
     double reflected(double /*incident*/) const { return 0.0; }
-    double reflected(double /*incident*/) const { return 0.0; }
     void incident(double a) { lastA = std::isfinite(a) ? a : 0.0; lastB = 0.0; }
     double voltage() const { return 0.5 * (lastA + lastB); }
     double current() const { return R > 0.0 ? (lastA - lastB) / (2.0 * R) : 0.0; }
