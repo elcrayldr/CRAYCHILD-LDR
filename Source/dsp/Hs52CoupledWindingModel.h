@@ -26,7 +26,8 @@ public:
   fs=sampleRate; params=p; turns={0.5,-0.5,1.0/p.overallTurnsRatio};
   for(std::size_t r=0;r<3;++r) for(std::size_t c=0;c<3;++c)
    inductance[r][c]=p.magnetizingInductanceH*turns[r]*turns[c]+(r==c?p.leakageInductanceH[r]:0.0);
-  reset(); return positiveDefinite(inductance);
+  if(!positiveDefinite(inductance)){fs=0.0;return false;}
+  reset(); return true;
  }
  // All port voltages/currents use the signed dot convention. The external
  // network must solve for simultaneous terminal voltages.
