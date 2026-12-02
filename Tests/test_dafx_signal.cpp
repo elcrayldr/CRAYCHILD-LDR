@@ -247,10 +247,10 @@ int main()
     const double geGmAt100V = Tube6386GE::gm(100.0, -16.0);
     CHECK(geGmAt100V > 80.0e-6 && geGmAt100V < 130.0e-6,
           "6386 GE ET-T1113 grid point at -16 V is near the specified 100 micromho gm");
-    CHECK(std::fabs(config.outputTurnsRatioNpNs - 4.5) < 1e-12
+    CHECK(std::fabs(config.outputTurnsRatioNpNs - 2.8) < 1e-12
           && std::fabs(config.outputTurnsRatioNpNs * config.outputTurnsRatioNpNs
-                       * config.outputTransformer.secondaryLoad - 7593.75) < 1e-6,
-          "one-port half-stage uses 4.5:1 against the full secondary for a 9:1 full CT ratio");
+                       * config.outputTransformer.secondaryLoad - 2940.0) < 1e-6,
+          "original HS-52 5.6:1 full CT ratio maps to 2.8:1 per primary half against full secondary");
     const auto replacementConfig = DafxSignalStageConfig::sowterReplacementHypothesis();
     CHECK(std::fabs(replacementConfig.inputTurnsRatioNpNs - 1.0 / 9.0) < 1e-12
           && std::fabs(replacementConfig.outputTurnsRatioNpNs - 4.5) < 1e-12,
