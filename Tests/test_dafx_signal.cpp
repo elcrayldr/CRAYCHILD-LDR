@@ -110,6 +110,35 @@ int main()
     }
     CHECK(ratesPrepare, "DAFx push/pull WDF signal stage prepares and returns finite output at 44.1–192 kHz");
 
+    // Establish a measurable no-signal operating point before any host
+    // integration. This is a circuit sanity gate, not a claim of hardware bias.
+    {
+        DafxSignalStage idle(config);
+        bool prepared = idle.prepare(96000.0);
+        DafxSignalStage::Result operatingPoint;
+        for (int n = 0; n < 9600 && prepared; ++n)
+            operatingPoint = idle.process(0.0, 0.0,
+                                          DafxBiasNetwork::nominalZeroPosition,
+                                          DafxBiasNetwork::nominalBalancePosition);
+        std::printf("idle push: Vak %.4f V Vk %.4f V Vgk %.4f V Ia %.6f A; pull: Vak %.4f V Vk %.4f V Vgk %.4f V Ia %.6f A\\n",
+                    operatingPoint.pushPlateVolts, operatingPoint.pushCathodeVolts,
+                    operatingPoint.pushGridCathodeVolts, operatingPoint.pushCurrentAmps,
+                    operatingPoint.pullPlateVolts, operatingPoint.pullCathodeVolts,
+                    operatingPoint.pullGridCathodeVolts, operatingPoint.pullCurrentAmps);
+        const double pushDissipationPerSection = operatingPoint.pushPlateVolts
+            * operatingPoint.pushCurrentAmps / config.parallelSectionsPerHalf;
+        const double pullDissipationPerSection = operatingPoint.pullPlateVolts
+            * operatingPoint.pullCurrentAmps / config.parallelSectionsPerHalf;
+        CHECK(prepared && operatingPoint.finite
+              && operatingPoint.pushPlateVolts > 0.0 && operatingPoint.pushPlateVolts < config.plateSupplyVolts
+              && operatingPoint.pullPlateVolts > 0.0 && operatingPoint.pullPlateVolts < config.plateSupplyVolts
+              && operatingPoint.pushCurrentAmps > 0.0 && operatingPoint.pullCurrentAmps > 0.0
+              && operatingPoint.pushGridCathodeVolts < 0.0 && operatingPoint.pullGridCathodeVolts < 0.0,
+              "6386 no-signal operating point has valid plate voltage, current and negative grid-cathode bias");
+        CHECK(pushDissipationPerSection < 1.6 && pullDissipationPerSection < 1.6,
+              "6386 no-signal plate dissipation remains below the 1.6 W engineering guard");
+    }
+
     // The balanced push/pull stage should cancel most even-order distortion;
     // a deliberate R11/R21 imbalance should create a measurable H2 component.
     const auto balanced = measure(config, DafxBiasNetwork::nominalBalancePosition);
