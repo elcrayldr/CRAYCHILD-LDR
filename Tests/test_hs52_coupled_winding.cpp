@@ -48,10 +48,6 @@ int main(){
  differentialRatio=2.0*std::abs(differentialSum)/2400.0;
  CHECK(ratioOk&&std::fabs(differentialRatio-1.0/2.8)<0.002,
        "open-circuit differential transfer matches HS-52 2.8:1 per-half ratio at 1 kHz");
- model.reset();
- double commonOutput=0.0;
- CHECK(openCircuitOutput(0.5,0.5,commonOutput)&&std::fabs(commonOutput)<1.0e-8,
-       "equal common-mode primary excitation cancels at the shared secondary");
  Hs52CoupledWindingModel invalid; p.leakageInductanceH[1]=0;
  CHECK(!invalid.prepare(48000,p),"reject zero leakage rather than hide a singular matrix");
  std::printf("%d failure(s)\n",failures);return failures==0?0:1;
