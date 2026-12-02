@@ -40,6 +40,7 @@ public:
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
 private:
+    juce::String currentProgramName { "Default" };
     double sr = 44100.0;
     float powerMix = 1.0f; // 10 ms click-free transition between powered processing and bypass
     f670::LimiterChannel chA, chB;   // A = LEFT-LAT, B = RIGHT-VERT
