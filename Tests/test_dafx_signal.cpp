@@ -122,6 +122,23 @@ int main()
     CHECK(originalStage.prepare(96000.0),
           "four-section-per-half original Fairchild WDF profile prepares at 96 kHz");
 
+    // Regress the distinction between physical circuit resistors and WDF
+    // voltage-source reference impedances. The resistor must exist as a
+    // separate element in each branch, not be encoded only in source.R.
+    DafxBidirectionalDelay testDelay;
+    testDelay.prepare(1.0 / (2.0 * config.cathodeCapacitance * 96000.0),
+                      1.0 / (2.0 * config.cathodeCapacitance * 96000.0));
+    DafxTubeHalfStage physicalHalf(config.outputTurnsRatioNpNs, testDelay.push);
+    CHECK(physicalHalf.prepare(96000.0, config.outputTransformer,
+                              config.parallelSectionsPerHalf, config.cathodeCapacitance,
+                              config.plateSupplyVolts, config.plateShuntOhms,
+                              config.balanceSourceVolts, config.balanceSourceOhms),
+          "physical-component WDF half-stage prepares");
+    CHECK(std::fabs(physicalHalf.physicalPlateResistorOhms() - 33.0) < 1e-12
+          && std::fabs(physicalHalf.physicalCathodeBalanceOhms() - 705.0) < 1e-12,
+          "33-ohm plate and 705-ohm cathode/balance resistors are explicit physical elements");
+
+
     std::printf("\n%s (%d failures)\n", fails ? "FAILED" : "ALL PASSED", fails);
     return fails;
 }
