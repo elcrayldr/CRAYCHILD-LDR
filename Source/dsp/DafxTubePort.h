@@ -61,6 +61,10 @@ struct DafxTubePort
             const auto tube = Tube6386GE::ipAndDerivatives(vak, vg);
             const double ia = currentMultiplicity * tube.current;
             const double incidentWave = incidentForPlateVoltage(vak);
+            // DAFx Eq. (7) writes 2*R0*Isection because its tube law is
+            // single-section current. ia already includes currentMultiplicity
+            // (two sections in the paper, four in this original-iron profile),
+            // so the equivalent bank equation is Vak + R0*Ibank = a.
             const double f = vak + r0 * ia - incidentWave;
             out.iterations = n + 1;
             out.residual = f;
