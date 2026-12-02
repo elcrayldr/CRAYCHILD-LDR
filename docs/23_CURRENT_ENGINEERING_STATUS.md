@@ -10,12 +10,15 @@ This document is an evidence ledger, not a release declaration.
 - `WDFVoltageSource.R` is documented as a WDF wave-reference resistance, not a physical resistor.
 - Source-level regression coverage checks the explicit physical resistor values and the ideal voltage source's instantaneous scattering identity.
 - The nonlinear stage now fails closed when either push/pull tube solve does not converge; failed samples are zeroed and the coupled cathode-wave state is reset rather than partially committed. A regression checks that an unconverged sample is never marked valid.
+- WDF one-ports now expose the affine same-sample relation `b = gamma*a + c`; series, parallel and ideal-transformer nodes propagate it rather than treating an internal ideal voltage source as a cached one-sample reflection.
+- The 6386 nonlinear solver now closes its boundary against the WDF network's affine relation in the same sample. Its current/voltage equation was aligned with the repository's voltage-wave convention `a=v+R*i`, `b=v-R*i` (no extra factor of two).
+- Added a regression for an internal ideal voltage source against its exact 2 V / 50 ohm Thevenin equivalent, and another for the nonlinear tube/WDF affine boundary. These source changes still require the current CI run.
 - Tests check the configured component values in all six timing positions against the cited DAFx-12 table. These tests are not measurements of hardware attack/release times.
 - A Windows 2022 x64 workflow was added to configure CMake, build the VST3 and test executables, run CTest, verify a VST3 bundle, and upload the bundle as a 30-day artifact.
 
 ## Critical blockers — not closed
 
-1. **WDF ideal-source boundary:** generic series/parallel nodes use the cached `reflected()` value. An ideal voltage source has the incident-dependent relation `b = 2Vs - a`; its instantaneous `reflected(incident)` overload is not used by the generic adaptors. Internal source branches therefore do not yet have a validated instantaneous scattering solution. Do not treat the current candidate as a correct physical network.
+1. **WDF ideal-source boundary:** the previous cached-wave limitation has been addressed in source. WDF nodes now propagate the affine relation `b = gamma*a + c` for same-sample source scattering, and the nonlinear 6386 port is solved against that network relation. The internal-source and nonlinear-boundary regressions are added; mark this item closed only after the current Windows CI and numerical tests pass. This does not certify the full circuit topology.
 2. **Plate/cathode orientation and DC operating point:** explicit resistors exist, but branch polarity, current reference, plate/cathode node reconstruction, and no-signal quiescent solution have not been analytically and numerically established.
 3. **Push-pull/output transformer:** the current transformer tree is a single one-port equivalent and does not establish mutual winding coupling or a verified center-tapped push-pull connection. Turns-ratio sign and winding polarity remain unverified.
 4. **Sidechain:** the DAFx sidechain candidate is not integrated into the active processor. The active processor still uses the legacy calibrated gain-law limiter path. There is no verified end-to-end tube/sidechain path, and no double-compression proof.
@@ -26,7 +29,7 @@ This document is an evidence ledger, not a release declaration.
 
 ## Next engineering gate
 
-Replace generic-tree ideal voltage-source branches with a mathematically correct source boundary or solve the circuit with an explicit nonlinear nodal formulation. Then establish the DC operating point and polarity using testable node equations before integrating any audio path. Only after that can the sidechain, compression, oversampling, and regression work be considered meaningful.
+Run and fix the current CI for the affine WDF source-boundary implementation. Then establish the DC operating point and polarity using testable node equations before integrating any audio path. Only after that can the sidechain, compression, oversampling, and regression work be considered meaningful.
 
 ## CI
 
