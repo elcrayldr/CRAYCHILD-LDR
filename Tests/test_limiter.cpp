@@ -23,6 +23,29 @@ int main() {
     for (auto& r : ref) { LimiterChannel d; d.prepare(fs); d.setControls(13, 10.0, 3); double y = steady(d, r[0], 6.0, fs); double e = y - r[1]; se += e * e; std::printf("in %5.1f  model %6.2f  manual %6.2f\n", r[0], y, r[1]); }
     double rms = std::sqrt(se / 6); std::printf("curve3 sine RMS %.2f dB\n", rms);
     CHECK(rms < 0.8, "sample-domain loop reproduces curve 3 within 0.8 dB RMS");
+
+    // AC threshold controls sidechain sensitivity: verify the applied gain reduction.
+    {
+        const double thresholds[] = { 0.0, 5.0, 10.0 };
+        double reductions[3] = {};
+        const double input = dbm2dig(15.0);
+        for (int i = 0; i < 3; ++i) {
+            LimiterChannel d;
+            d.prepare(fs);
+            d.setControls(13, thresholds[i], 3);
+            const long count = (long) (6.0 * fs);
+            for (long n = 0; n < count; ++n)
+                d.process(input * std::sin(2.0 * kPi * 1000.0 * n / fs));
+            reductions[i] = d.grDbNow();
+        }
+        CHECK(reductions[0] < 0.05 && reductions[1] > 1.0
+              && reductions[2] > 8.0 && reductions[0] < reductions[1]
+              && reductions[1] < reductions[2],
+              "AC threshold changes measured gain reduction monotonically (0, 5, 10)");
+        std::printf("threshold sweep GR: 0 -> %.2f dB, 5 -> %.2f dB, 10 -> %.2f dB\\n",
+                    reductions[0], reductions[1], reductions[2]);
+    }
+
     // attack: 20 dB step above threshold, measure time to reach 90% of final GR, position 1 vs 3
     for (int pos : {1, 3}) {
         LimiterChannel d; d.prepare(fs); d.setControls(13, 10.0, pos);
