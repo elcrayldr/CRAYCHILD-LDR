@@ -158,8 +158,11 @@ int main()
               && operatingPoint.pushCurrentAmps > 0.0 && operatingPoint.pullCurrentAmps > 0.0
               && operatingPoint.pushGridCathodeVolts < 0.0 && operatingPoint.pullGridCathodeVolts < 0.0,
               "6386 no-signal operating point has valid plate voltage, current and negative grid-cathode bias");
-        CHECK(pushDissipationPerSection < 1.6 && pullDissipationPerSection < 1.6,
-              "6386 no-signal plate dissipation remains below the 1.6 W engineering guard");
+        const double pushCurrentPerSection = operatingPoint.pushCurrentAmps / config.parallelSectionsPerHalf;
+        const double pullCurrentPerSection = operatingPoint.pullCurrentAmps / config.parallelSectionsPerHalf;
+        CHECK(pushDissipationPerSection < 1.5 && pullDissipationPerSection < 1.5
+              && pushCurrentPerSection < 0.018 && pullCurrentPerSection < 0.018,
+              "6386 no-signal point remains inside GE ET-T1113 per-section 1.5 W / 18 mA maximum ratings");
     }
 
     // The balanced push/pull stage should cancel most even-order distortion;
