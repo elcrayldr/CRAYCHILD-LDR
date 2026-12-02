@@ -11,7 +11,7 @@ This document is an evidence ledger, not a release declaration.
 - Physical 33 Ω plate/sensing and 705 Ω cathode/balance resistors are explicit WDF elements. The WDF voltage-source reference resistance is not treated as a physical resistor.
 - The no-signal 6386 test checks positive plate voltage, negative grid-to-cathode bias, and per-section dissipation/current below the GE ET-T1113 limits used by the model (1.5 W / 18 mA). This is a bounded candidate operating point, not proof that the original hardware's exact quiescent bias has been reproduced.
 - The six timing switch component configurations are tested against the cited DAFx-12 table. Additional regressions check fixed-release behaviour in positions 1–4 and program-dependent hold behaviour in positions 5–6. These are behavioural regressions, not measured manual attack/release curves.
-- The output-transformer one-port convention is explicit: a 9:1 full centre-tapped ratio becomes 4.5:1 per primary half against the full secondary. Original HS-52 ratio and winding connection remain unverified; the DAFx-12 ratio is a provisional model baseline and the Sowter replacement is a separate profile.
+- The output-transformer ratio hypotheses are now separated by evidence: DAFx-12 remains 9:1 full CT (4.5:1 per arm), Sowter replacement remains separate, and the reported original Triad HS-52 has manufacturer-catalog 5.6:1 overall P.P. CT ratio (2.8:1 per primary half against the full secondary). Original pin polarity, winding dots and shared-secondary coupling remain unimplemented.
 - The factory VST3 program has a non-empty name (`Default`), satisfying the Steinberg program-list requirement.
 
 ## CI evidence
@@ -31,7 +31,7 @@ This document is an evidence ledger, not a release declaration.
 ## Critical blockers — not closed
 
 1. **6386 polarity and exact DC operating point:** the candidate no-signal solution and GE maximum-rating guards are covered, but the original schematic's full branch polarity/current references and factory quiescent point have not been independently measured or fully traced.
-2. **Push-pull/output transformer:** the per-arm WDF ratio convention is now consistent with a full-secondary one-port model. The current two one-port half models still do not implement shared mutual flux, the common centre tap, shared secondary current/load, winding-dot polarity or measured leakage/magnetising behaviour.
+2. **Push-pull/output transformer:** the per-arm ratio now reflects the HS-52 manufacturer 5.6:1 overall ratio in the original-iron hypothesis, while the DAFx paper retains its separate 4.5:1 per-arm setting. The current two one-port half models still do not implement shared mutual flux, the common centre tap, shared secondary current/load, winding-dot polarity or measured leakage/magnetising behaviour.
 3. **Sidechain:** the DAFx sidechain candidate is not integrated into the active processor. The active processor still uses the legacy calibrated gain-law limiter path. There is no verified end-to-end tube/sidechain path and no proof against double compression.
 4. **Timing:** qualitative fixed/program-dependent response tests pass, but the six attack/release curves have not been digitised and calibrated against manual traces or measured hardware.
 5. **Oversampling:** latest corrected sweep selected NONE below 16x for the −70 dB residual target. Residual is only a convergence proxy; the 4x result is non-monotonic, and reported CPU cost is not suitable to accept without review. No factor is approved.
