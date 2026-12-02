@@ -340,21 +340,23 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
 
     auto linkPair = [this](Slider& left, Slider& right)
     {
-        left.onValueChange = [this, &left, &right]
+        auto* leftControl = &left;
+        auto* rightControl = &right;
+        left.onValueChange = [this, leftControl, rightControl]
         {
             if (linkButton.getToggleState() && !syncingLinkedControls)
             {
                 syncingLinkedControls = true;
-                right.setValue(left.getValue(), sendNotificationSync);
+                rightControl->setValue(leftControl->getValue(), sendNotificationSync);
                 syncingLinkedControls = false;
             }
         };
-        right.onValueChange = [this, &left, &right]
+        right.onValueChange = [this, leftControl, rightControl]
         {
             if (linkButton.getToggleState() && !syncingLinkedControls)
             {
                 syncingLinkedControls = true;
-                left.setValue(right.getValue(), sendNotificationSync);
+                leftControl->setValue(rightControl->getValue(), sendNotificationSync);
                 syncingLinkedControls = false;
             }
         };
