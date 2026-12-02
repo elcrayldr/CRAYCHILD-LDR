@@ -17,7 +17,7 @@ public:
  struct Parameters {
   double magnetizingInductanceH=360.0;
   Vector windingResistanceOhms{410.0,615.0,20.92};
-  Vector leakageInductanceH{1.0e-3,1.0e-3,1.0e-3};
+  Vector leakageInductanceH{0.0,0.0,0.0}; // caller must supply measured or explicitly chosen values
   double overallTurnsRatio=5.6;
  };
  bool prepare(double sampleRate,const Parameters& p) {
