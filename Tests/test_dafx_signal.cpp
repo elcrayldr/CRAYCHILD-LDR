@@ -1,4 +1,5 @@
 #include "../Source/dsp/DafxSignalStage.h"
+#include "../Source/dsp/TimingNetwork.h"
 #include <algorithm>
 #include <cmath>
 #include <complex>
@@ -137,6 +138,36 @@ int main()
     CHECK(std::fabs(physicalHalf.physicalPlateResistorOhms() - 33.0) < 1e-12
           && std::fabs(physicalHalf.physicalCathodeBalanceOhms() - 705.0) < 1e-12,
           "33-ohm plate and 705-ohm cathode/balance resistors are explicit physical elements");
+
+    // Check the six switched timing-network component configurations against
+    // DAFx-12 Table 3. This verifies values/topology, not absolute attack and
+    // release times; those still require trace/manual calibration.
+    TimingNetwork timing;
+    const double expectedDirectC[6] = { 2e-6, 2e-6, 4e-6, 8e-6, 4e-6, 2e-6 };
+    const double expectedRt[6] = { 51900.0, 149900.0, 220000.0, 220000.0, 220000.0, 220000.0 };
+    bool timingConfigOk = true;
+    for (int position = 1; position <= 6; ++position)
+    {
+        timing.setPosition(position);
+        timingConfigOk = timingConfigOk
+            && timing.position() == position
+            && std::fabs(timing.totalDirectC() - expectedDirectC[position - 1]) < 1e-12
+            && std::fabs(timing.effectiveRtOhms() - expectedRt[position - 1]) < 250.0;
+        const bool hasRu = position >= 5;
+        const bool hasRv = position == 6;
+        timingConfigOk = timingConfigOk
+            && (hasRu ? (std::fabs(timing.branch1ResistanceOhms() - 100e3) < 1e-6
+                         && std::fabs(timing.branch1CapacitanceFarads() - 8e-6) < 1e-12)
+                      : (timing.branch1ResistanceOhms() == 0.0
+                         && timing.branch1CapacitanceFarads() == 0.0))
+            && (hasRv ? (std::fabs(timing.branch2ResistanceOhms() - 100e3) < 1e-6
+                         && std::fabs(timing.branch2CapacitanceFarads() - 20e-6) < 1e-12)
+                      : (timing.branch2ResistanceOhms() == 0.0
+                         && timing.branch2CapacitanceFarads() == 0.0));
+    }
+    CHECK(timingConfigOk,
+          "all six timing switch positions match DAFx-12 Table 3 component values");
+
 
 
     std::printf("\n%s (%d failures)\n", fails ? "FAILED" : "ALL PASSED", fails);
