@@ -25,19 +25,34 @@ struct DafxTubePort
 
     static Result solve(double incidentWave, double vgk, double r0, double currentMultiplicity = 2.0)
     {
+        return solveConnected(incidentWave, vgk, r0, currentMultiplicity, 0.0, incidentWave);
+    }
+
+    // Solve the nonlinear tube connected to a linear WDF network whose
+    // same-sample port relation is bNetwork = gamma*aNetwork + cNetwork.
+    // The tube and network are connected with aTube=bNetwork and
+    // aNetwork=bTube; this removes the stale-wave approximation for ideal
+    // internal voltage sources.
+    static Result solveConnected(double vgk, double r0, double currentMultiplicity,
+                                 double networkGamma, double networkSourceWave)
+    {
         Result out;
-        if (!std::isfinite(incidentWave) || !std::isfinite(vgk)
-            || !std::isfinite(r0) || r0 <= 0.0
-            || !std::isfinite(currentMultiplicity) || currentMultiplicity <= 0.0)
+        if (!std::isfinite(vgk) || !std::isfinite(r0) || r0 <= 0.0
+            || !std::isfinite(currentMultiplicity) || currentMultiplicity <= 0.0
+            || !std::isfinite(networkGamma) || networkGamma <= -0.999999
+            || networkGamma >= 1.0 || !std::isfinite(networkSourceWave))
             return out;
 
-        const double a = incidentWave;
+        const auto incidentForPlateVoltage = [&](double vak) {
+            return (2.0 * networkGamma * vak + networkSourceWave) / (1.0 + networkGamma);
+        };
         if (a < 0.0)
             return out;
         const double vg = std::clamp(vgk, Tube6386GE::minGridVoltage, Tube6386GE::maxGridVoltage);
         double lo = 0.0;
         double hi = Tube6386GE::maxPlateVoltage;
-        const double fHi = hi + 2.0 * r0 * currentMultiplicity * Tube6386GE::ip(hi, vg) - a;
+        const double fHi = hi + 2.0 * r0 * currentMultiplicity * Tube6386GE::ip(hi, vg)
+                         - incidentForPlateVoltage(hi);
         if (fHi < 0.0)
             return out; // No root inside the published GE plate-voltage domain.
         double vak = std::clamp(a, lo, hi);
@@ -46,7 +61,8 @@ struct DafxTubePort
         {
             const auto tube = Tube6386GE::ipAndDerivatives(vak, vg);
             const double ia = currentMultiplicity * tube.current;
-            const double f = vak + 2.0 * r0 * ia - a;
+            const double incidentWave = incidentForPlateVoltage(vak);
+            const double f = vak + 2.0 * r0 * ia - incidentWave;
             out.iterations = n + 1;
             out.residual = f;
 
@@ -54,13 +70,14 @@ struct DafxTubePort
             {
                 out.vak = vak;
                 out.ia = ia;
-                out.reflectedWave = vak - 2.0 * r0 * ia;
+                out.reflectedWave = 2.0 * vak - incidentWave;
                 out.converged = true;
                 return out;
             }
 
             if (f > 0.0) hi = vak; else lo = vak;
-            const double derivative = 1.0 + 2.0 * r0 * currentMultiplicity * tube.gp;
+            const double derivative = 1.0 + 2.0 * r0 * currentMultiplicity * tube.gp
+                                    - 2.0 * networkGamma / (1.0 + networkGamma);
             double candidate = (derivative > 0.0 && std::isfinite(derivative))
                              ? vak - f / derivative
                              : 0.5 * (lo + hi);
@@ -72,8 +89,9 @@ struct DafxTubePort
         // Return the bounded final iterate for diagnostics, but do not claim convergence.
         out.vak = vak;
         out.ia = currentMultiplicity * Tube6386GE::ip(vak, vg);
-        out.reflectedWave = vak - 2.0 * r0 * out.ia;
-        out.residual = vak + 2.0 * r0 * out.ia - a;
+        const double incidentWave = incidentForPlateVoltage(vak);
+        out.reflectedWave = 2.0 * vak - incidentWave;
+        out.residual = vak + 2.0 * r0 * out.ia - incidentWave;
         out.converged = std::fabs(out.residual) < 1.0e-5;
         return out;
     }
