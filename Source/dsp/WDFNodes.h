@@ -122,9 +122,17 @@ struct WDFMatchedTransformerNode
     {
         if (!std::isfinite(aParent) || !std::isfinite(turnsRatio) || turnsRatio <= 0.0)
             return false;
+
+        const double childIncident = aParent / turnsRatio;
+        const double childReflected = child.reflected();
+        if (!std::isfinite(childIncident) || !std::isfinite(childReflected)
+            || !std::isfinite(child.resistance()) || child.resistance() <= 0.0)
+            return false;
+
         lastA = aParent;
-        lastB = reflected();
-        return child.incident(aParent / turnsRatio);
+        lastB = turnsRatio * childReflected;
+        child.incident(childIncident);
+        return std::isfinite(lastB);
     }
 
     double voltage() const { return 0.5 * (lastA + lastB); }
