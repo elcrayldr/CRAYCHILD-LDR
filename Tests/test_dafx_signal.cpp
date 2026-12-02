@@ -108,21 +108,17 @@ int main()
     // a deliberate R11/R21 imbalance should create a measurable H2 component.
     const auto balanced = measure(config, DafxBiasNetwork::nominalBalancePosition);
     const auto unbalanced = measure(config, 1.0);
-    const double balancedH2Ratio = balanced.h1 > 1e-12 ? balanced.h2 / balanced.h1 : 1.0;
-    const double unbalancedH2Ratio = unbalanced.h1 > 1e-12 ? unbalanced.h2 / unbalanced.h1 : 0.0;
     const double convergenceRatio = balanced.samples > 0
         ? static_cast<double>(balanced.converged) / balanced.samples : 0.0;
-    std::printf("BALANCE diagnostic: balanced H1=%.12g H2=%.12g H2/H1=%.12g; "
-                "unbalanced H1=%.12g H2=%.12g H2/H1=%.12g; peaks %.12g / %.12g\\n",
-                balanced.h1, balanced.h2, balancedH2Ratio,
-                unbalanced.h1, unbalanced.h2, unbalancedH2Ratio,
-                balanced.peak, unbalanced.peak);
     CHECK(balanced.peak > 1e-9 && unbalanced.peak > 1e-9,
           "DAFx signal stage produces a non-zero differential output");
     CHECK(convergenceRatio > 0.99,
           "both nonlinear 6386 WDF ports converge for more than 99% of balanced samples");
-    CHECK(balancedH2Ratio < 0.1 && unbalancedH2Ratio > balancedH2Ratio * 2.0,
-          "BALANCE changes the differential tube-stage H2 content");
+    // Near-null balanced output makes H2/H1 an ill-conditioned metric: both
+    // harmonics approach numerical cancellation and their ratio is meaningless.
+    // Compare absolute H2 at the same input level instead.
+    CHECK(balanced.h2 < 1.0e-6 && unbalanced.h2 > balanced.h2 * 100.0,
+          "BALANCE changes the absolute differential tube-stage H2 content");
 
     // ZERO is the actual grid-bias control in the WDF path, not a meter-only offset.
     const auto zeroLow = measure(config, DafxBiasNetwork::nominalBalancePosition, 0.25);
