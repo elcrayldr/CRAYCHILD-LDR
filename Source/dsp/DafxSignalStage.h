@@ -105,7 +105,7 @@ public:
 
     bool prepare(double sampleRate,
                  const DafxTransformerCoreParams& outputTransformerParams,
-                 double parallelSectionsPerHalf = 2.0,
+                 double parallelSectionsPerHalf = 4.0,
                  double cathodeCapacitance = 8.0e-6,
                  double plateSupplyVolts = 240.0,
                  double plateShuntOhms = 33.0,
@@ -213,7 +213,7 @@ private:
     Root root;
 
     double fs = 0.0;
-    double sections = 2.0;
+    double sections = 4.0;
     double nominalBalanceResistance = 705.0;
     double lastCathodeVoltage = 0.0;
     Result lastResult {};
@@ -228,7 +228,7 @@ struct DafxSignalStageConfig
     double outputTurnsRatioNpNs = 5.6;                     // Triad HS-52, 20 kΩ CT -> 600 Ω option
     double inputSourceResistance = 600.0;
     double inputTerminationResistance = 1360.0;
-    double parallelSectionsPerHalf = 2.0;                  // DAFx-12 value; four-section bank remains unresolved
+    double parallelSectionsPerHalf = 4.0;                  // original 670: four 6386 triode sections per push/pull half
     double cathodeCapacitance = 8.0e-6;                    // 2*C1 per half
     double plateSupplyVolts = 240.0;
     double plateShuntOhms = 33.0;
@@ -255,7 +255,7 @@ struct DafxSignalStageConfig
         DafxSignalStageConfig c;
         c.inputTurnsRatioNpNs = 1.0 / 7.0710678118654755;
         c.outputTurnsRatioNpNs = 5.6;
-        c.parallelSectionsPerHalf = 2.0; // keep selectable until pin-level tube count is resolved
+        c.parallelSectionsPerHalf = 4.0; // original schematic: four triode sections per half
         c.inputTransformer = DafxTransformerCoreParams::signalInput(100000.0);
         c.outputTransformer = DafxTransformerCoreParams::signalOutput(375.0);
         c.outputTransformer.magnetizingInductance = 360.0; // Triad HS-52 published minimum
