@@ -74,6 +74,23 @@ public:
         : multiport(element), port0(p0), port1(p1), port2(p2)
     {}
 
+    // Call after preparing the multiport element or changing any WDF port
+    // reference. step() also performs a lazy prepare on first use.
+    bool prepare()
+    {
+        const Vector references {
+            port0.resistance(), port1.resistance(), port2.resistance()
+        };
+        if (!validReferences(references)
+            || !multiport.scatteringMatrix(references, cachedScattering))
+            return false;
+        cachedReferences = references;
+        cacheValid = true;
+        return true;
+    }
+
+    void invalidate() { cacheValid = false; }
+
     bool step()
     {
         const Vector references {
@@ -87,17 +104,23 @@ public:
             port0.sourceWave(), port1.sourceWave(), port2.sourceWave()
         };
 
+        if (!validReferences(references))
+            return false;
         for (std::size_t i = 0; i < 3; ++i)
-        {
-            if (!std::isfinite(references[i]) || references[i] <= 0.0
-                || !std::isfinite(gamma[i]) || gamma[i] < -1.0 || gamma[i] > 1.0
+            if (!std::isfinite(gamma[i]) || gamma[i] < -1.0 || gamma[i] > 1.0
                 || !std::isfinite(source[i]))
                 return false;
+
+        if (!cacheValid || !sameReferences(references, cachedReferences))
+        {
+            if (!multiport.scatteringMatrix(references, cachedScattering))
+                return false;
+            cachedReferences = references;
+            cacheValid = true;
         }
 
-        Matrix scattering {};
         Vector offset {};
-        if (!multiport.scatteringAffine(references, scattering, offset))
+        if (!multiport.scatteringOffset(references, offset))
             return false;
 
         Matrix system {};
@@ -107,14 +130,22 @@ public:
             rhs[row] = gamma[row] * offset[row] + source[row];
             for (std::size_t col = 0; col < 3; ++col)
                 system[row][col] = (row == col ? 1.0 : 0.0)
-                                 - gamma[row] * scattering[row][col];
+                                 - gamma[row] * cachedScattering[row][col];
         }
 
         if (!wdf_multiport_detail::solve3x3(system, rhs, incident))
             return false;
 
         Vector reflected {};
-        if (!multiport.scatter(incident, references, reflected))
+        for (std::size_t row = 0; row < 3; ++row)
+        {
+            reflected[row] = offset[row];
+            for (std::size_t col = 0; col < 3; ++col)
+                reflected[row] += cachedScattering[row][col] * incident[col];
+        }
+        if (!std::isfinite(reflected[0]) || !std::isfinite(reflected[1])
+            || !std::isfinite(reflected[2])
+            || !multiport.advanceFromWaves(incident, references, reflected))
             return false;
 
         // The connected one-ports consume the outgoing waves from the
@@ -134,12 +165,31 @@ public:
     const Vector& reflectedWaves() const { return lastReflected; }
 
 private:
+    static bool validReferences(const Vector& references)
+    {
+        for (double value : references)
+            if (!std::isfinite(value) || value <= 0.0)
+                return false;
+        return true;
+    }
+
+    static bool sameReferences(const Vector& a, const Vector& b)
+    {
+        for (std::size_t i = 0; i < 3; ++i)
+            if (a[i] != b[i])
+                return false;
+        return true;
+    }
+
     Multiport& multiport;
     Port0& port0;
     Port1& port1;
     Port2& port2;
     Vector lastIncident {};
     Vector lastReflected {};
+    Matrix cachedScattering {};
+    Vector cachedReferences {};
+    bool cacheValid = false;
 };
 
 } // namespace f670
