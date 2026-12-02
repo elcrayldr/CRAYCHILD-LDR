@@ -86,7 +86,7 @@ public:
         const Vector history = historyVector();
         Vector rhs {};
         for (std::size_t r = 0; r < 3; ++r)
-            rhs[r] = terminalVoltage[r] + previousVoltage[r] + history[r];
+            rhs[r] = terminalVoltage[r] + history[r];
 
         if (!solve(systemMatrix, rhs, windingCurrent) || !finite(windingCurrent))
         {
