@@ -2,7 +2,9 @@
 #include <array>
 #include <algorithm>
 #include <cmath>
+
 namespace f670 {
+
 // Shared-core linear model: push half, pull half, common secondary.
 // Signed turns vector [+0.5, -0.5, +1/5.6] uses the winding-dot convention.
 // Published HS-52 data: full-primary Lm >=360 H (specified test condition),
@@ -11,64 +13,237 @@ namespace f670 {
 // Trapezoidal solution of v = R*i + L*di/dt, solved simultaneously.
 // No saturation, hysteresis, frequency-dependent loss or winding capacitance.
 // Not yet connected to production audio path pending schematic/polarity tests.
-class Hs52CoupledWindingModel {
+class Hs52CoupledWindingModel
+{
 public:
- using Vector=std::array<double,3>; using Matrix=std::array<std::array<double,3>,3>;
- struct Parameters {
-  double magnetizingInductanceH=360.0;
-  Vector windingResistanceOhms{410.0,615.0,20.92};
-  Vector leakageInductanceH{0.0,0.0,0.0}; // caller must supply measured or explicitly chosen values
-  double overallTurnsRatio=5.6;
- };
- bool prepare(double sampleRate,const Parameters& p) {
-  if(!positive(sampleRate)||!positive(p.magnetizingInductanceH)||!positive(p.overallTurnsRatio)) return false;
-  for(std::size_t i=0;i<3;++i) if(!positive(p.windingResistanceOhms[i])||!positive(p.leakageInductanceH[i])) return false;
-  fs=sampleRate; params=p; turns={0.5,-0.5,1.0/p.overallTurnsRatio};
-  for(std::size_t r=0;r<3;++r) for(std::size_t c=0;c<3;++c)
-   inductance[r][c]=p.magnetizingInductanceH*turns[r]*turns[c]+(r==c?p.leakageInductanceH[r]:0.0);
-  if(!positiveDefinite(inductance)){fs=0.0;return false;}
-  reset(); return true;
- }
- // All port voltages/currents use the signed dot convention. The external
- // network must solve for simultaneous terminal voltages.
- bool process(const Vector& v,Vector& i) {
-  i={}; if(fs<=0.0) return false; Matrix a{}; Vector rhs{};
-  for(std::size_t r=0;r<3;++r) {
-   if(!std::isfinite(v[r])) return false;
-   for(std::size_t c=0;c<3;++c) {
-    const double q=2.0*fs*inductance[r][c];
-    a[r][c]=q+(r==c?params.windingResistanceOhms[r]:0.0);
-    rhs[r]+=(q-(r==c?params.windingResistanceOhms[r]:0.0))*previousCurrent[c];
-   }
-   rhs[r]+=v[r]+previousVoltage[r];
-  }
-  if(!solve(a,rhs,i)){i={};return false;}
-  for(double x:i) if(!std::isfinite(x)){i={};return false;}
-  previousCurrent=i; previousVoltage=v; return true;
- }
- void reset(){previousCurrent={};previousVoltage={};}
- const Matrix& inductanceMatrix()const{return inductance;}
- const Vector& turnsVector()const{return turns;}
- const Parameters& parameters()const{return params;}
- double sampleRate()const{return fs;}
+    using Vector = std::array<double, 3>;
+    using Matrix = std::array<std::array<double, 3>, 3>;
+
+    struct Parameters
+    {
+        double magnetizingInductanceH = 360.0;
+        Vector windingResistanceOhms { 410.0, 615.0, 20.92 };
+        Vector leakageInductanceH { 0.0, 0.0, 0.0 }; // Must be explicitly supplied.
+        double overallTurnsRatio = 5.6;
+    };
+
+    bool prepare(double sampleRate, const Parameters& p)
+    {
+        if (!positive(sampleRate) || !positive(p.magnetizingInductanceH)
+            || !positive(p.overallTurnsRatio))
+            return false;
+        for (std::size_t i = 0; i < 3; ++i)
+            if (!positive(p.windingResistanceOhms[i]) || !positive(p.leakageInductanceH[i]))
+                return false;
+
+        Parameters candidate = p;
+        Matrix candidateL {};
+        Vector candidateTurns { 0.5, -0.5, 1.0 / p.overallTurnsRatio };
+        Matrix candidateA {};
+        for (std::size_t r = 0; r < 3; ++r)
+            for (std::size_t c = 0; c < 3; ++c)
+            {
+                candidateL[r][c] = p.magnetizingInductanceH * candidateTurns[r] * candidateTurns[c]
+                                 + (r == c ? p.leakageInductanceH[r] : 0.0);
+                candidateA[r][c] = 2.0 * sampleRate * candidateL[r][c]
+                                 + (r == c ? p.windingResistanceOhms[r] : 0.0);
+            }
+        if (!positiveDefinite(candidateL))
+            return false;
+
+        Matrix candidateG {};
+        for (std::size_t col = 0; col < 3; ++col)
+        {
+            Vector basis {}, solution {};
+            basis[col] = 1.0;
+            if (!solve(candidateA, basis, solution))
+                return false;
+            for (std::size_t row = 0; row < 3; ++row)
+                candidateG[row][col] = solution[row];
+        }
+
+        params = candidate;
+        inductance = candidateL;
+        systemMatrix = candidateA;
+        conductanceMatrix = candidateG;
+        turns = candidateTurns;
+        fs = sampleRate;
+        reset();
+        return true;
+    }
+
+    // Terminal-voltage form. All port voltages/currents use the signed dot
+    // convention; the external circuit supplies all three simultaneous volts.
+    bool process(const Vector& terminalVoltage, Vector& windingCurrent)
+    {
+        windingCurrent = {};
+        if (fs <= 0.0)
+            return false;
+        for (double v : terminalVoltage)
+            if (!std::isfinite(v))
+                return false;
+
+        const Vector history = historyVector();
+        Vector rhs {};
+        for (std::size_t r = 0; r < 3; ++r)
+            rhs[r] = terminalVoltage[r] + previousVoltage[r] + history[r];
+
+        if (!solve(systemMatrix, rhs, windingCurrent) || !finite(windingCurrent))
+        {
+            windingCurrent = {};
+            return false;
+        }
+        previousCurrent = windingCurrent;
+        previousVoltage = terminalVoltage;
+        return true;
+    }
+
+    // Three-port WDF scattering form. Port order is push, pull, secondary.
+    // a and b are power waves; Rref is the positive WDF reference resistance
+    // at each port. This is the exact scattering form of the same trapezoidal
+    // coupled-inductor state equation used by process().
+    bool scatter(const Vector& incident, const Vector& referenceResistance, Vector& reflected)
+    {
+        reflected = {};
+        if (fs <= 0.0)
+            return false;
+        for (std::size_t i = 0; i < 3; ++i)
+            if (!std::isfinite(incident[i]) || !positive(referenceResistance[i]))
+                return false;
+
+        Matrix adaptor {};
+        Vector rhs {};
+        const Vector history = historyVector();
+        Vector historyCurrent {};
+        for (std::size_t r = 0; r < 3; ++r)
+            for (std::size_t c = 0; c < 3; ++c)
+                historyCurrent[r] += conductanceMatrix[r][c] * history[c];
+
+        for (std::size_t r = 0; r < 3; ++r)
+        {
+            const double dr = 1.0 / referenceResistance[r];
+            for (std::size_t c = 0; c < 3; ++c)
+            {
+                const double dc = c == r ? dr : 0.0;
+                adaptor[r][c] = conductanceMatrix[r][c] + dc;
+                rhs[r] += (dc - conductanceMatrix[r][c]) * incident[c];
+            }
+            rhs[r] -= 2.0 * historyCurrent[r];
+        }
+
+        if (!solve(adaptor, rhs, reflected) || !finite(reflected))
+        {
+            reflected = {};
+            return false;
+        }
+
+        Vector voltage {}, current {};
+        for (std::size_t i = 0; i < 3; ++i)
+        {
+            voltage[i] = 0.5 * (incident[i] + reflected[i]);
+            current[i] = (incident[i] - reflected[i]) / (2.0 * referenceResistance[i]);
+        }
+        if (!finite(voltage) || !finite(current))
+        {
+            reflected = {};
+            return false;
+        }
+        previousVoltage = voltage;
+        previousCurrent = current;
+        return true;
+    }
+
+    void reset()
+    {
+        previousCurrent = {};
+        previousVoltage = {};
+    }
+
+    const Matrix& inductanceMatrix() const { return inductance; }
+    const Matrix& conductanceMatrixForSample() const { return conductanceMatrix; }
+    const Vector& turnsVector() const { return turns; }
+    const Parameters& parameters() const { return params; }
+    double sampleRate() const { return fs; }
+
 private:
- static bool positive(double x){return std::isfinite(x)&&x>0.0;}
- static bool positiveDefinite(const Matrix&m){
-  const double d1=m[0][0], d2=m[0][0]*m[1][1]-m[0][1]*m[1][0];
-  const double d3=m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
-  return positive(d1)&&positive(d2)&&positive(d3);
- }
- static bool solve(Matrix a,Vector b,Vector&x){
-  for(std::size_t col=0;col<3;++col){
-   std::size_t p=col; for(std::size_t row=col+1;row<3;++row) if(std::fabs(a[row][col])>std::fabs(a[p][col]))p=row;
-   if(!std::isfinite(a[p][col])||std::fabs(a[p][col])<1.0e-30)return false;
-   if(p!=col){std::swap(a[p],a[col]);std::swap(b[p],b[col]);}
-   const double d=a[col][col]; for(std::size_t j=col;j<3;++j)a[col][j]/=d; b[col]/=d;
-   for(std::size_t row=0;row<3;++row){if(row==col)continue;const double f=a[row][col];for(std::size_t j=col;j<3;++j)a[row][j]-=f*a[col][j];b[row]-=f*b[col];}
-  }
-  x=b;return true;
- }
- Parameters params{}; Matrix inductance{}; Vector turns{0.5,-0.5,1.0/5.6};
- Vector previousCurrent{},previousVoltage{}; double fs=0.0;
+    static bool positive(double x) { return std::isfinite(x) && x > 0.0; }
+
+    static bool finite(const Vector& v)
+    {
+        for (double x : v)
+            if (!std::isfinite(x))
+                return false;
+        return true;
+    }
+
+    Vector historyVector() const
+    {
+        Vector h {};
+        for (std::size_t r = 0; r < 3; ++r)
+        {
+            h[r] = previousVoltage[r];
+            for (std::size_t c = 0; c < 3; ++c)
+            {
+                const double q = 2.0 * fs * inductance[r][c];
+                h[r] += (q - (r == c ? params.windingResistanceOhms[r] : 0.0))
+                      * previousCurrent[c];
+            }
+        }
+        return h;
+    }
+
+    static bool positiveDefinite(const Matrix& m)
+    {
+        const double d1 = m[0][0];
+        const double d2 = m[0][0] * m[1][1] - m[0][1] * m[1][0];
+        const double d3 = m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1])
+                        - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
+                        + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+        return positive(d1) && positive(d2) && positive(d3);
+    }
+
+    static bool solve(Matrix a, Vector b, Vector& x)
+    {
+        // Partial-pivoting Gaussian elimination; fixed 3x3, no allocations.
+        for (std::size_t col = 0; col < 3; ++col)
+        {
+            std::size_t pivot = col;
+            for (std::size_t row = col + 1; row < 3; ++row)
+                if (std::fabs(a[row][col]) > std::fabs(a[pivot][col]))
+                    pivot = row;
+            if (!std::isfinite(a[pivot][col]) || std::fabs(a[pivot][col]) < 1.0e-30)
+                return false;
+            if (pivot != col)
+            {
+                std::swap(a[pivot], a[col]);
+                std::swap(b[pivot], b[col]);
+            }
+            const double diagonal = a[col][col];
+            for (std::size_t j = col; j < 3; ++j)
+                a[col][j] /= diagonal;
+            b[col] /= diagonal;
+            for (std::size_t row = 0; row < 3; ++row)
+            {
+                if (row == col)
+                    continue;
+                const double factor = a[row][col];
+                for (std::size_t j = col; j < 3; ++j)
+                    a[row][j] -= factor * a[col][j];
+                b[row] -= factor * b[col];
+            }
+        }
+        x = b;
+        return true;
+    }
+
+    Parameters params {};
+    Matrix inductance {};
+    Matrix systemMatrix {};
+    Matrix conductanceMatrix {};
+    Vector turns { 0.5, -0.5, 1.0 / 5.6 };
+    Vector previousCurrent {};
+    Vector previousVoltage {};
+    double fs = 0.0;
 };
+
 } // namespace f670
