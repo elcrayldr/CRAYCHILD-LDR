@@ -303,6 +303,10 @@ public:
         double pullVolts = 0.0;
         double pushCurrentAmps = 0.0;
         double pullCurrentAmps = 0.0;
+        double pushPlateVolts = 0.0;
+        double pullPlateVolts = 0.0;
+        double pushCathodeVolts = 0.0;
+        double pullCathodeVolts = 0.0;
         double pushGridCathodeVolts = 0.0;
         double pullGridCathodeVolts = 0.0;
         bool pushConverged = false;
@@ -380,6 +384,10 @@ public:
         out.pullVolts = pullResult.outputVolts;
         out.pushCurrentAmps = pushResult.plateCurrentAmps;
         out.pullCurrentAmps = pullResult.plateCurrentAmps;
+        out.pushPlateVolts = pushResult.plateVolts;
+        out.pullPlateVolts = pullResult.plateVolts;
+        out.pushCathodeVolts = push.cathodeNodeVoltage();
+        out.pullCathodeVolts = pull.cathodeNodeVoltage();
         out.pushGridCathodeVolts = pushResult.gridCathodeVolts;
         out.pullGridCathodeVolts = pullResult.gridCathodeVolts;
         out.pushConverged = pushResult.converged;
@@ -400,6 +408,8 @@ public:
         out.finite = out.pushConverged && out.pullConverged
                   && std::isfinite(out.outputVolts) && std::isfinite(out.inputGridVolts)
                   && std::isfinite(out.pushCurrentAmps) && std::isfinite(out.pullCurrentAmps)
+                  && std::isfinite(out.pushPlateVolts) && std::isfinite(out.pullPlateVolts)
+                  && std::isfinite(out.pushCathodeVolts) && std::isfinite(out.pullCathodeVolts)
                   && std::isfinite(out.pushGridCathodeVolts) && std::isfinite(out.pullGridCathodeVolts);
         if (!out.finite) out.outputVolts = 0.0;
         return out;
