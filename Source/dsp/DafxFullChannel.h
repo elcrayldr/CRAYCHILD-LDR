@@ -82,7 +82,7 @@ public:
     double controlVoltage() const { return previousControlVolts; }
     double sidechainStage3Volts() const { return sidechain.lastStage3(); }
     double rectifierCurrentAmps() const { return sidechain.lastCurrent(); }
-    int timePosition() const { return timePosition; }
+    int selectedTimingPosition() const { return timePosition; }
 
 private:
     DafxSignalStage signal;
