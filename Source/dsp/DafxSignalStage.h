@@ -191,9 +191,11 @@ public:
             return result;
         }
 
-        // Physical cathode node: drop across R11/R21 plus the ideal Vbal
-        // source. Never infer this node from the source's wave-reference R.
-        lastCathodeVoltage = cathodeResistor.voltage() + cathodeBalance.portVoltage();
+        // The cathode-bias branch port is oriented from chassis ground toward
+        // the cathode node. Its WDF voltage is therefore Vground - Vk; invert
+        // it to recover the physical cathode potential relative to chassis.
+        // This polarity is required for Vgk = Vgrid - Vk to remain negative.
+        lastCathodeVoltage = -(cathodeResistor.voltage() + cathodeBalance.portVoltage());
         result.outputVolts = transformer.outputVoltage();
         if (!std::isfinite(result.outputVolts))
         {
