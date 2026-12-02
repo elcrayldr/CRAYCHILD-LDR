@@ -1,0 +1,40 @@
+name: Windows x64 build and DSP regression
+on:
+  push:
+    branches:
+      - dev/precompile-finalization-dsp
+    paths:
+      - 'Source/**'
+      - 'Tests/**'
+      - 'CMakeLists.txt'
+      - '.github/workflows/windows-fairchild-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-vst3:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Configure x64
+        run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release
+      - name: Build plugin and tests
+        run: cmake --build build --config Release --parallel
+      - name: Run CTest
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Verify VST3 bundle exists
+        shell: pwsh
+        run: |
+          $plugin = Get-ChildItem -Path build -Recurse -Directory -Filter '*.vst3' | Select-Object -First 1
+          if (-not $plugin) { throw 'VST3 bundle was not produced by the Windows build.' }
+          Write-Host "VST3 bundle: $($plugin.FullName)"
+      - name: Upload VST3 build
+        uses: actions/upload-artifact@v4
+        with:
+          name: CRAY-LDR-Fairchild670-Windows-x64-VST3
+          path: build/**/*.vst3
+          if-no-files-found: error
+          retention-days: 30
