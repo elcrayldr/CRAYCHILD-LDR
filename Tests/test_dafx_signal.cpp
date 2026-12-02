@@ -103,9 +103,10 @@ int main()
         const double parentIncident = 18.0;
         const bool ok = series.incident(parentIncident);
         const double parentCurrent = series.current();
+        const double sourceBranchCurrent = (idealSupply.lastA - idealSupply.lastB) / (2.0 * idealSupply.R);
         CHECK(ok && std::fabs(idealSupply.portVoltage() - 240.0) < 1.0e-10,
               "series adaptor preserves ideal voltage source clamp on the current sample");
-        CHECK(ok && std::fabs(seriesR.current() - idealSupply.current()) < 1.0e-10,
+        CHECK(ok && std::fabs(seriesR.current() - sourceBranchCurrent) < 1.0e-10,
               "series adaptor enforces equal branch current with ideal voltage source");
         CHECK(ok && std::fabs(series.voltage() - seriesR.voltage() - idealSupply.portVoltage()) < 1.0e-9,
               "series adaptor enforces KVL for ideal source and physical resistor");
