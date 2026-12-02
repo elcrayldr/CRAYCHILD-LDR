@@ -380,8 +380,8 @@ void Fairchild670Editor::MeterView::paint(Graphics& g)
 
         // Numeric GR remains explicit because the PSD's factory meter scale is
         // not yet calibrated to the modeled plate-current transfer.
-        g.setColour(Colour(0xff3a3023));
-        g.setFont(Font(std::max(7.0f, 10.0f * scale), Font::bold));
+        g.setColour(Colour(0xfff0e2c6));
+        g.setFont(Font(std::max(8.0f, 12.0f * scale), Font::bold));
         g.drawFittedText("GR " + String(grDb, 1) + " dB",
                          Rectangle<int>(roundToInt(originX + 105.0f * scale),
                                         roundToInt(originY + 520.0f * scale),
