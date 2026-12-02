@@ -255,8 +255,9 @@ void Fairchild670Editor::MeterView::paint(Graphics& g)
     }
 
     const float raw = value.load(std::memory_order_relaxed);
-    const float t = selector == 1 ? jlimit(0.0f, 1.0f, 0.5f + raw * 0.5f)
-                                  : jlimit(0.0f, 1.0f, raw);
+    const float grDb = jlimit(0.0f, 20.0f, gainReduction.load(std::memory_order_relaxed));
+    // 0 dB GR at the right stop; increasing reduction sweeps the needle left.
+    const float t = 1.0f - grDb / 20.0f;
     const float needleAngle = start + (finish - start) * t;
     g.setColour(Colour(0xff24201b));
     g.drawLine(cx + 1.0f, cy + 1.0f,
@@ -273,10 +274,16 @@ void Fairchild670Editor::MeterView::paint(Graphics& g)
                      Rectangle<int>((int)face.getX() + 4, (int)face.getY() + 4,
                                     (int)face.getWidth() - 8, 11),
                      Justification::centred, 1);
+    g.setColour(Colour(0xff8f2d20));
+    g.setFont(Font(10.0f * meterScale, Font::bold));
+    g.drawFittedText("GR " + String(grDb, 1) + " dB",
+                     Rectangle<int>((int)face.getX() + 4, (int)face.getY() + 17,
+                                    (int)face.getWidth() - 8, 14),
+                     Justification::centred, 1);
 }
 
 Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
-    : AudioProcessorEditor(&p), processor(p), meterLeft(p.meterL), meterRight(p.meterR)
+    : AudioProcessorEditor(&p), processor(p), meterLeft(p.meterL, p.gainReductionL), meterRight(p.meterR, p.gainReductionR)
 {
     setSize(1200, 640);
     setResizable(true, true);
