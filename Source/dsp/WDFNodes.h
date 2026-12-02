@@ -1,7 +1,18 @@
 #pragma once
 #include <cmath>
 #include <algorithm>
+#include <type_traits>
 #include "WDFAdaptors.h"
+
+namespace wdf_detail {
+template<class Port>
+bool applyIncident(Port& port, double a)
+{
+    if constexpr (std::is_same_v<decltype(port.incident(a)), bool>)
+        return port.incident(a);
+    else { port.incident(a); return true; }
+}
+}
 
 namespace f670 {
 
@@ -57,9 +68,10 @@ struct WDFSeriesNode
         const double aLeft=(cl+2.0*rl*current)/(1.0-gl);
         const double aRight=(cr+2.0*rr*current)/(1.0-gr);
         if (!std::isfinite(aLeft) || !std::isfinite(aRight)) return false;
-        lastA=aParent; lastB=reflectionCoefficient()*aParent+sourceWave();
-        left.incident(aLeft); right.incident(aRight);
-        return std::isfinite(lastB);
+        const double outgoing=reflectionCoefficient()*aParent+sourceWave();
+        lastA=aParent; lastB=outgoing;
+        return wdf_detail::applyIncident(left,aLeft)
+            && wdf_detail::applyIncident(right,aRight) && std::isfinite(lastB);
     }
 
     double voltage() const { return 0.5*(lastA+lastB); }
@@ -128,9 +140,11 @@ struct WDFParallelNode
             const double sourceIncident=v+sourceR*sourceCurrent;
             const double otherIncident=v+otherR*otherCurrent;
             lastA=aParent; lastB=2.0*v-aParent;
-            if(sourceLeft){left.incident(sourceIncident);right.incident(otherIncident);}
-            else{right.incident(sourceIncident);left.incident(otherIncident);}
-            return std::isfinite(sourceIncident)&&std::isfinite(otherIncident);
+            const bool sourceOk=sourceLeft ? wdf_detail::applyIncident(left,sourceIncident)
+                                           : wdf_detail::applyIncident(right,sourceIncident);
+            const bool otherOk=sourceLeft ? wdf_detail::applyIncident(right,otherIncident)
+                                          : wdf_detail::applyIncident(left,otherIncident);
+            return sourceOk&&otherOk&&std::isfinite(sourceIncident)&&std::isfinite(otherIncident);
         }
         const double jl=nortonOffset(left),jr=nortonOffset(right);
         const double gl=conductance(left),gr=conductance(right);
@@ -141,8 +155,8 @@ struct WDFParallelNode
         const double al=v+left.resistance()*il;
         const double ar=v+right.resistance()*ir;
         lastA=aParent; lastB=2.0*v-aParent;
-        left.incident(al); right.incident(ar);
-        return std::isfinite(al)&&std::isfinite(ar)&&std::isfinite(lastB);
+        return wdf_detail::applyIncident(left,al)&&wdf_detail::applyIncident(right,ar)
+            &&std::isfinite(al)&&std::isfinite(ar)&&std::isfinite(lastB);
     }
 
     double voltage() const{return 0.5*(lastA+lastB);}
@@ -179,8 +193,10 @@ struct WDFMatchedTransformerNode
     {
         if(!std::isfinite(aParent)||!std::isfinite(turnsRatio)||turnsRatio<=0.0)return false;
         const double ac=aParent/turnsRatio;
-        if(!std::isfinite(ac)||!child.incident(ac))return false;
-        lastA=aParent;lastB=turnsRatio*(reflectionCoefficient()*ac+child.sourceWave());
+        if(!std::isfinite(ac))return false;
+        const double outgoing=turnsRatio*(reflectionCoefficient()*ac+child.sourceWave());
+        if(!wdf_detail::applyIncident(child,ac))return false;
+        lastA=aParent;lastB=outgoing;
         return std::isfinite(lastB);
     }
     double voltage()const{return 0.5*(lastA+lastB);}
