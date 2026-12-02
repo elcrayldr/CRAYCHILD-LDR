@@ -185,7 +185,7 @@ int main()
     constexpr std::array<int, 5> factors { 1, 2, 4, 8, 16 };
     std::array<Result, factors.size()> results;
 
-    std::puts("WDF 6386 oversampling sweep; 48 kHz base, 997/7301/13111 Hz multitone, 1.5 V peak total");
+    std::puts("WDF 6386 oversampling sweep; 48 kHz base, 997/7301/13111 Hz multitone, 0.8 V peak total");
     std::puts("Residual is aligned RMS error versus the 16x FIR reference (alias/convergence proxy, not absolute alias power or a hardware measurement).");
     std::puts("Factor    CPU us/base-sample    Latency samples    Residual vs 16x dB");
 
