@@ -41,6 +41,42 @@ int main(){
  for(int k=0;k<1000;++k){stable=model.process(driven,i)&&stable;for(std::size_t n=0;n<3;++n)loss+=p.windingResistanceOhms[n]*i[n]*i[n];}
  CHECK(stable,"1000-sample trapezoidal run remains finite");
  CHECK(std::isfinite(loss)&&loss>=0,"copper loss is finite and non-negative");
+ // Trapezoidal integration must satisfy the discrete energy balance:
+ // input work = copper loss + change in magnetic stored energy.
+ {
+  Hs52CoupledWindingModel energyModel;
+  CHECK(energyModel.prepare(48000.0,p),"prepare passivity/energy-balance fixture");
+  const auto& lm=energyModel.inductanceMatrix();
+  Hs52CoupledWindingModel::Vector previousV{},previousI{},currentI{};
+  double inputWork=0.0,copperLoss=0.0;
+  bool valid=true;
+  constexpr double sampleRate=48000.0;
+  for(int n=0;n<4096;++n) {
+   const double t=static_cast<double>(n)/sampleRate;
+   Hs52CoupledWindingModel::Vector v{
+    0.7*std::sin(2.0*3.14159265358979323846*37.0*t),
+    -0.55*std::sin(2.0*3.14159265358979323846*37.0*t+0.13),
+    0.12*std::sin(2.0*3.14159265358979323846*37.0*t+0.41)};
+   valid=energyModel.process(v,currentI)&&valid;
+   double pIn=0.0,pCopper=0.0;
+   for(std::size_t k=0;k<3;++k) {
+    pIn+=(v[k]+previousV[k])*(currentI[k]+previousI[k]);
+    pCopper+=p.windingResistanceOhms[k]*(currentI[k]+previousI[k])*(currentI[k]+previousI[k]);
+   }
+   inputWork+=0.25/sampleRate*pIn;
+   copperLoss+=0.25/sampleRate*pCopper;
+   previousV=v;previousI=currentI;
+  }
+  double storedQuadratic=0.0;
+  for(std::size_t r=0;r<3;++r)
+   for(std::size_t c=0;c<3;++c)
+    storedQuadratic+=previousI[r]*lm[r][c]*previousI[c];
+  const double storedEnergy=0.5*storedQuadratic;
+  const double energyResidual=inputWork-copperLoss-storedEnergy;
+  CHECK(valid&&std::isfinite(energyResidual)
+        &&std::fabs(energyResidual)<1.0e-9,
+        "trapezoidal coupled winding conserves discrete energy: source work = copper loss + stored magnetic energy");
+ }
  // Open-circuit secondary test: solve the secondary terminal voltage so
  // its winding current is zero. Differential primary drive must reproduce
  // the per-half ratio 1/2.8 under open-circuit secondary loading.
