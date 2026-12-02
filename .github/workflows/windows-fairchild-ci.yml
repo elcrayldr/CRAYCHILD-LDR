@@ -30,6 +30,8 @@ jobs:
         run: cmake --build build --config Release --parallel
       - name: Run CTest
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: Inspect original PSD artwork layers
+        run: build/Release/inspect_gui_artwork.exe
       - name: Measure WDF oversampling convergence residual and CPU
         run: build/Release/benchmark_oversampling.exe
       - name: Verify VST3 bundle exists
