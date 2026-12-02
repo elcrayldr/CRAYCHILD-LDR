@@ -71,6 +71,20 @@ static Harmonics measure(DafxSignalStageConfig config, double balancePosition,
 
 int main()
 {
+    // An ideal WDF voltage source obeys b = 2*Vs - a at its own port.
+    // This local identity is testable; it does not validate use as an internal
+    // generic-tree child, which requires an explicit source adaptor/solution.
+    WDFVoltageSource source;
+    source.R = 1200.0;
+    source.voltage = 240.0;
+    const double sourceIncident = 37.0;
+    const double sourceExpectedReflected = 2.0 * source.voltage - sourceIncident;
+    const double sourceInstantReflected = source.reflected(sourceIncident);
+    source.incident(sourceIncident);
+    CHECK(std::fabs(sourceInstantReflected - sourceExpectedReflected) < 1e-12
+          && std::fabs(source.portVoltage() - source.voltage) < 1e-12,
+          "ideal WDF voltage source obeys its instantaneous scattering relation");
+
     const auto config = DafxSignalStageConfig::originalIronHypothesis();
 
     // WDF signal stage must prepare at all common DAW rates without allocation
