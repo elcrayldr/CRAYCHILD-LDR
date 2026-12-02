@@ -396,6 +396,7 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
     timeConstantRAttachment = std::make_unique<SliderAttachment>(state, "timeCR", timeConstantR);
     modeAttachment = std::make_unique<SliderAttachment>(state, "mode", modeSelector);
     powerAttachment = std::make_unique<ButtonAttachment>(state, "power", powerButton);
+    linkAttachment = std::make_unique<ButtonAttachment>(state, "linkLR", linkButton);
 
     startTimerHz(30);
 }
