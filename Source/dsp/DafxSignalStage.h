@@ -254,7 +254,7 @@ private:
 struct DafxSignalStageConfig
 {
     double inputTurnsRatioNpNs = 1.0 / 7.0710678118654755; // UTC A-26, 600 -> 30 kΩ CT hypothesis
-    double outputTurnsRatioNpNs = 5.6;                     // Triad HS-52, 20 kΩ CT -> 600 Ω option
+    double outputTurnsRatioNpNs = 2.8;                     // HS-52 5.6:1 full primary; each CT half is 2.8:1
     double inputSourceResistance = 600.0;
     double inputTerminationResistance = 1360.0;
     double parallelSectionsPerHalf = 4.0;                  // original 670: four 6386 triode sections per push/pull half
@@ -283,7 +283,10 @@ struct DafxSignalStageConfig
     {
         DafxSignalStageConfig c;
         c.inputTurnsRatioNpNs = 1.0 / 7.0710678118654755;
-        c.outputTurnsRatioNpNs = 5.6;
+        // The WDF branch is one half-primary to the secondary. HS-52's
+        // published 5.6:1 is for the complete centre-tapped primary, so each
+        // half winding is 2.8:1 (reflected load per half = 2.8^2 * Rsecondary).
+        c.outputTurnsRatioNpNs = 2.8;
         c.parallelSectionsPerHalf = 4.0; // original schematic: four triode sections per half
         c.inputTransformer = DafxTransformerCoreParams::signalInput(100000.0);
         c.outputTransformer = DafxTransformerCoreParams::signalOutput(375.0);
