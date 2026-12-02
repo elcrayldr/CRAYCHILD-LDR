@@ -77,9 +77,11 @@ public:
 class DafxTubeHalfStage
 {
 public:
-    using SeriesT = WDFSeriesNode<DafxNonIdealTransformerCore, WDFVoltageSource>;
+    using PlateSupplyBranch = WDFSeriesNode<WDFResistor, WDFVoltageSource>;
+    using SeriesT = WDFSeriesNode<DafxNonIdealTransformerCore, PlateSupplyBranch>;
+    using CathodeBiasBranch = WDFSeriesNode<WDFResistor, WDFVoltageSource>;
     using SeriesK = WDFSeriesNode<WDFCapacitor, DafxBidirectionalDelay::Port>;
-    using ParallelK = WDFParallelNode<WDFVoltageSource, SeriesK>;
+    using ParallelK = WDFParallelNode<CathodeBiasBranch, SeriesK>;
     using Root = WDFSeriesNode<SeriesT, ParallelK>;
 
     struct Result
@@ -97,9 +99,11 @@ public:
     DafxTubeHalfStage(double outputTurnsRatioNpNs, DafxBidirectionalDelay::Port& coupledPort)
         : transformer(outputTurnsRatioNpNs),
           coupled(coupledPort),
-          seriesT(transformer, plateSupply),
+          plateSupplyBranch(plateResistor, plateSupply),
+          seriesT(transformer, plateSupplyBranch),
+          cathodeBias(cathodeResistor, cathodeBalance),
           seriesK(cathodeCapacitor, coupled),
-          parallelK(cathodeBalance, seriesK),
+          parallelK(cathodeBias, seriesK),
           root(seriesT, parallelK)
     {}
 
@@ -124,10 +128,18 @@ public:
         fs = sampleRate;
         sections = parallelSectionsPerHalf;
         nominalBalanceResistance = balanceSourceOhms;
-        plateSupply.R = plateShuntOhms;
+        // WDFVoltageSource.R is a wave-reference resistance only. Keep the
+        // physical 33-ohm plate/sensing resistor as an explicit WDFResistor.
+        plateResistor.R = plateShuntOhms;
+        plateSupply.R = plateShuntOhms; // numerical port reference; NOT a second physical resistor
         plateSupply.voltage = plateSupplyVolts;
+        // R11/R21 are physical balance resistors in series with ideal Vbal
+        // sources. The source R is only its WDF reference impedance.
+        cathodeResistor.R = balanceSourceOhms;
         cathodeBalance.R = balanceSourceOhms;
         cathodeBalance.voltage = balanceSourceVolts;
+        plateResistor.lastA = plateResistor.lastB = 0.0;
+        cathodeResistor.lastA = cathodeResistor.lastB = 0.0;
 
         if (!cathodeCapacitor.prepare(cathodeCapacitance, fs)
             || !transformer.prepare(fs, outputTransformerParams))
@@ -141,9 +153,9 @@ public:
     void setBalanceResistance(double resistanceOhms)
     {
         if (std::isfinite(resistanceOhms))
-            cathodeBalance.R = std::clamp(resistanceOhms,
-                                          nominalBalanceResistance - 50.0,
-                                          nominalBalanceResistance + 50.0);
+            cathodeResistor.R = std::clamp(resistanceOhms,
+                                            nominalBalanceResistance - 50.0,
+                                            nominalBalanceResistance + 50.0);
     }
 
     Result process(double gridVoltage)
@@ -175,7 +187,9 @@ public:
             return result;
         }
 
-        lastCathodeVoltage = cathodeBalance.portVoltage();
+        // Physical cathode node: drop across R11/R21 plus the ideal Vbal
+        // source. Never infer this node from the source's wave-reference R.
+        lastCathodeVoltage = cathodeResistor.voltage() + cathodeBalance.portVoltage();
         result.outputVolts = transformer.outputVoltage();
         if (!std::isfinite(result.outputVolts))
         {
@@ -191,23 +205,32 @@ public:
         cathodeCapacitor.previousIncident = 0.0;
         cathodeCapacitor.lastA = cathodeCapacitor.lastB = 0.0;
         cathodeBalance.lastA = cathodeBalance.lastB = 0.0;
+        cathodeResistor.lastA = cathodeResistor.lastB = 0.0;
         plateSupply.lastA = plateSupply.lastB = 0.0;
+        plateResistor.lastA = plateResistor.lastB = 0.0;
         lastCathodeVoltage = 0.0;
         lastResult = {};
         transformer.reset();
     }
 
     double portResistance() const { return root.resistance(); }
+    double physicalPlateResistorOhms() const { return plateResistor.R; }
+    double physicalCathodeBalanceOhms() const { return cathodeResistor.R; }
+    double cathodeNodeVoltage() const { return lastCathodeVoltage; }
     double outputVoltage() const { return transformer.outputVoltage(); }
     const Result& lastSample() const { return lastResult; }
 
 private:
     DafxNonIdealTransformerCore transformer;
     DafxBidirectionalDelay::Port& coupled;
+    WDFResistor plateResistor;
     WDFVoltageSource plateSupply;
+    WDFResistor cathodeResistor;
     WDFVoltageSource cathodeBalance;
     WDFCapacitor cathodeCapacitor;
+    PlateSupplyBranch plateSupplyBranch;
     SeriesT seriesT;
+    CathodeBiasBranch cathodeBias;
     SeriesK seriesK;
     ParallelK parallelK;
     Root root;
