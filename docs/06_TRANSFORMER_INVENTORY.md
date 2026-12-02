@@ -5,7 +5,7 @@ The December 1959 Fairchild manual establishes the transformer reference designa
 | Ref | Schematic role | Reported original type | Evidence available | Status |
 |---|---|---|---|---|
 | T101 / T201 | signal input; feeds 6386 grids | UTC A-26 used backwards with A-33 shield | Partial turns/core report; terminal connection still needs schematic trace | Secondary evidence, not fully modelled |
-| T102 / T202 | signal/gain-stage output; meter network and feedback tap | Triad HS-52 | Partial turns/core report; series/parallel connection and exact ratio unresolved | Secondary evidence, not fully modelled |
+| T102 / T202 | signal/gain-stage output; meter network and feedback tap | Triad HS-52 | Triad catalog specifies 5.6:1 overall P.P. CT primary to line; reported winding sections agree. Original terminal/polarity trace and magnetic parameters remain open | Secondary + manufacturer catalog evidence; not fully modelled |
 | T103 / T203 | control-amplifier input; feeds 12AX7 | UTC Y-6431 | Detailed reported winding/core data; exact connection still needs pin-level trace | Secondary evidence, not fully modelled |
 | T104 / T204 | control-voltage power output to rectifier | Chicago Transformer PSO-150 | Type identification reported; original winding details not established | Secondary evidence, electrical model unknown |
 | T302 | mains transformer | Chicago PC-200 reported | Manual supply connections; original winding schedule not fully traced | Partial |
@@ -23,7 +23,7 @@ These replacement designs do not prove the original transformer specifications. 
 
 ### Per-arm ratio convention in the current WDF one-port
 
-The one-port transformer in each push/pull half-stage is referenced from one primary half to the **full secondary**. Therefore a 9:1 full centre-tapped primary ratio is represented as 4.5:1 per primary half, not 9:1 per half. The DAFx-12 output ratio is retained as a provisional model baseline; the original HS-52 winding connection and effective ratio remain unresolved. The Sowter 8344E replacement is kept in a separate configuration profile and is not treated as original iron.
+The one-port transformer in each push/pull half-stage is referenced from one primary half to the **full secondary**. DAFx-12's 9:1 full CT ratio remains 4.5:1 per arm in the paper profile. For the reported original Triad HS-52, Triad's 1979–80 catalog specifies 5.6:1 overall with a 20 kΩ CT primary and 600 Ω line secondary; the current manufacturer datasheet repeats 5.6:1. This maps to 2.8:1 per primary half against the full secondary. The reported winding sections (1425 + 1425 turns primary, 255 + 255 turns secondary) are consistent with that ratio. The exact original pin assignment, winding dots and shared-secondary coupling are still not traced. The Sowter 8344E replacement remains a separate profile.
 
 ## Published DAFx-12 WDF model values (secondary model reference)
 
