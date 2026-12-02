@@ -99,68 +99,58 @@ public:
     }
 
     // Three-port WDF scattering form. Port order is push, pull, secondary.
-    // a and b are power waves; Rref is the positive WDF reference resistance
-    // at each port. This is the exact scattering form of the same trapezoidal
-    // coupled-inductor state equation used by process().
+    // The affine matrix is constant while sample rate, winding parameters and
+    // WDF reference resistances remain unchanged.
     bool scatter(const Vector& incident, const Vector& referenceResistance, Vector& reflected)
     {
         reflected = {};
-        if (fs <= 0.0)
+        Matrix scattering {};
+        Vector offset {};
+        if (!finite(incident)
+            || !scatteringAffine(referenceResistance, scattering, offset))
             return false;
-        for (std::size_t i = 0; i < 3; ++i)
-            if (!std::isfinite(incident[i]) || !positive(referenceResistance[i]))
-                return false;
 
-        Matrix adaptor {};
-        Vector rhs {};
-        const Vector history = historyVector();
-        Vector historyCurrent {};
-        for (std::size_t r = 0; r < 3; ++r)
-            for (std::size_t c = 0; c < 3; ++c)
-                historyCurrent[r] += conductanceMatrix[r][c] * history[c];
-
-        for (std::size_t r = 0; r < 3; ++r)
+        for (std::size_t row = 0; row < 3; ++row)
         {
-            const double dr = 1.0 / referenceResistance[r];
-            for (std::size_t c = 0; c < 3; ++c)
-            {
-                const double dc = c == r ? dr : 0.0;
-                adaptor[r][c] = conductanceMatrix[r][c] + dc;
-                rhs[r] += (dc - conductanceMatrix[r][c]) * incident[c];
-            }
-            rhs[r] -= 2.0 * historyCurrent[r];
+            reflected[row] = offset[row];
+            for (std::size_t col = 0; col < 3; ++col)
+                reflected[row] += scattering[row][col] * incident[col];
         }
-
-        if (!solve(adaptor, rhs, reflected) || !finite(reflected))
+        if (!finite(reflected) || !advanceFromWaves(incident, referenceResistance, reflected))
         {
             reflected = {};
             return false;
         }
+        return true;
+    }
 
+    // Commit already-solved power waves to the magnetic state. This avoids
+    // solving the same 3x3 scattering system a second time in a multiport node.
+    bool advanceFromWaves(const Vector& incident, const Vector& referenceResistance,
+                          const Vector& reflected)
+    {
+        if (fs <= 0.0 || !finite(incident) || !finite(reflected))
+            return false;
         Vector voltage {}, current {};
         for (std::size_t i = 0; i < 3; ++i)
         {
+            if (!positive(referenceResistance[i]))
+                return false;
             voltage[i] = 0.5 * (incident[i] + reflected[i]);
             current[i] = (incident[i] - reflected[i]) / (2.0 * referenceResistance[i]);
         }
         if (!finite(voltage) || !finite(current))
-        {
-            reflected = {};
             return false;
-        }
         previousVoltage = voltage;
         previousCurrent = current;
         return true;
     }
 
-    // Return the exact affine power-wave law b = S*a + offset for the
-    // current transformer state and the supplied WDF port references.
-    // This is read-only: it does not advance the magnetic state.
-    bool scatteringAffine(const Vector& referenceResistance,
-                          Matrix& scattering, Vector& offset) const
+    // Constant scattering matrix S for the supplied WDF port references.
+    // Safe to cache between samples until prepare() or the references change.
+    bool scatteringMatrix(const Vector& referenceResistance, Matrix& scattering) const
     {
         scattering = {};
-        offset = {};
         if (fs <= 0.0)
             return false;
         for (double r : referenceResistance)
@@ -172,18 +162,6 @@ public:
             for (std::size_t col = 0; col < 3; ++col)
                 adaptor[row][col] = conductanceMatrix[row][col]
                     + (row == col ? 1.0 / referenceResistance[row] : 0.0);
-
-        const Vector history = historyVector();
-        Vector historyCurrent {};
-        for (std::size_t row = 0; row < 3; ++row)
-            for (std::size_t col = 0; col < 3; ++col)
-                historyCurrent[row] += conductanceMatrix[row][col] * history[col];
-
-        Vector offsetRhs {};
-        for (std::size_t row = 0; row < 3; ++row)
-            offsetRhs[row] = -2.0 * historyCurrent[row];
-        if (!solve(adaptor, offsetRhs, offset) || !finite(offset))
-            return false;
 
         for (std::size_t col = 0; col < 3; ++col)
         {
@@ -201,6 +179,44 @@ public:
                 if (!std::isfinite(value))
                     return false;
         return true;
+    }
+
+    // History-dependent affine offset. Only one fixed-size solve is required
+    // per sample once the constant scattering matrix has been cached.
+    bool scatteringOffset(const Vector& referenceResistance, Vector& offset) const
+    {
+        offset = {};
+        if (fs <= 0.0)
+            return false;
+        for (double r : referenceResistance)
+            if (!positive(r))
+                return false;
+
+        Matrix adaptor {};
+        for (std::size_t row = 0; row < 3; ++row)
+            for (std::size_t col = 0; col < 3; ++col)
+                adaptor[row][col] = conductanceMatrix[row][col]
+                    + (row == col ? 1.0 / referenceResistance[row] : 0.0);
+
+        const Vector history = historyVector();
+        Vector historyCurrent {}, rhs {};
+        for (std::size_t row = 0; row < 3; ++row)
+        {
+            for (std::size_t col = 0; col < 3; ++col)
+                historyCurrent[row] += conductanceMatrix[row][col] * history[col];
+            rhs[row] = -2.0 * historyCurrent[row];
+        }
+        return solve(adaptor, rhs, offset) && finite(offset);
+    }
+
+    // Read-only affine power-wave law b = S*a + offset for the current state.
+    bool scatteringAffine(const Vector& referenceResistance,
+                          Matrix& scattering, Vector& offset) const
+    {
+        scattering = {};
+        offset = {};
+        return scatteringMatrix(referenceResistance, scattering)
+            && scatteringOffset(referenceResistance, offset);
     }
 
     void reset()
