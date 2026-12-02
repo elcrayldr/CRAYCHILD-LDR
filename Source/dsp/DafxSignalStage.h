@@ -254,7 +254,7 @@ private:
 struct DafxSignalStageConfig
 {
     double inputTurnsRatioNpNs = 1.0 / 7.0710678118654755; // UTC A-26, 600 -> 30 kΩ CT hypothesis
-    double outputTurnsRatioNpNs = 4.5;                     // provisional 9:1 full CT ratio -> 4.5:1 per primary half to full secondary
+    double outputTurnsRatioNpNs = 2.8;                     // reported HS-52 5.6:1 full CT ratio -> 2.8:1 per primary half to full secondary
     double inputSourceResistance = 600.0;
     double inputTerminationResistance = 1360.0;
     double parallelSectionsPerHalf = 4.0;                  // original 670: four 6386 triode sections per push/pull half
@@ -300,12 +300,15 @@ struct DafxSignalStageConfig
         // 1:7.07 is a provisional 600-ohm-to-30-kohm interface hypothesis;
         // exact terminal series/parallel connection remains untraced.
         c.inputTurnsRatioNpNs = 1.0 / 7.0710678118654755;
-        // Original T102/T202 is reported as Triad HS-52, but its winding
-        // connection is unresolved. Use the published DAFx 9:1 full CT ratio
-        // as a provisional per-arm equivalent (4.5:1 against the full secondary);
-        // do NOT present the Sowter replacement or an inferred turn-count ratio
-        // as verified original HS-52 data. Parasitic R/L values remain DAFx-12.
-        c.outputTurnsRatioNpNs = 4.5;
+        // Original T102/T202 is reported as Triad HS-52. Triad's 1979-80
+        // catalog and current HS-52 datasheet specify 5.6:1 overall with a
+        // centre-tapped P.P. primary; the reported original winding sections
+        // (1425 + 1425 primary, 255 + 255 secondary) independently agree.
+        // A single-half-to-full-secondary one-port equivalent is therefore
+        // 2.8:1. Pin-level winding dots, original DCR/Lm/leakage and the shared
+        // secondary model remain unresolved. Parasitic R/L values remain
+        // provisional DAFx-12 values, not HS-52 measurements.
+        c.outputTurnsRatioNpNs = 2.8;
         c.parallelSectionsPerHalf = 4.0; // original schematic: four triode sections per half
         c.inputTransformer = DafxTransformerCoreParams::signalInput(100000.0);
         c.outputTransformer = DafxTransformerCoreParams::signalOutput(375.0);
