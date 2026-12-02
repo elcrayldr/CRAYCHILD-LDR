@@ -68,11 +68,13 @@ Result runFactor(int factor, const f670::DafxSignalStageConfig& config)
     {
         double* input = buffer.getWritePointer(0);
         for (int n = 0; n < blockSize; ++n, ++inputIndex)
+        {
             const double t = static_cast<double>(inputIndex) / baseRate;
             input[n] = inputPeakVolts
                 * (0.55 * std::sin(2.0 * juce::MathConstants<double>::pi * toneHz[0] * t)
                  + 0.30 * std::sin(2.0 * juce::MathConstants<double>::pi * toneHz[1] * t)
                  + 0.15 * std::sin(2.0 * juce::MathConstants<double>::pi * toneHz[2] * t));
+        }
 
         if (oversampling)
         {
@@ -154,7 +156,7 @@ double residualDb(const Result& candidate, const Result& reference)
 {
     // JUCE reports integer-latency compensation for the FIR oversamplers.
     // Align only around that physical delay, avoiding a false one-cycle match
-    // on the steady 997 Hz tone.
+    // on the periodic multitone.
     const int expectedLag = static_cast<int>(std::llround(
         reference.latencySamples - candidate.latencySamples));
     const int lag = bestAlignmentLag(candidate.output, reference.output, expectedLag);
@@ -197,7 +199,6 @@ int main()
         }
     }
 
-    const auto& reference = results.back().output;
     int selectedFactor = 32;
     for (size_t i = 0; i < results.size(); ++i)
     {
