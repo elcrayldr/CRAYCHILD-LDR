@@ -14,17 +14,22 @@ int main(){
  const auto&n=model.turnsVector();
  CHECK(std::fabs(n[0]-0.5)<1e-15&&std::fabs(n[1]+0.5)<1e-15&&std::fabs(n[2]-1.0/5.6)<1e-15,"opposing centre-tapped dots and 5.6:1 overall ratio");
  // The multiport WDF scattering law must be algebraically identical to
- // the terminal-voltage state-space update for the same sample and state.
+ // the terminal-voltage state-space update over successive stateful samples.
  {
   auto scatterModel=model, voltageModel=model;
-  const Hs52CoupledWindingModel::Vector a{0.8,-0.3,0.12}, refs{1200.0,1200.0,600.0};
-  Hs52CoupledWindingModel::Vector b{}, v{}, iw{}, id{};
-  const bool scattered=scatterModel.scatter(a,refs,b);
-  for(std::size_t k=0;k<3;++k){v[k]=0.5*(a[k]+b[k]);iw[k]=(a[k]-b[k])/(2.0*refs[k]);}
-  const bool solved=voltageModel.process(v,id);
-  bool equivalent=scattered&&solved;
-  for(std::size_t k=0;k<3;++k) equivalent=equivalent&&std::fabs(iw[k]-id[k])<1.0e-8;
-  CHECK(equivalent,"three-port WDF scattering matches simultaneous coupled-winding state-space solve");
+  const Hs52CoupledWindingModel::Vector refs{1200.0,1200.0,600.0};
+  bool equivalent=true;
+  for(int sample=0;sample<32;++sample) {
+   const double phase=0.17*sample;
+   const Hs52CoupledWindingModel::Vector a{0.8*std::sin(phase),-0.3*std::cos(phase),0.12*std::sin(0.7*phase)};
+   Hs52CoupledWindingModel::Vector b{},v{},iw{},id{};
+   const bool scattered=scatterModel.scatter(a,refs,b);
+   for(std::size_t k=0;k<3;++k){v[k]=0.5*(a[k]+b[k]);iw[k]=(a[k]-b[k])/(2.0*refs[k]);}
+   const bool solved=voltageModel.process(v,id);
+   equivalent=scattered&&solved&&equivalent;
+   for(std::size_t k=0;k<3;++k) equivalent=equivalent&&std::fabs(iw[k]-id[k])<1.0e-8;
+  }
+  CHECK(equivalent,"three-port WDF scattering matches the stateful coupled-winding solve over 32 samples");
  }
  const auto&l=model.inductanceMatrix();
  CHECK(std::fabs(l[0][1]+p.magnetizingInductanceH*0.25)<1e-12&&std::fabs(l[0][2]-p.magnetizingInductanceH*0.5/5.6)<1e-12,"mutual inductances share one core flux");
