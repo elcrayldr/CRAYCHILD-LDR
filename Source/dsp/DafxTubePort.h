@@ -49,7 +49,7 @@ struct DafxTubePort
         const double vg = std::clamp(vgk, Tube6386GE::minGridVoltage, Tube6386GE::maxGridVoltage);
         double lo = 0.0;
         double hi = Tube6386GE::maxPlateVoltage;
-        const double fHi = hi + 2.0 * r0 * currentMultiplicity * Tube6386GE::ip(hi, vg)
+        const double fHi = hi + r0 * currentMultiplicity * Tube6386GE::ip(hi, vg)
                          - incidentForPlateVoltage(hi);
         const double fLo = -incidentForPlateVoltage(0.0);
         if (fLo > 0.0 || fHi < 0.0)
@@ -61,7 +61,7 @@ struct DafxTubePort
             const auto tube = Tube6386GE::ipAndDerivatives(vak, vg);
             const double ia = currentMultiplicity * tube.current;
             const double incidentWave = incidentForPlateVoltage(vak);
-            const double f = vak + 2.0 * r0 * ia - incidentWave;
+            const double f = vak + r0 * ia - incidentWave;
             out.iterations = n + 1;
             out.residual = f;
 
@@ -75,7 +75,7 @@ struct DafxTubePort
             }
 
             if (f > 0.0) hi = vak; else lo = vak;
-            const double derivative = 1.0 + 2.0 * r0 * currentMultiplicity * tube.gp
+            const double derivative = 1.0 + r0 * currentMultiplicity * tube.gp
                                     - 2.0 * networkGamma / (1.0 + networkGamma);
             double candidate = (derivative > 0.0 && std::isfinite(derivative))
                              ? vak - f / derivative
@@ -90,7 +90,7 @@ struct DafxTubePort
         out.ia = currentMultiplicity * Tube6386GE::ip(vak, vg);
         const double incidentWave = incidentForPlateVoltage(vak);
         out.reflectedWave = 2.0 * vak - incidentWave;
-        out.residual = vak + 2.0 * r0 * out.ia - incidentWave;
+        out.residual = vak + r0 * out.ia - incidentWave;
         out.converged = std::fabs(out.residual) < 1.0e-5;
         return out;
     }
