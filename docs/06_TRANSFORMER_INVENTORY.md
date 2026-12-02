@@ -34,6 +34,10 @@ Raffensperger (DAFx-12, 2012) publishes WDF transformer parameter sets:
 
 These are values in a published circuit model, not original factory winding measurements. DAFx states overall signal-output Np/Ns=1/9 (effective 1/4.5 for each push/pull half) and a four-coil sidechain output transformer with secondary ratio 4 and tertiary feedback ratio 9.5. The signal-output ratio notation conflicts with modern replacement catalogue interpretations and with some reported original-transformer winding data. Preserve it as a separate model hypothesis; do not silently promote it to original hardware truth.
 
+## Polarity evidence to resolve before coding
+
+A 2014 GroupDIY report says the HS-52 is wired out of phase in the 670 and that the Fairchild schematic reverses primary terminal numbering to compensate for the inverting 6386 stage. Treat this as a polarity hypothesis pending a pin-by-pin trace of drawing 1A-96039 and the Triad terminal diagram; do not infer winding dots from turns ratio alone.
+
 ## Open points
 
 - Trace each transformer's exact winding pins, polarity, series/parallel configuration and feedback tap from the schematic.
