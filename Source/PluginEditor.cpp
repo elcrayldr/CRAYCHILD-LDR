@@ -214,10 +214,14 @@ void Fairchild670Editor::MeterView::paint(Graphics& g)
     // Original-style cream meter face, black scale and mechanical needle.
     const float meterScale = bounds.getHeight() / 156.0f;
     auto face = bounds.reduced(10.0f, 9.0f);
-    ColourGradient paper(Colour(0xfffff1cf), face.getX(), face.getY(),
-                         Colour(0xffcbbd9e), face.getRight(), face.getBottom(), false);
+    ColourGradient paper(Colour(0xffffe6a3), face.getX(), face.getY(),
+                         Colour(0xffb77a35), face.getRight(), face.getBottom(), false);
+    paper.addColour(0.42, Colour(0xffffd17a));
     g.setGradientFill(paper);
     g.fillRoundedRectangle(face, 2.0f);
+    // Restrained amber backlight halo, contained within the meter window.
+    g.setColour(Colour(0x24ffad42));
+    g.fillRoundedRectangle(face.reduced(2.0f), 2.0f);
     g.setColour(Colour(0xff4b4438));
     g.drawRoundedRectangle(face, 2.0f, 0.9f);
 
@@ -254,6 +258,15 @@ void Fairchild670Editor::MeterView::paint(Graphics& g)
                    cx + std::cos(angle) * rInner,
                    cy + std::sin(angle) * rInner * 0.82f,
                    major ? 1.35f : 0.7f);
+        if (major)
+        {
+            const int db = i;
+            const float labelRadius = radius - 22.0f;
+            const int tx = roundToInt(cx + std::cos(angle) * labelRadius - 7.0f);
+            const int ty = roundToInt(cy + std::sin(angle) * labelRadius * 0.82f - 5.0f);
+            g.setFont(Font(7.0f * meterScale, Font::bold));
+            g.drawText(String(db), tx, ty, 14, 10, Justification::centred, false);
+        }
     }
 
     const float raw = value.load(std::memory_order_relaxed);
@@ -482,6 +495,16 @@ void Fairchild670Editor::paint(Graphics& g)
         g.drawFittedText(title, roundToInt(x*sx), roundToInt(titleY*sy), roundToInt(135*sx), roundToInt(14*sy),
                          Justification::centred, 1);
     };
+
+    // Engraved model legend and subtle channel separation.
+    g.setColour(Colour(0xffc9c4b8));
+    g.setFont(Font(15.0f * sy, Font::bold));
+    g.drawFittedText("STEREO LIMITER / COMPRESSOR", 410, 62, 390, 22,
+                     Justification::centred, 1);
+    g.setColour(Colour(0xff55514a));
+    g.drawLine(245.0f, 116.0f, 850.0f, 116.0f, 1.0f);
+    g.drawLine(245.0f, 338.0f, 850.0f, 338.0f, 1.0f);
+    g.drawLine(870.0f, 116.0f, 870.0f, 530.0f, 1.0f);
 
     g.setColour(Colour(0xffd6d2c5));
     g.setFont(Font(9.5f * sy, Font::bold));
