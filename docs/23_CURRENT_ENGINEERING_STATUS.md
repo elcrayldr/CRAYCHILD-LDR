@@ -9,6 +9,7 @@ This document is an evidence ledger, not a release declaration.
 - Explicit `WDFResistor` elements were added for the 33 Ω plate/sensing branch and the 705 Ω cathode/balance branch in `DafxSignalStage.h`.
 - `WDFVoltageSource.R` is documented as a WDF wave-reference resistance, not a physical resistor.
 - Source-level regression coverage checks the explicit physical resistor values and the ideal voltage source's instantaneous scattering identity.
+- The nonlinear stage now fails closed when either push/pull tube solve does not converge; failed samples are zeroed and the coupled cathode-wave state is reset rather than partially committed. A regression checks that an unconverged sample is never marked valid.
 - Tests check the configured component values in all six timing positions against the cited DAFx-12 table. These tests are not measurements of hardware attack/release times.
 - A Windows 2022 x64 workflow was added to configure CMake, build the VST3 and test executables, run CTest, verify a VST3 bundle, and upload the bundle as a 30-day artifact.
 
