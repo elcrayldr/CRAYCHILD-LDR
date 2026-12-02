@@ -429,18 +429,40 @@ void Fairchild670Editor::paint(Graphics& g)
     g.drawRoundedRectangle(chassis, 12.0f * std::min(sx, sy), 1.5f);
 
     auto panel = chassis.reduced(10.0f * std::min(sx, sy));
-    ColourGradient face(Colour(0xff111517), panel.getX(), panel.getY(),
-                        Colour(0xff303638), panel.getRight(), panel.getBottom(), false);
-    face.addColour(0.5, Colour(0xff1d2224));
-    g.setGradientFill(face);
-    g.fillRoundedRectangle(panel, 7.0f * std::min(sx, sy));
-    g.setColour(Colour(0xff050708));
-    g.drawRoundedRectangle(panel, 7.0f * std::min(sx, sy), 2.0f);
+    // The reference unit uses a flat, nearly black silk-screened control plate,
+    // not a glossy gradient or brushed-aluminium face.
+    g.setColour(Colour(0xff171717));
+    g.fillRect(panel);
+    g.setColour(Colour(0xff080808));
+    g.drawRect(panel, 2.0f);
 
-    // Fine brushed-metal highlights, deliberately restrained.
-    g.setColour(Colour(0x16ffffff));
-    for (int x = 26; x < 1170; x += 7)
-        g.drawVerticalLine(roundToInt(x * sx), roundToInt(22 * sy), roundToInt(616 * sy));
+    // Rack ears and elongated mounting slots.
+    g.setColour(Colour(0xff050505));
+    for (int y : { 74, 286, 498 })
+    {
+        g.fillRoundedRectangle(19.0f, (float)y, 27.0f, 18.0f, 8.0f);
+        g.fillRoundedRectangle(1154.0f, (float)y, 27.0f, 18.0f, 8.0f);
+        g.setColour(Colour(0xffc7c7c1));
+        g.drawRoundedRectangle(19.0f, (float)y, 27.0f, 18.0f, 8.0f, 1.0f);
+        g.drawRoundedRectangle(1154.0f, (float)y, 27.0f, 18.0f, 8.0f, 1.0f);
+        g.setColour(Colour(0xff050505));
+    }
+
+    // Recessed panel fasteners, matching the six visible front-plate screws.
+    auto drawFastener = [&g](float x, float y)
+    {
+        g.setColour(Colour(0xff070707));
+        g.fillEllipse(x - 9.0f, y - 9.0f, 18.0f, 18.0f);
+        g.setColour(Colour(0xff777873));
+        g.drawEllipse(x - 8.0f, y - 8.0f, 16.0f, 16.0f, 1.0f);
+        g.setColour(Colour(0xff343635));
+        g.fillEllipse(x - 3.0f, y - 3.0f, 6.0f, 6.0f);
+        g.setColour(Colour(0xffb0b0a8));
+        g.drawLine(x - 2.5f, y + 2.5f, x + 2.5f, y - 2.5f, 0.8f);
+    };
+    for (auto p : { Point<float>(78, 88), Point<float>(78, 540), Point<float>(1122, 88),
+                    Point<float>(1122, 540), Point<float>(470, 48), Point<float>(730, 592) })
+        drawFastener(p.x, p.y);
 
     // Original 5 A fuse holder beside the ON switch.
     g.setColour(Colour(0xff080a0b));
