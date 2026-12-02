@@ -1,30 +1,59 @@
-name: Package Fairchild DSP snapshot
+name: Package complete Fairchild Windows snapshot
+
 on:
-  push:
-    branches:
-      - dev/precompile-finalization-dsp
-    paths:
-      - .github/workflows/package-fairchild-snapshot.yml
-      - docs/22_CLAUDE_FINALIZATION_HANDOFF.md
-  workflow_dispatch:
+  workflow_run:
+    workflows: ["Windows x64 build and DSP regression"]
+    types: [completed]
+    branches: [dev/precompile-finalization-dsp]
+
 permissions:
+  actions: read
   contents: read
+
 jobs:
   package:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout the exact validated source commit
+        uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 1
-      - name: Create complete source snapshot
-        run: |
-          mkdir -p dist
-          zip -r dist/CRAYCHILD-LDR-Fairchild670-dev.zip . \
-            -x './.git/*' './dist/*'
-      - uses: actions/upload-artifact@v4
+
+      - name: Download the validated Windows VST3
+        uses: actions/download-artifact@v4
         with:
-          name: CRAYCHILD-LDR-Fairchild670-dev
-          path: dist/CRAYCHILD-LDR-Fairchild670-dev.zip
+          name: CRAY-LDR-Fairchild670-Windows-x64-VST3
+          path: dist/VST3
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create complete source and binary package
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d dist/VST3
+          find dist/VST3 -type d -name '*.vst3' -print -quit | grep -q .
+          cat > dist/BUILD-INFO.txt <<EOF
+          CRAY LDR FAIRCHILD 670 — Windows x64 complete snapshot
+          Source commit: ${{ github.event.workflow_run.head_sha }}
+          Validated workflow run: ${{ github.event.workflow_run.id }}
+          DSP profile: calibrated Fairchild 670-style approximation
+          Active processor: legacy feedback/gain-law LimiterChannel path
+          Experimental WDF path: included in source, not active in the plugin
+          Build target: Windows x64 VST3, JUCE 8.0.6, C++17
+          Validation: upstream Windows build, CTest and Steinberg VST3 Validator succeeded
+          DAW host testing: not performed by CI; verify in FL Studio and Cubase
+          EOF
+          zip -r dist/CRAYCHILD-LDR-Fairchild670-Windows-x64-Complete.zip . \
+            -x './.git/*' './build/*' './external/*' \
+               './dist/CRAYCHILD-LDR-Fairchild670-Windows-x64-Complete.zip'
+
+      - name: Upload complete source and VST3 package
+        uses: actions/upload-artifact@v4
+        with:
+          name: CRAYCHILD-LDR-Fairchild670-Windows-x64-Complete
+          path: dist/CRAYCHILD-LDR-Fairchild670-Windows-x64-Complete.zip
           if-no-files-found: error
           retention-days: 30

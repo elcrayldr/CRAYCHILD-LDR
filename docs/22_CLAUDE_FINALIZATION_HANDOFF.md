@@ -1,4 +1,6 @@
-# Claude handoff — finish CRAYCHILD LDR Fairchild 670
+> ARCHIVED ENGINEERING HANDOFF. This document was written for a previous workflow and is retained as historical context. The current GUI-only handoff for Antigravity is `docs/24_ANTIGRAVITY_GUI_HANDOFF.md`; the approved approximate DSP scope is `docs/25_RELEASE_APPROXIMATION_PROFILE.md`.
+
+# Archived Claude engineering handoff — finish CRAYCHILD LDR Fairchild 670
 
 ## Objective
 Finish the plugin as a release-quality, faithful Fairchild 670 limiter for Windows VST3, JUCE 8.0.6, C++17, FL Studio 26 and Cubase 13. Do not treat this branch as release-ready. Work on this branch only and preserve all unrelated working features.
