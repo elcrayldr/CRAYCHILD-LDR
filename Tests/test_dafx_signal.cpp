@@ -154,6 +154,8 @@ int main()
     // Near-null balanced output makes H2/H1 an ill-conditioned metric: both
     // harmonics approach numerical cancellation and their ratio is meaningless.
     // Compare absolute H2 at the same input level instead.
+    std::printf("BALANCE H2: balanced %.12g, unbalanced %.12g, H1 %.12g / %.12g\\n",
+                balanced.h2, unbalanced.h2, balanced.h1, unbalanced.h1);
     CHECK(balanced.h2 < 1.0e-6 && unbalanced.h2 > balanced.h2 * 100.0,
           "BALANCE changes the absolute differential tube-stage H2 content");
 
