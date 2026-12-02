@@ -1,6 +1,69 @@
 #include "PluginEditor.h"
+#include <BinaryData.h>
 #include <algorithm>
 #include <cmath>
+#include <map>
+#include <memory>
+#include <string>
+
+namespace
+{
+juce::Image loadFairchildArtwork(const juce::String& entryName)
+{
+    static std::map<std::string, juce::Image> cache;
+    const auto key = entryName.toStdString();
+    if (const auto it = cache.find(key); it != cache.end())
+        return it->second;
+
+    juce::MemoryInputStream memory(BinaryData::PanelArtwork_zip,
+                                   static_cast<size_t>(BinaryData::PanelArtwork_zipSize), false);
+    juce::ZipFile archive(&memory, false);
+    const int index = archive.getIndexOfFileName(entryName);
+    if (index < 0)
+        return {};
+
+    std::unique_ptr<juce::InputStream> input(archive.createStreamForEntry(index));
+    if (!input)
+        return {};
+
+    auto full = juce::ImageFileFormat::loadFrom(*input);
+    if (!full.isValid())
+        return {};
+
+    int minX = full.getWidth(), minY = full.getHeight();
+    int maxX = -1, maxY = -1;
+    for (int y = 0; y < full.getHeight(); ++y)
+        for (int x = 0; x < full.getWidth(); ++x)
+            if (full.getPixelAt(x, y).getAlpha() > 8)
+            {
+                minX = std::min(minX, x);
+                minY = std::min(minY, y);
+                maxX = std::max(maxX, x);
+                maxY = std::max(maxY, y);
+            }
+
+    if (maxX < minX || maxY < minY)
+        return {};
+
+    auto cropped = full.getClippedImage({ minX, minY, maxX - minX + 1, maxY - minY + 1 });
+    cache.emplace(key, cropped);
+    return cropped;
+}
+
+juce::String artworkForControl(const juce::Slider& slider)
+{
+    const auto name = slider.getName();
+    if (name == "INPUT_GAIN_L")        return "IMPUT/IMPUT_GAIN_L.png";
+    if (name == "INPUT_GAIN_R")        return "IMPUT/IMPUT_GAIN_R.png";
+    if (name == "THRESHOLD_L")         return "AC_THRESHOLD/AC_THRESHOLD_L.png";
+    if (name == "THRESHOLD_R")         return "AC_THRESHOLD/AC_THRESHOLD_R.png";
+    if (name == "TIME_CONSTANT_L")     return "TIME_CONST/TIME_CONST_L.png";
+    if (name == "TIME_CONSTANT_R")     return "TIME_CONST/TIME_CONST_R.png";
+    if (name == "METERING_SELECTOR_L") return "METERING/metering_L.png";
+    if (name == "METERING_SELECTOR_R") return "METERING/metering_R.png";
+    return {};
+}
+}
 
 using namespace juce;
 
@@ -9,15 +72,38 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
 {
     const float cx = x + w * 0.5f, cy = y + h * 0.48f;
     const float radius = std::min(w, h) * (slider.getName().startsWith("TIME_CONSTANT") ? 0.27f : 0.36f);
-    const float referenceHeight = slider.getName() == "METERING_SELECTOR" ? 88.0f
+    const float referenceHeight = slider.getName().startsWith("METERING_SELECTOR") ? 88.0f
                                 : slider.getName() == "MODE_SELECTOR" ? 145.0f
                                 : radius < 25.0f ? 38.0f : 120.0f;
     const float fontScale = h / referenceHeight;
     const float angle = start + proportion * (end - start);
 
+    // Render the actual PSD-exported mechanical artwork for the main channel
+    // controls. The original white index is rotated with the current parameter.
+    const auto artworkName = artworkForControl(slider);
+    if (artworkName.isNotEmpty())
+    {
+        const auto artwork = loadFairchildArtwork(artworkName);
+        if (artwork.isValid())
+        {
+            const float fit = 0.90f * std::min(w / static_cast<float>(artwork.getWidth()),
+                                                h / static_cast<float>(artwork.getHeight()));
+            const float drawW = artwork.getWidth() * fit;
+            const float drawH = artwork.getHeight() * fit;
+            const Rectangle<float> destination(cx - drawW * 0.5f, cy - drawH * 0.5f, drawW, drawH);
+            const bool isMeterSelector = slider.getName().startsWith("METERING_SELECTOR");
+            const float rotation = isMeterSelector ? (proportion - 0.5f) * 0.85f
+                                                   : (proportion - 0.5f) * 4.45f;
+            Graphics::ScopedSaveState save(g);
+            g.addTransform(AffineTransform::rotation(rotation, cx, cy));
+            g.drawImage(artwork, destination);
+            return;
+        }
+    }
+
     // The original BAL / ZERO / BAL selector is a three-position rotary switch,
     // visually distinct from the continuously variable audio controls.
-    if (slider.getName() == "METERING_SELECTOR")
+    if (slider.getName().startsWith("METERING_SELECTOR"))
     {
         const float r = std::min(w, h) * 0.25f;
         const float sx = x + w * 0.5f, sy = y + h * 0.48f;
@@ -323,7 +409,7 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
     };
 
     setupDial(meterSelL, 0, 2, 1, 1);
-    meterSelL.setName("METERING_SELECTOR");
+    meterSelL.setName("METERING_SELECTOR_L");
     setupDial(balanceTrimL, 0, 1, 0.001, 0.5);
     setupDial(zeroTrimL, 0, 1, 0.001, 0.383);
     setupDial(inputGainL, 0, 20, 1, 13); inputGainL.setName("INPUT_GAIN_L");
@@ -331,7 +417,7 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
     setupDial(timeConstantL, 0, 5, 1, 2); timeConstantL.setName("TIME_CONSTANT_L");
 
     setupDial(meterSelR, 0, 2, 1, 1);
-    meterSelR.setName("METERING_SELECTOR");
+    meterSelR.setName("METERING_SELECTOR_R");
     setupDial(balanceTrimR, 0, 1, 0.001, 0.5);
     setupDial(zeroTrimR, 0, 1, 0.001, 0.383);
     setupDial(inputGainR, 0, 20, 1, 13); inputGainR.setName("INPUT_GAIN_R");
