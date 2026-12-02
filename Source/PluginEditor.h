@@ -53,7 +53,7 @@ private:
     std::unique_ptr<SliderAttachment> meterSelLAttachment, balanceTrimLAttachment, zeroTrimLAttachment, inputGainLAttachment, thresholdLAttachment, timeConstantLAttachment;
     std::unique_ptr<SliderAttachment> meterSelRAttachment, balanceTrimRAttachment, zeroTrimRAttachment, inputGainRAttachment, thresholdRAttachment, timeConstantRAttachment;
     std::unique_ptr<SliderAttachment> modeAttachment;
-    std::unique_ptr<ButtonAttachment> powerAttachment;
+    std::unique_ptr<ButtonAttachment> powerAttachment, linkAttachment;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Fairchild670Editor)
 };
