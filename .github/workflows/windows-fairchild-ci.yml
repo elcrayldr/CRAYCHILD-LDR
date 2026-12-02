@@ -6,6 +6,7 @@ on:
     paths:
       - 'Source/**'
       - 'Tests/**'
+      - 'docs/**'
       - 'CMakeLists.txt'
       - '.github/workflows/windows-fairchild-ci.yml'
   workflow_dispatch:
