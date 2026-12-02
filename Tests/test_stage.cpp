@@ -207,6 +207,25 @@ int main() {
               "Dafx bias network: BALANCE pot moves the two 705-ohm legs in opposite directions");
     }
 
+    // Internal ideal source: affine same-sample reflection must match its
+    // Thevenin equivalent independently of the source port reference R.
+    {
+        WDFResistor physicalSeriesR;
+        WDFVoltageSource internalSource;
+        physicalSeriesR.R = 50.0;
+        internalSource.R = 50.0; // WDF reference only, not a physical resistor
+        internalSource.voltage = 2.0;
+        WDFSeriesNode<WDFResistor, WDFVoltageSource> sourceNetwork(physicalSeriesR, internalSource);
+        const double gamma = sourceNetwork.reflectionCoefficient();
+        const double offset = sourceNetwork.sourceWave();
+        const bool solved = sourceNetwork.incident(0.0);
+        CHECK(solved && std::fabs(gamma + 1.0/3.0)<1e-12
+              && std::fabs(offset - 8.0/3.0)<1e-12
+              && std::fabs(sourceNetwork.voltage()-4.0/3.0)<1e-12
+              && std::fabs(sourceNetwork.current()+1.0/75.0)<1e-12,
+              "internal ideal WDF source: same-sample affine scattering equals 2 V / 50 ohm Thevenin solution");
+    }
+
     // Reflection-free matched ideal transformer tree node.
     {
         WDFResistor secondaryLoad;
