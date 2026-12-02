@@ -106,18 +106,18 @@ struct WDFVoltageSource
 struct WDFCurrentSource
 {
     double R = 1.0;
-    double current = 0.0;
+    double sourceCurrent = 0.0;
     double lastA = 0.0, lastB = 0.0;
 
     double resistance() const { return R; }
     double reflectionCoefficient() const { return 1.0; }
-    double sourceWave() const { return 2.0 * R * (std::isfinite(current) ? current : 0.0); }
+    double sourceWave() const { return 2.0 * R * (std::isfinite(sourceCurrent) ? sourceCurrent : 0.0); }
     double reflected() const { return lastB; }
     double reflected(double incident) const { return incident + sourceWave(); }
     void incident(double a)
     {
         lastA = std::isfinite(a) ? a : 0.0;
-        lastB = lastA + 2.0 * R * (std::isfinite(current) ? current : 0.0);
+        lastB = lastA + 2.0 * R * (std::isfinite(sourceCurrent) ? sourceCurrent : 0.0);
     }
     double portVoltage() const { return 0.5 * (lastA + lastB); }
 };
