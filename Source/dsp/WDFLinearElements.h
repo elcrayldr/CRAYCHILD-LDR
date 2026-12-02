@@ -12,7 +12,10 @@ struct WDFResistor
     double lastA = 0.0, lastB = 0.0;
 
     double resistance() const { return R; }
-    double reflected() const { return 0.0; }
+    double reflectionCoefficient() const { return 0.0; }
+    double sourceWave() const { return 0.0; }
+    double reflected() const { return sourceWave(); }
+    double reflected(double /*incident*/) const { return 0.0; }
     double reflected(double /*incident*/) const { return 0.0; }
     void incident(double a) { lastA = std::isfinite(a) ? a : 0.0; lastB = 0.0; }
     double voltage() const { return 0.5 * (lastA + lastB); }
@@ -35,7 +38,9 @@ struct WDFCapacitor
     }
 
     double resistance() const { return R; }
-    double reflected() const { return previousIncident; }
+    double reflectionCoefficient() const { return 0.0; }
+    double sourceWave() const { return previousIncident; }
+    double reflected() const { return sourceWave(); }
     double reflected(double /*incident*/) const { return previousIncident; }
     void incident(double a)
     {
@@ -64,7 +69,9 @@ struct WDFInductor
     }
 
     double resistance() const { return R; }
-    double reflected() const { return -previousIncident; }
+    double reflectionCoefficient() const { return 0.0; }
+    double sourceWave() const { return -previousIncident; }
+    double reflected() const { return sourceWave(); }
     double reflected(double /*incident*/) const { return -previousIncident; }
     void incident(double a)
     {
@@ -84,8 +91,10 @@ struct WDFVoltageSource
     double lastA = 0.0, lastB = 0.0;
 
     double resistance() const { return R; }
+    double reflectionCoefficient() const { return -1.0; }
+    double sourceWave() const { return 2.0 * (std::isfinite(voltage) ? voltage : 0.0); }
     double reflected() const { return lastB; }
-    double reflected(double incident) const { return 2.0 * voltage - incident; }
+    double reflected(double incident) const { return sourceWave() - incident; }
     void incident(double a)
     {
         lastA = std::isfinite(a) ? a : 0.0;
@@ -101,8 +110,10 @@ struct WDFCurrentSource
     double lastA = 0.0, lastB = 0.0;
 
     double resistance() const { return R; }
+    double reflectionCoefficient() const { return 1.0; }
+    double sourceWave() const { return 2.0 * R * (std::isfinite(current) ? current : 0.0); }
     double reflected() const { return lastB; }
-    double reflected(double incident) const { return incident + 2.0 * R * current; }
+    double reflected(double incident) const { return incident + sourceWave(); }
     void incident(double a)
     {
         lastA = std::isfinite(a) ? a : 0.0;
