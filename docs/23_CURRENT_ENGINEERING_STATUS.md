@@ -21,7 +21,7 @@ This document is an evidence ledger, not a release declaration.
 5. **Timing:** six switch component configurations are covered at source level, but attack/release response curves are not calibrated against manual traces or hardware.
 6. **Oversampling:** no aliasing-versus-CPU sweep has been run; 8x remains a reference candidate, not a measured final selection.
 7. **Processor integration/regression:** the new signal stage is not connected to the active audio path. The legacy path has not been removed and must remain for A/B regression.
-8. **Release validation:** no completed Windows build/CTest/VST3 validation or FL Studio 26/Cubase 13 host test is recorded yet.
+8. **Release validation:** Windows x64 VST3 build and CTest 4/4 passed on commit `b3e585a4ace9959e2683c66487bff41c3b02cec8` (Actions run `46887830222`). This evidence predates the current fail-closed change and its regression test; the latest commit must pass CI separately. Steinberg VST3 Validator and FL Studio 26.1.7/Cubase 13 host tests remain pending.
 
 ## Next engineering gate
 
