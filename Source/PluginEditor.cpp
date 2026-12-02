@@ -296,6 +296,16 @@ void Fairchild670Editor::MeterView::paint(Graphics& g)
                      Rectangle<int>((int)face.getX() + 4, (int)face.getY() + 17,
                                     (int)face.getWidth() - 8, 14),
                      Justification::centred, 1);
+
+    // Keep the original three-position meter selector visibly functional while
+    // the primary needle remains dedicated to the user's requested GR display.
+    const String meterMode = selector == 0 ? "BAL A" : selector == 1 ? "ZERO" : "BAL B";
+    g.setColour(Colour(0xff51483a));
+    g.setFont(Font(6.5f * meterScale, Font::bold));
+    g.drawFittedText("METER " + meterMode,
+                     Rectangle<int>((int)face.getX() + 4, (int)face.getBottom() - 13,
+                                    (int)face.getWidth() - 8, 10),
+                     Justification::centred, 1);
 }
 
 Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
@@ -524,25 +534,30 @@ void Fairchild670Editor::paint(Graphics& g)
 
     g.setColour(Colour(0xffd6d2c5));
     g.setFont(Font(9.5f * sy, Font::bold));
-    g.drawFittedText("LEFT-LAT METERING", roundToInt(255*sx), roundToInt(130*sy), roundToInt(135*sx), roundToInt(14*sy), Justification::centred, 1);
+    const bool latVertMode = processor.apvts.getRawParameterValue("mode")->load() > 0.5f;
+    g.drawFittedText(latVertMode ? "LEFT-LAT METERING" : "LEFT METERING",
+                     roundToInt(255*sx), roundToInt(130*sy), roundToInt(135*sx), roundToInt(14*sy),
+                     Justification::centred, 1);
     g.setColour(Colour(0xffd6d2c5));
     g.setFont(Font(8.0f * sy, Font::bold));
     g.drawFittedText("ZERO", roundToInt(265*sx), roundToInt(285*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
     g.drawFittedText("BAL", roundToInt(327*sx), roundToInt(285*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
     label(405, 130, "LEFT CHANNEL INPUT GAIN");
-    label(555, 130, "LEFT-LAT THRESHOLD");
-    label(705, 130, "LEFT-LAT TIME CONSTANT");
+    label(555, 130, latVertMode ? "LEFT-LAT THRESHOLD" : "LEFT THRESHOLD");
+    label(705, 130, latVertMode ? "LEFT-LAT TIME CONSTANT" : "LEFT TIME CONSTANT");
 
     g.setColour(Colour(0xffd6d2c5));
     g.setFont(Font(9.5f * sy, Font::bold));
-    g.drawFittedText("RIGHT-VERT METERING", roundToInt(255*sx), roundToInt(352*sy), roundToInt(135*sx), roundToInt(14*sy), Justification::centred, 1);
+    g.drawFittedText(latVertMode ? "RIGHT-VERT METERING" : "RIGHT METERING",
+                     roundToInt(255*sx), roundToInt(352*sy), roundToInt(135*sx), roundToInt(14*sy),
+                     Justification::centred, 1);
     g.setColour(Colour(0xffd6d2c5));
     g.setFont(Font(8.0f * sy, Font::bold));
     g.drawFittedText("ZERO", roundToInt(265*sx), roundToInt(507*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
     g.drawFittedText("BAL", roundToInt(327*sx), roundToInt(507*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
     label(405, 352, "RIGHT CHANNEL INPUT GAIN");
-    label(555, 352, "RIGHT-VERT THRESHOLD");
-    label(705, 352, "RIGHT-VERT TIME CONSTANT");
+    label(555, 352, latVertMode ? "RIGHT-VERT THRESHOLD" : "RIGHT THRESHOLD");
+    label(705, 352, latVertMode ? "RIGHT-VERT TIME CONSTANT" : "RIGHT TIME CONSTANT");
 
     g.setColour(Colour(0xffd7d2c5));
     g.setFont(Font(10.5f * sy, Font::bold));
