@@ -282,7 +282,9 @@ struct DafxSignalStageConfig
     static DafxSignalStageConfig originalIronHypothesis()
     {
         DafxSignalStageConfig c;
-        c.inputTurnsRatioNpNs = 1.0 / 7.0710678118654755;
+        // Sowter 8346E replacement specification for T101/201: 600 Ω : 50 kΩ,
+        // 1+1:9+9 winding ratio. The WDF port is the 600 Ω input side.
+        c.inputTurnsRatioNpNs = 1.0 / 9.0;
         // T102/202 replacement specification: 60 kΩ centre-tapped primary,
         // 600 Ω centre-tapped secondary, 9+9:1+1 winding arrangement.
         // Each push/pull arm is represented against its corresponding secondary
