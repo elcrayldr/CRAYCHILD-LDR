@@ -1,0 +1,207 @@
+#include <juce_dsp/juce_dsp.h>
+#include "../Source/dsp/DafxSignalStage.h"
+#include "../Source/dsp/DafxBiasNetwork.h"
+
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <limits>
+#include <vector>
+
+namespace
+{
+constexpr double baseRate = 48000.0;
+constexpr double toneHz = 997.0;
+constexpr double inputPeakVolts = 1.5;
+constexpr int blockSize = 256;
+constexpr int warmupSamples = 2048;
+constexpr int measuredSamples = 4096;
+constexpr int totalSamples = warmupSamples + measuredSamples;
+
+struct Result
+{
+    int factor = 1;
+    double latencySamples = 0.0;
+    double microsecondsPerBaseSample = 0.0;
+    std::vector<double> output;
+    bool valid = false;
+};
+
+Result runFactor(int factor, const f670::DafxSignalStageConfig& config)
+{
+    Result result;
+    result.factor = factor;
+    result.output.resize(measuredSamples);
+
+    f670::DafxSignalStage stage(config);
+    if (!stage.prepare(baseRate * factor))
+        return result;
+
+    std::unique_ptr<juce::dsp::Oversampling<double>> oversampling;
+    if (factor > 1)
+    {
+        int exponent = 0;
+        for (int n = factor; n > 1; n >>= 1) ++exponent;
+        if ((1 << exponent) != factor)
+            return result;
+
+        oversampling = std::make_unique<juce::dsp::Oversampling<double>>(
+            1, static_cast<size_t>(exponent),
+            juce::dsp::Oversampling<double>::filterHalfBandFIREquiripple,
+            true, true);
+        oversampling->initProcessing(blockSize);
+        oversampling->reset();
+        result.latencySamples = oversampling->getLatencyInSamples();
+    }
+
+    juce::AudioBuffer<double> buffer(1, blockSize);
+    juce::dsp::AudioBlock<double> baseBlock(buffer);
+    juce::dsp::AudioBlock<const double> inputBlock(buffer);
+    int inputIndex = 0;
+    int outputIndex = 0;
+
+    const auto start = std::chrono::steady_clock::now();
+    for (int blockStart = 0; blockStart < totalSamples; blockStart += blockSize)
+    {
+        double* input = buffer.getWritePointer(0);
+        for (int n = 0; n < blockSize; ++n, ++inputIndex)
+            input[n] = inputPeakVolts * std::sin(
+                2.0 * juce::MathConstants<double>::pi * toneHz
+                * static_cast<double>(inputIndex) / baseRate);
+
+        if (oversampling)
+        {
+            auto highBlock = oversampling->processSamplesUp(inputBlock);
+            double* high = highBlock.getChannelPointer(0);
+            for (size_t n = 0; n < highBlock.getNumSamples(); ++n)
+            {
+                const auto y = stage.process(high[n], 0.0,
+                    f670::DafxBiasNetwork::nominalZeroPosition,
+                    f670::DafxBiasNetwork::nominalBalancePosition);
+                if (!y.finite || !std::isfinite(y.outputVolts))
+                    return result;
+                high[n] = y.outputVolts;
+            }
+            oversampling->processSamplesDown(baseBlock);
+        }
+        else
+        {
+            for (int n = 0; n < blockSize; ++n)
+            {
+                const auto y = stage.process(input[n], 0.0,
+                    f670::DafxBiasNetwork::nominalZeroPosition,
+                    f670::DafxBiasNetwork::nominalBalancePosition);
+                if (!y.finite || !std::isfinite(y.outputVolts))
+                    return result;
+                input[n] = y.outputVolts;
+            }
+        }
+
+        if (blockStart >= warmupSamples)
+        {
+            const double* output = buffer.getReadPointer(0);
+            for (int n = 0; n < blockSize; ++n)
+                result.output[static_cast<size_t>(outputIndex++)] = output[n];
+        }
+    }
+    const auto stop = std::chrono::steady_clock::now();
+    const double seconds = std::chrono::duration<double>(stop - start).count();
+    result.microsecondsPerBaseSample = seconds * 1.0e6 / totalSamples;
+    result.valid = outputIndex == measuredSamples;
+    return result;
+}
+
+int bestAlignmentLag(const std::vector<double>& candidate,
+                     const std::vector<double>& reference)
+{
+    int bestLag = 0;
+    double bestCorrelation = -std::numeric_limits<double>::infinity();
+    constexpr int search = 128;
+    for (int lag = -search; lag <= search; ++lag)
+    {
+        double dot = 0.0, cc = 0.0, rr = 0.0;
+        for (int i = search; i < static_cast<int>(candidate.size()) - search; ++i)
+        {
+            const int j = i + lag;
+            if (j < 0 || j >= static_cast<int>(reference.size())) continue;
+            const double a = candidate[static_cast<size_t>(i)];
+            const double b = reference[static_cast<size_t>(j)];
+            dot += a * b;
+            cc += a * a;
+            rr += b * b;
+        }
+        const double denominator = std::sqrt(cc * rr);
+        if (denominator > 0.0)
+        {
+            const double correlation = dot / denominator;
+            if (correlation > bestCorrelation)
+            {
+                bestCorrelation = correlation;
+                bestLag = lag;
+            }
+        }
+    }
+    return bestLag;
+}
+
+double residualDb(const std::vector<double>& candidate,
+                  const std::vector<double>& reference)
+{
+    const int lag = bestAlignmentLag(candidate, reference);
+    double errorPower = 0.0, referencePower = 0.0;
+    int count = 0;
+    for (int i = 128; i < static_cast<int>(candidate.size()) - 128; ++i)
+    {
+        const int j = i + lag;
+        if (j < 0 || j >= static_cast<int>(reference.size())) continue;
+        const double error = candidate[static_cast<size_t>(i)]
+                           - reference[static_cast<size_t>(j)];
+        const double ref = reference[static_cast<size_t>(j)];
+        errorPower += error * error;
+        referencePower += ref * ref;
+        ++count;
+    }
+    if (count == 0 || referencePower <= 1.0e-30) return 0.0;
+    const double ratio = std::sqrt(errorPower / referencePower);
+    return ratio > 0.0 ? 20.0 * std::log10(ratio) : -180.0;
+}
+}
+
+int main()
+{
+    const auto config = f670::DafxSignalStageConfig::originalIronHypothesis();
+    constexpr std::array<int, 6> factors { 1, 2, 4, 8, 16, 32 };
+    std::array<Result, factors.size()> results;
+
+    std::puts("WDF 6386 oversampling sweep; 48 kHz base, 997 Hz / 1.5 V peak");
+    std::puts("Residual is aligned RMS error versus the 32x FIR reference (not a hardware measurement).");
+    std::puts("Factor    CPU us/base-sample    Residual dB");
+
+    for (size_t i = 0; i < factors.size(); ++i)
+    {
+        results[i] = runFactor(factors[i], config);
+        if (!results[i].valid)
+        {
+            std::printf("%2dx       FAILED (non-finite sample or oversampler setup)\n", factors[i]);
+            return 2;
+        }
+    }
+
+    const auto& reference = results.back().output;
+    int selectedFactor = 32;
+    for (size_t i = 0; i < results.size(); ++i)
+    {
+        const double error = i + 1 == results.size()
+            ? -180.0 : residualDb(results[i].output, reference);
+        std::printf("%2dx       %12.3f          %8.2f\n",
+                    results[i].factor, results[i].microsecondsPerBaseSample, error);
+        if (selectedFactor == 32 && error <= -80.0)
+            selectedFactor = results[i].factor;
+    }
+
+    std::printf("Measured candidate selection (<= -80 dB residual): %dx\n", selectedFactor);
+    std::puts("Interpretation: repeat on the target CPU and with music/transient material before release.");
+    return 0;
+}
