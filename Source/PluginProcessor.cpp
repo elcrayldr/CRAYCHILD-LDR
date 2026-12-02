@@ -63,8 +63,15 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
     juce::ScopedNoDenormals nd;
     if (b.getNumChannels() < 2) return;
     auto val = [this] (const char* id) { return apvts.getRawParameterValue (id)->load(); };
+    // LINK L/R is evaluated in the audio thread as well as reflected by the editor.
+    // LEFT is the master channel while linked, so host automation is deterministic
+    // even when the editor is closed or a host writes parameter values directly.
+    const bool linkLR = val ("linkLR") >= 0.5f;
+    const float inputGainR = linkLR ? val ("inGainL") : val ("inGainR");
+    const float thresholdR = linkLR ? val ("acThrL") : val ("acThrR");
+    const float timeConstantR = linkLR ? val ("timeCL") : val ("timeCR");
     chA.setControls ((int) val ("inGainL"), val ("acThrL"), 1 + (int) val ("timeCL"));
-    chB.setControls ((int) val ("inGainR"), val ("acThrR"), 1 + (int) val ("timeCR"));
+    chB.setControls ((int) inputGainR, thresholdR, 1 + (int) timeConstantR);
     chA.setZeroBiasPosition (val ("zeroL"));
     chB.setZeroBiasPosition (val ("zeroR"));
     const bool vl = val ("mode") > 0.5f;
