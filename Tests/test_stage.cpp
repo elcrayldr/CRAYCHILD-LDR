@@ -75,18 +75,18 @@ int main() {
         for (double va = 30.0; va <= 280.0; va += 25.0)
             for (double vg = -45.0; vg <= -5.0; vg += 5.0) {
                 constexpr double hV = 1.0e-2, hG = 1.0e-3;
-                const auto analytic = Tube6386GE::ipAndDerivatives(va, vg);
-                const double numericGp = (Tube6386GE::ip(va + hV, vg)
-                                        - Tube6386GE::ip(va - hV, vg)) / (2.0 * hV);
-                const double numericGm = (Tube6386GE::ip(va, vg + hG)
-                                        - Tube6386GE::ip(va, vg - hG)) / (2.0 * hG);
+                const auto analytic = Tube6386GE::ipAndDerivativesExact(va, vg);
+                const double numericGp = (Tube6386GE::ipAndDerivativesExact(va + hV, vg).current
+                                        - Tube6386GE::ipAndDerivativesExact(va - hV, vg).current) / (2.0 * hV);
+                const double numericGm = (Tube6386GE::ipAndDerivativesExact(va, vg + hG).current
+                                        - Tube6386GE::ipAndDerivativesExact(va, vg - hG).current) / (2.0 * hG);
                 const double gpError = std::fabs(analytic.gp - numericGp)
                                      / std::max(std::fabs(numericGp), 1.0e-12);
                 const double gmError = std::fabs(analytic.gm - numericGm)
                                      / std::max(std::fabs(numericGm), 1.0e-12);
                 derivativeAgreement = derivativeAgreement && gpError < 2.0e-4
                                     && gmError < 2.0e-4
-                                    && std::fabs(analytic.current - Tube6386GE::ip(va, vg)) < 1.0e-12;
+                                    && std::fabs(analytic.current - Tube6386GE::ipAndDerivativesExact(va, vg).current) < 1.0e-12;
             }
         CHECK(derivativeAgreement,
               "GE/DAFx tube model: analytic gp/gm agree with finite-difference derivatives");
