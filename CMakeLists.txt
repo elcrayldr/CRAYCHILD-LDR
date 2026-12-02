@@ -15,6 +15,8 @@ else()
     FetchContent_MakeAvailable(JUCE)
 endif()
 
+juce_add_binary_data(CrayLdrPanelArtwork SOURCES Assets/GUI/PanelArtwork.zip)
+
 juce_add_plugin(CrayLdrFairchild670
     COMPANY_NAME "CRAY LDR"
     BUNDLE_ID "com.crayldr.fairchild670"
@@ -33,7 +35,7 @@ target_compile_definitions(CrayLdrFairchild670 PUBLIC
     JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
 
 target_link_libraries(CrayLdrFairchild670 PRIVATE
-    juce::juce_audio_utils juce::juce_dsp
+    juce::juce_audio_utils juce::juce_dsp CrayLdrPanelArtwork
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 
 # Standalone DSP unit tests (no JUCE needed)
@@ -58,3 +60,7 @@ add_executable(benchmark_oversampling tools/benchmark_oversampling.cpp)
 target_compile_features(benchmark_oversampling PRIVATE cxx_std_17)
 target_link_libraries(benchmark_oversampling PRIVATE juce::juce_dsp
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+
+# Inspect original PSD-exported PNG layers and their transparent-canvas bounds.
+add_executable(inspect_gui_artwork tools/inspect_gui_artwork.cpp)
+target_link_libraries(inspect_gui_artwork PRIVATE juce::juce_graphics CrayLdrPanelArtwork)
