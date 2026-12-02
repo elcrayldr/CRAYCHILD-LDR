@@ -103,6 +103,10 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
     meterControlVoltageL.store((float) chA.controlVoltage(), std::memory_order_relaxed);
     meterControlVoltageR.store((float) chB.controlVoltage(), std::memory_order_relaxed);
     meterPowerLevel.store(powerMix, std::memory_order_relaxed);
+
+    // Publish the gain reduction actually applied by each active channel.
+    gainReductionL.store((float) (chA.grDbNow() * powerMix), std::memory_order_relaxed);
+    gainReductionR.store((float) (chB.grDbNow() * powerMix), std::memory_order_relaxed);
 }
 
 void Fairchild670Processor::updateMeterReadings()
