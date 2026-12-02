@@ -37,7 +37,7 @@ The current `Tube6386.h` model remains active until the complete signal-stage to
 ## Signal amplifier facts from DAFx-12
 
 - B+ is shown as 240 V.
-- DAFx-12's modeled tube port uses a factor of two on the single-section GE 6386 equation. A schematic-derived third-party simulator traces four triode sections per push/pull half. The 6386 is a twin triode, so tube count and section count must not be conflated. `DafxTubePort::solve()` now accepts an explicit `parallelSections` argument (default 2 to reproduce DAFx); use 4 only after the original schematic pin-level trace confirms it.
+- DAFx-12's modeled tube port uses a factor of two on the single-section GE 6386 equation. A schematic-derived third-party simulator and the original schematic tube designations show four 6386 triode sections per push/pull half. The original Fairchild profile therefore uses a current multiplier of four. The DAFx paper profile remains at two to reproduce its published simulation. The 6386 is a twin triode, so tube count and section count must not be conflated; the pin-level mapping must still be verified against the full high-resolution schematic before claiming exact tube-parallel topology.
 - The simplified bias/balance network uses R11=R21=705 Ω and Vbal=-3.1 V.
 - R12=R22=33 Ω are sensing resistors.
 - RL1=RL2=100 kΩ model the sidechain loading and grid impedance.
@@ -46,7 +46,7 @@ The current `Tube6386.h` model remains active until the complete signal-stage to
 - The paper solves the tube/transformer WDF equations using Newton–Raphson and a unit delay in selected feedback paths.
 - The output is the difference between the push and pull half outputs.
 
-This shows why the present static scalar-gain limiter is not yet a full Fairchild signal amplifier. In particular, the front-panel ZERO and BALANCE controls must eventually affect the modeled bias/balance network, not only the meter display.
+The repository's `originalIronHypothesis()` profile now uses four triode sections per half; `dafxReference()` deliberately preserves two. This does not by itself establish the full WDF topology or original transformer response. The present static scalar-gain limiter is not yet a full Fairchild signal amplifier. In particular, the front-panel ZERO and BALANCE controls must eventually affect the modeled bias/balance network, not only the meter display.
 
 ## Transformer values in the DAFx model
 
