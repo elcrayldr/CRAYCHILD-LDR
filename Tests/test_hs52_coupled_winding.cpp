@@ -22,6 +22,35 @@ int main(){
  for(int k=0;k<1000;++k){stable=model.process(driven,i)&&stable;for(std::size_t n=0;n<3;++n)loss+=p.windingResistanceOhms[n]*i[n]*i[n];}
  CHECK(stable,"1000-sample trapezoidal run remains finite");
  CHECK(std::isfinite(loss)&&loss>=0,"copper loss is finite and non-negative");
+ // Open-circuit secondary test: solve the secondary terminal voltage so
+ // its winding current is zero. Differential primary drive must reproduce
+ // the per-half ratio 1/2.8; common-mode drive must cancel at the secondary.
+ auto openCircuitOutput = [&](double push, double pull, double& output) {
+  Hs52CoupledWindingModel::Vector i0{},i1{},i{};
+  auto trial0=model, trial1=model;
+  if(!trial0.process({push,pull,0.0},i0)||!trial1.process({push,pull,1.0},i1)) return false;
+  const double slope=i1[2]-i0[2];
+  if(!std::isfinite(slope)||std::fabs(slope)<1.0e-30) return false;
+  output=-i0[2]/slope;
+  return model.process({push,pull,output},i)&&std::fabs(i[2])<1.0e-8;
+ };
+ model.reset();
+ double differentialRatio=0.0;
+ bool ratioOk=true;
+ constexpr double fs=48000.0, tone=1000.0;
+ std::complex<double> differentialSum(0.0,0.0);
+ for(int n=0;n<48000;++n) {
+  const double v=std::sin(2.0*3.14159265358979323846*tone*n/fs);
+  double out=0.0; ratioOk=openCircuitOutput(v,-v,out)&&ratioOk;
+  if(n>=45600) differentialSum+=out*std::complex<double>(std::cos(-2.0*3.14159265358979323846*tone*n/fs),std::sin(-2.0*3.14159265358979323846*tone*n/fs));
+ }
+ differentialRatio=2.0*std::abs(differentialSum)/2400.0;
+ CHECK(ratioOk&&std::fabs(differentialRatio-1.0/2.8)<0.002,
+       "open-circuit differential transfer matches HS-52 2.8:1 per-half ratio at 1 kHz");
+ model.reset();
+ double commonOutput=0.0;
+ CHECK(openCircuitOutput(0.5,0.5,commonOutput)&&std::fabs(commonOutput)<1.0e-8,
+       "equal common-mode primary excitation cancels at the shared secondary");
  Hs52CoupledWindingModel invalid; p.leakageInductanceH[1]=0;
  CHECK(!invalid.prepare(48000,p),"reject zero leakage rather than hide a singular matrix");
  std::printf("%d failure(s)\n",failures);return failures==0?0:1;
