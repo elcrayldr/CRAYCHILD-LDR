@@ -1,0 +1,30 @@
+name: Package Fairchild DSP snapshot
+on:
+  push:
+    branches:
+      - dev/precompile-finalization-dsp
+    paths:
+      - .github/workflows/package-fairchild-snapshot.yml
+      - docs/22_CLAUDE_FINALIZATION_HANDOFF.md
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 1
+      - name: Create complete source snapshot
+        run: |
+          mkdir -p dist
+          zip -r dist/CRAYCHILD-LDR-Fairchild670-dev.zip . \
+            -x './.git/*' './dist/*'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CRAYCHILD-LDR-Fairchild670-dev
+          path: dist/CRAYCHILD-LDR-Fairchild670-dev.zip
+          if-no-files-found: error
+          retention-days: 30
