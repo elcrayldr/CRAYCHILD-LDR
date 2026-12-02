@@ -21,6 +21,10 @@ Sowter catalogue replacement designs:
 
 These replacement designs do not prove the original transformer specifications. In particular, `zpp=10 kohm` remains an unknown model placeholder and must not be changed to 60 kohm solely because the Sowter T102 replacement is rated 60 kohm CT.
 
+### Per-arm ratio convention in the current WDF one-port
+
+The one-port transformer in each push/pull half-stage is referenced from one primary half to the **full secondary**. Therefore a 9:1 full centre-tapped primary ratio is represented as 4.5:1 per primary half, not 9:1 per half. The DAFx-12 output ratio is retained as a provisional model baseline; the original HS-52 winding connection and effective ratio remain unresolved. The Sowter 8344E replacement is kept in a separate configuration profile and is not treated as original iron.
+
 ## Published DAFx-12 WDF model values (secondary model reference)
 
 Raffensperger (DAFx-12, 2012) publishes WDF transformer parameter sets:

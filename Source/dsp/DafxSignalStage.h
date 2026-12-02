@@ -254,7 +254,7 @@ private:
 struct DafxSignalStageConfig
 {
     double inputTurnsRatioNpNs = 1.0 / 7.0710678118654755; // UTC A-26, 600 -> 30 kΩ CT hypothesis
-    double outputTurnsRatioNpNs = 9.0;                     // T102/202 replacement spec: 9+9:1+1, one arm per secondary half
+    double outputTurnsRatioNpNs = 4.5;                     // provisional 9:1 full CT ratio -> 4.5:1 per primary half to full secondary
     double inputSourceResistance = 600.0;
     double inputTerminationResistance = 1360.0;
     double parallelSectionsPerHalf = 4.0;                  // original 670: four 6386 triode sections per push/pull half
@@ -272,8 +272,22 @@ struct DafxSignalStageConfig
         // WDFMatchedTransformerNode uses Np/Ns. The DAFx/WDF++ reference
         // convention uses the reciprocal Ns/Np in its transformer constructor.
         c.inputTurnsRatioNpNs = 1.0 / 9.0;
-        c.outputTurnsRatioNpNs = 9.0;
+        c.outputTurnsRatioNpNs = 4.5; // DAFx 9:1 full CT ratio, expressed per half against the full secondary
         c.parallelSectionsPerHalf = 2.0;
+        c.inputTransformer = DafxTransformerCoreParams::signalInput(100000.0);
+        c.outputTransformer = DafxTransformerCoreParams::signalOutput(375.0);
+        return c;
+    }
+
+    static DafxSignalStageConfig sowterReplacementHypothesis()
+    {
+        DafxSignalStageConfig c;
+        // Sowter 8346E input: 600 ohm / 50 kohm, 1+1:9+9.
+        c.inputTurnsRatioNpNs = 1.0 / 9.0;
+        // Sowter 8344E output: 9:1 full centre-tapped ratio. This one-port
+        // half-stage is referenced to the full secondary, hence 4.5:1 per arm.
+        c.outputTurnsRatioNpNs = 4.5;
+        c.parallelSectionsPerHalf = 4.0;
         c.inputTransformer = DafxTransformerCoreParams::signalInput(100000.0);
         c.outputTransformer = DafxTransformerCoreParams::signalOutput(375.0);
         return c;
@@ -282,15 +296,16 @@ struct DafxSignalStageConfig
     static DafxSignalStageConfig originalIronHypothesis()
     {
         DafxSignalStageConfig c;
-        // Sowter 8346E replacement specification for T101/201: 600 Ω : 50 kΩ,
-        // 1+1:9+9 winding ratio. The WDF port is the 600 Ω input side.
-        c.inputTurnsRatioNpNs = 1.0 / 9.0;
-        // T102/202 replacement specification: 60 kΩ centre-tapped primary,
-        // 600 Ω centre-tapped secondary, 9+9:1+1 winding arrangement.
-        // Each push/pull arm is represented against its corresponding secondary
-        // half, so the per-arm WDF ratio remains 9:1. Parasitic R/L values below
-        // are still the DAFx-12 reference model, not measured original-iron data.
-        c.outputTurnsRatioNpNs = 9.0;
+        // Original-unit reports identify T101/T201 as UTC A-26 used backwards.
+        // 1:7.07 is a provisional 600-ohm-to-30-kohm interface hypothesis;
+        // exact terminal series/parallel connection remains untraced.
+        c.inputTurnsRatioNpNs = 1.0 / 7.0710678118654755;
+        // Original T102/T202 is reported as Triad HS-52, but its winding
+        // connection is unresolved. Use the published DAFx 9:1 full CT ratio
+        // as a provisional per-arm equivalent (4.5:1 against the full secondary);
+        // do NOT present the Sowter replacement or an inferred turn-count ratio
+        // as verified original HS-52 data. Parasitic R/L values remain DAFx-12.
+        c.outputTurnsRatioNpNs = 4.5;
         c.parallelSectionsPerHalf = 4.0; // original schematic: four triode sections per half
         c.inputTransformer = DafxTransformerCoreParams::signalInput(100000.0);
         c.outputTransformer = DafxTransformerCoreParams::signalOutput(375.0);

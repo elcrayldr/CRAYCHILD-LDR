@@ -14,7 +14,7 @@
 namespace
 {
 constexpr double baseRate = 48000.0;
-constexpr double toneHz = 997.0;
+constexpr std::array<double, 3> toneHz { 997.0, 7301.0, 13111.0 };
 constexpr double inputPeakVolts = 1.5;
 constexpr int blockSize = 256;
 constexpr int warmupSamples = 2048;
@@ -68,9 +68,11 @@ Result runFactor(int factor, const f670::DafxSignalStageConfig& config)
     {
         double* input = buffer.getWritePointer(0);
         for (int n = 0; n < blockSize; ++n, ++inputIndex)
-            input[n] = inputPeakVolts * std::sin(
-                2.0 * juce::MathConstants<double>::pi * toneHz
-                * static_cast<double>(inputIndex) / baseRate);
+            const double t = static_cast<double>(inputIndex) / baseRate;
+            input[n] = inputPeakVolts
+                * (0.55 * std::sin(2.0 * juce::MathConstants<double>::pi * toneHz[0] * t)
+                 + 0.30 * std::sin(2.0 * juce::MathConstants<double>::pi * toneHz[1] * t)
+                 + 0.15 * std::sin(2.0 * juce::MathConstants<double>::pi * toneHz[2] * t));
 
         if (oversampling)
         {
@@ -181,9 +183,9 @@ int main()
     constexpr std::array<int, 6> factors { 1, 2, 4, 8, 16, 32 };
     std::array<Result, factors.size()> results;
 
-    std::puts("WDF 6386 oversampling sweep; 48 kHz base, 997 Hz / 1.5 V peak");
-    std::puts("Residual is aligned RMS error versus the 32x FIR reference (not a hardware measurement).");
-    std::puts("Factor    CPU us/base-sample    Residual dB");
+    std::puts("WDF 6386 oversampling sweep; 48 kHz base, 997/7301/13111 Hz multitone, 1.5 V peak total");
+    std::puts("Residual is aligned RMS error versus the 32x FIR reference (alias/convergence proxy, not absolute alias power or a hardware measurement).");
+    std::puts("Factor    CPU us/base-sample    Latency samples    Residual vs 32x dB");
 
     for (size_t i = 0; i < factors.size(); ++i)
     {
@@ -201,8 +203,8 @@ int main()
     {
         const double error = i + 1 == results.size()
             ? -180.0 : residualDb(results[i], results.back());
-        std::printf("%2dx       %12.3f          %8.2f\n",
-                    results[i].factor, results[i].microsecondsPerBaseSample, error);
+        std::printf("%2dx       %12.3f          %8.3f             %8.2f\n",
+                    results[i].factor, results[i].microsecondsPerBaseSample, results[i].latencySamples, error);
         if (selectedFactor == 32 && error <= -80.0)
             selectedFactor = results[i].factor;
     }

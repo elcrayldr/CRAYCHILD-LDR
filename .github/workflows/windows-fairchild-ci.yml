@@ -30,7 +30,7 @@ jobs:
         run: cmake --build build --config Release --parallel
       - name: Run CTest
         run: ctest --test-dir build -C Release --output-on-failure
-      - name: Measure WDF oversampling alias error and CPU
+      - name: Measure WDF oversampling convergence residual and CPU
         run: build/Release/benchmark_oversampling.exe
       - name: Verify VST3 bundle exists
         shell: pwsh
