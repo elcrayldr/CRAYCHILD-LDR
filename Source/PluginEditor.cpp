@@ -8,6 +8,38 @@
 
 namespace
 {
+juce::Rectangle<int> knownFairchildArtworkBounds(const juce::String& entryName)
+{
+    // Exact alpha bounds from the original PSD export. CI checks these bounds;
+    // this avoids scanning 5 million mostly-transparent pixels per GUI layer.
+    static const std::map<std::string, juce::Rectangle<int>> bounds =
+    {
+        { "IMPUT/IMPUT_GAIN_L.png", { 1162, 234, 401, 404 } },
+        { "IMPUT/IMPUT_GAIN_R.png", { 1162, 1053, 401, 405 } },
+        { "AC_THRESHOLD/AC_THRESHOLD_L.png", { 1596, 233, 402, 403 } },
+        { "AC_THRESHOLD/AC_THRESHOLD_R.png", { 1594, 1052, 401, 404 } },
+        { "TIME_CONST/TIME_CONST_L.png", { 2547, 201, 237, 271 } },
+        { "TIME_CONST/TIME_CONST_R.png", { 2548, 1022, 237, 271 } },
+        { "METERING/metering_L.png", { 843, 250, 299, 401 } },
+        { "METERING/metering_R.png", { 843, 1072, 299, 408 } },
+        { "vu/FONDO_VU/fondo_vu_L.png", { 311, 247, 358, 241 } },
+        { "vu/FONDO_VU/fondo_vu_R.png", { 262, 1065, 407, 368 } },
+        { "vu/DIBUJO_VU_L__GROUP.png", { 320, 303, 344, 112 } },
+        { "vu/DIBUJO_VU_R__GROUP.png", { 320, 1122, 344, 112 } },
+        { "vu/AGUJA/aguja_L.png", { 319, 385, 162, 138 } },
+        { "vu/AGUJA/aguja_R.png", { 318, 1203, 164, 140 } },
+        { "vu/TAPA_vU/tapa_Vu_L.png", { 211, 139, 572, 597 } },
+        { "vu/TAPA_vU/tapa_Vu_R.png", { 211, 957, 572, 597 } },
+        { "luz_POWER/luz_power_OFF.png", { 278, 736, 221, 220 } },
+        { "luz_POWER/luz_power_ON.png", { 273, 733, 226, 223 } },
+        { "PALANCA/palanca_oFF.png", { 518, 755, 184, 191 } },
+        { "PALANCA/palanca_ON.png", { 518, 760, 184, 191 } },
+        { "link_vert_lat_vert_link_ind/link_vert_lat_vert_link_ind.png", { 2430, 725, 255, 248 } }
+    };
+    const auto it = bounds.find(entryName.toStdString());
+    return it != bounds.end() ? it->second : juce::Rectangle<int>();
+}
+
 juce::Image loadFairchildArtwork(const juce::String& entryName)
 {
     static std::map<std::string, juce::Image> cache;
@@ -30,22 +62,32 @@ juce::Image loadFairchildArtwork(const juce::String& entryName)
     if (!full.isValid())
         return {};
 
-    int minX = full.getWidth(), minY = full.getHeight();
-    int maxX = -1, maxY = -1;
-    for (int y = 0; y < full.getHeight(); ++y)
-        for (int x = 0; x < full.getWidth(); ++x)
-            if (full.getPixelAt(x, y).getAlpha() > 8)
-            {
-                minX = std::min(minX, x);
-                minY = std::min(minY, y);
-                maxX = std::max(maxX, x);
-                maxY = std::max(maxY, y);
-            }
+    auto cropBounds = knownFairchildArtworkBounds(entryName);
+    if (cropBounds.getWidth() <= 0 || cropBounds.getHeight() <= 0)
+    {
+        // Fallback for any future artwork not in the fixed PSD manifest.
+        int minX = full.getWidth(), minY = full.getHeight();
+        int maxX = -1, maxY = -1;
+        for (int y = 0; y < full.getHeight(); ++y)
+            for (int x = 0; x < full.getWidth(); ++x)
+                if (full.getPixelAt(x, y).getAlpha() > 8)
+                {
+                    minX = std::min(minX, x);
+                    minY = std::min(minY, y);
+                    maxX = std::max(maxX, x);
+                    maxY = std::max(maxY, y);
+                }
+        if (maxX < minX || maxY < minY)
+            return {};
+        cropBounds = { minX, minY, maxX - minX + 1, maxY - minY + 1 };
+    }
 
-    if (maxX < minX || maxY < minY)
+    if (cropBounds.getX() < 0 || cropBounds.getY() < 0
+        || cropBounds.getRight() > full.getWidth()
+        || cropBounds.getBottom() > full.getHeight())
         return {};
 
-    auto cropped = full.getClippedImage({ minX, minY, maxX - minX + 1, maxY - minY + 1 });
+    auto cropped = full.getClippedImage(cropBounds);
     cache.emplace(key, cropped);
     return cropped;
 }
