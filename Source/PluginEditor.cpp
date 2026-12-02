@@ -260,7 +260,9 @@ void Fairchild670Editor::MeterView::paint(Graphics& g)
                    major ? 1.35f : 0.7f);
         if (major)
         {
-            const int db = i;
+            // The needle rests at the right stop at 0 dB GR and moves left
+            // as reduction increases, so the printed scale must run 20 -> 0.
+            const int db = 20 - i;
             const float labelRadius = radius - 22.0f;
             const int tx = roundToInt(cx + std::cos(angle) * labelRadius - 7.0f);
             const int ty = roundToInt(cy + std::sin(angle) * labelRadius * 0.82f - 5.0f);
@@ -269,7 +271,6 @@ void Fairchild670Editor::MeterView::paint(Graphics& g)
         }
     }
 
-    const float raw = value.load(std::memory_order_relaxed);
     const float grDb = jlimit(0.0f, 20.0f, gainReduction.load(std::memory_order_relaxed));
     // 0 dB GR at the right stop; increasing reduction sweeps the needle left.
     const float t = 1.0f - grDb / 20.0f;
