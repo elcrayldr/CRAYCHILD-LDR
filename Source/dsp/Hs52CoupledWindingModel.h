@@ -153,6 +153,56 @@ public:
         return true;
     }
 
+    // Return the exact affine power-wave law b = S*a + offset for the
+    // current transformer state and the supplied WDF port references.
+    // This is read-only: it does not advance the magnetic state.
+    bool scatteringAffine(const Vector& referenceResistance,
+                          Matrix& scattering, Vector& offset) const
+    {
+        scattering = {};
+        offset = {};
+        if (fs <= 0.0)
+            return false;
+        for (double r : referenceResistance)
+            if (!positive(r))
+                return false;
+
+        Matrix adaptor {};
+        for (std::size_t row = 0; row < 3; ++row)
+            for (std::size_t col = 0; col < 3; ++col)
+                adaptor[row][col] = conductanceMatrix[row][col]
+                    + (row == col ? 1.0 / referenceResistance[row] : 0.0);
+
+        const Vector history = historyVector();
+        Vector historyCurrent {};
+        for (std::size_t row = 0; row < 3; ++row)
+            for (std::size_t col = 0; col < 3; ++col)
+                historyCurrent[row] += conductanceMatrix[row][col] * history[col];
+
+        Vector offsetRhs {};
+        for (std::size_t row = 0; row < 3; ++row)
+            offsetRhs[row] = -2.0 * historyCurrent[row];
+        if (!solve(adaptor, offsetRhs, offset) || !finite(offset))
+            return false;
+
+        for (std::size_t col = 0; col < 3; ++col)
+        {
+            Vector rhs {}, solution {};
+            for (std::size_t row = 0; row < 3; ++row)
+                rhs[row] = (row == col ? 1.0 / referenceResistance[row] : 0.0)
+                         - conductanceMatrix[row][col];
+            if (!solve(adaptor, rhs, solution) || !finite(solution))
+                return false;
+            for (std::size_t row = 0; row < 3; ++row)
+                scattering[row][col] = solution[row];
+        }
+        for (const auto& row : scattering)
+            for (double value : row)
+                if (!std::isfinite(value))
+                    return false;
+        return true;
+    }
+
     void reset()
     {
         previousCurrent = {};
