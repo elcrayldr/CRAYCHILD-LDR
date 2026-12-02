@@ -104,6 +104,23 @@ static double timingReleaseToHalf(int position, double pulseSeconds)
 
 int main()
 {
+    CHECK(Tube6386GE::prepareLookup(), "GE 6386 bicubic lookup initializes before WDF processing");
+    double maxCurrentError = 0.0, maxGpError = 0.0, maxGmError = 0.0;
+    for (double va = 10.173; va < 290.0; va += 7.31)
+        for (double vg = -39.87; vg < -1.0; vg += 2.17)
+        {
+            const auto fast = Tube6386GE::ipAndDerivatives(va, vg);
+            const auto exact = Tube6386GE::ipAndDerivativesExact(va, vg);
+            maxCurrentError = std::max(maxCurrentError,
+                std::fabs(fast.current - exact.current) / std::max(std::fabs(exact.current), 1.0e-12));
+            maxGpError = std::max(maxGpError,
+                std::fabs(fast.gp - exact.gp) / std::max(std::fabs(exact.gp), 1.0e-12));
+            maxGmError = std::max(maxGmError,
+                std::fabs(fast.gm - exact.gm) / std::max(std::fabs(exact.gm), 1.0e-12));
+        }
+    CHECK(maxCurrentError < 2.0e-4 && maxGpError < 2.0e-4 && maxGmError < 2.0e-4,
+          "GE 6386 bicubic current/gp/gm interpolation stays within 0.02% of exact law");
+
     using Hs52 = reference::TriadHs52;
     CHECK(std::fabs(Hs52::overallTurnsRatio - 5.6) < 1e-12,
           "HS-52 reference retains Triad's published 5.6:1 turns ratio");
