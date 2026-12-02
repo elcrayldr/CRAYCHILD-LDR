@@ -340,9 +340,17 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
     linkButton.setLookAndFeel(&hardwareLook);
     linkButton.setClickingTogglesState(true);
     addAndMakeVisible(linkButton);
-    linkButton.onClick = [this]
+    // LINK uses LEFT as the single master, matching the audio-thread parameter
+    // policy. The right-hand controls are disabled while linked to prevent a
+    // misleading UI state in which edits appear to work but are overridden by DSP.
+    auto applyLinkState = [this]
     {
-        if (linkButton.getToggleState())
+        const bool linked = linkButton.getToggleState();
+        inputGainR.setEnabled(!linked);
+        thresholdR.setEnabled(!linked);
+        timeConstantR.setEnabled(!linked);
+
+        if (linked)
         {
             syncingLinkedControls = true;
             inputGainR.setValue(inputGainL.getValue(), sendNotificationSync);
@@ -351,6 +359,7 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
             syncingLinkedControls = false;
         }
     };
+    linkButton.onClick = applyLinkState;
 
     auto linkPair = [this](Slider& left, Slider& right)
     {
@@ -362,15 +371,6 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
             {
                 syncingLinkedControls = true;
                 rightControl->setValue(leftControl->getValue(), sendNotificationSync);
-                syncingLinkedControls = false;
-            }
-        };
-        right.onValueChange = [this, leftControl, rightControl]
-        {
-            if (linkButton.getToggleState() && !syncingLinkedControls)
-            {
-                syncingLinkedControls = true;
-                leftControl->setValue(rightControl->getValue(), sendNotificationSync);
                 syncingLinkedControls = false;
             }
         };
@@ -400,7 +400,11 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
     linkAttachment = std::make_unique<ButtonAttachment>(state, "linkLR", linkButton);
 
     // Restore the linked channel relationship when an editor is reopened with LINK enabled.
-    if (linkButton.getToggleState())
+    const bool linkedAtOpen = linkButton.getToggleState();
+    inputGainR.setEnabled(!linkedAtOpen);
+    thresholdR.setEnabled(!linkedAtOpen);
+    timeConstantR.setEnabled(!linkedAtOpen);
+    if (linkedAtOpen)
     {
         syncingLinkedControls = true;
         inputGainR.setValue(inputGainL.getValue(), sendNotificationSync);
