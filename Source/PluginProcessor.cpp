@@ -22,9 +22,9 @@ APVTS::ParameterLayout Fairchild670Processor::createLayout()
     }
     // Small front-panel screwdriver trimmers beneath each metering selector.
     l.add (std::make_unique<AudioParameterFloat>(ParameterID { "balanceL", 1 }, "LEFT-LAT BALANCE", NormalisableRange<float>(0.0f, 1.0f, 0.001f), 0.5f));
-    l.add (std::make_unique<AudioParameterFloat>(ParameterID { "zeroL", 1 }, "LEFT-LAT ZERO", NormalisableRange<float>(0.0f, 1.0f, 0.001f), (float) DafxBiasNetwork::nominalZeroPosition));
+    l.add (std::make_unique<AudioParameterFloat>(ParameterID { "zeroL", 1 }, "LEFT-LAT ZERO", NormalisableRange<float>(0.0f, 1.0f, 0.001f), (float) f670::DafxBiasNetwork::nominalZeroPosition));
     l.add (std::make_unique<AudioParameterFloat>(ParameterID { "balanceR", 1 }, "RIGHT-VERT BALANCE", NormalisableRange<float>(0.0f, 1.0f, 0.001f), 0.5f));
-    l.add (std::make_unique<AudioParameterFloat>(ParameterID { "zeroR", 1 }, "RIGHT-VERT ZERO", NormalisableRange<float>(0.0f, 1.0f, 0.001f), (float) DafxBiasNetwork::nominalZeroPosition));
+    l.add (std::make_unique<AudioParameterFloat>(ParameterID { "zeroR", 1 }, "RIGHT-VERT ZERO", NormalisableRange<float>(0.0f, 1.0f, 0.001f), (float) f670::DafxBiasNetwork::nominalZeroPosition));
     l.add (std::make_unique<AudioParameterChoice>(ParameterID { "mode", 1 }, "AGC MODE", StringArray { "LEFT RIGHT", "LAT VERT" }, 0));
     l.add (std::make_unique<AudioParameterBool>  (ParameterID { "power", 1 }, "Power", true));
     return l;
@@ -108,16 +108,16 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
 void Fairchild670Processor::updateMeterReadings()
 {
     auto val = [this] (const char* id) { return apvts.getRawParameterValue (id)->load(); };
-    meterStageL.balanceOhms = DafxBiasNetwork::balanceOffsetOhms (val ("balanceL"));
-    meterStageR.balanceOhms = DafxBiasNetwork::balanceOffsetOhms (val ("balanceR"));
+    meterStageL.balanceOhms = f670::DafxBiasNetwork::balanceOffsetOhms (val ("balanceL"));
+    meterStageR.balanceOhms = f670::DafxBiasNetwork::balanceOffsetOhms (val ("balanceR"));
     const int meterSelL = juce::jlimit (0, 2, juce::roundToInt (val ("meterL")));
     const int meterSelR = juce::jlimit (0, 2, juce::roundToInt (val ("meterR")));
     const double power = meterPowerLevel.load (std::memory_order_relaxed);
     meterL.store ((float) (meterStageL.meterReading (meterControlVoltageL.load (std::memory_order_relaxed),
-                                                      meterSelL, val ("zeroL") - DafxBiasNetwork::nominalZeroPosition) * power),
+                                                      meterSelL, val ("zeroL") - f670::DafxBiasNetwork::nominalZeroPosition) * power),
                   std::memory_order_relaxed);
     meterR.store ((float) (meterStageR.meterReading (meterControlVoltageR.load (std::memory_order_relaxed),
-                                                      meterSelR, val ("zeroR") - DafxBiasNetwork::nominalZeroPosition) * power),
+                                                      meterSelR, val ("zeroR") - f670::DafxBiasNetwork::nominalZeroPosition) * power),
                   std::memory_order_relaxed);
 }
 
