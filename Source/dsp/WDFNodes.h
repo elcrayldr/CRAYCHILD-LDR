@@ -27,59 +27,85 @@ struct WDFSeriesNode
     double lastA = 0.0, lastB = 0.0;
     WDFSeriesNode(Left& l, Right& r) : left(l), right(r) {}
 
+    // A one-port's affine wave law b = gamma*a + c is equivalent to
+    // v = Z*i + E, where Z=R(1+gamma)/(1-gamma), E=c/(1-gamma).
+    // This form remains finite for an ideal voltage source (gamma=-1,
+    // Z=0, E=Vs), unlike the conventional formula that divides by 1+gamma.
+    // Series branches share current, so their Z and E simply add.
     double resistance() const { return left.resistance() + right.resistance(); }
 
     double reflectionCoefficient() const
     {
-        const double rl=left.resistance(), rr=right.resistance();
-        const double gl=left.reflectionCoefficient(), gr=right.reflectionCoefficient();
-        if (!valid(rl) || !valid(rr) || !validGamma(gl) || !validGamma(gr)
-            || std::fabs(1.0-gl)<1e-12 || std::fabs(1.0-gr)<1e-12) return 0.0;
-        const double b1=2.0*gl*rl/(1.0-gl), b2=2.0*gr*rr/(1.0-gr);
-        const double den=2.0*(rl+rr)+b1+b2;
-        return std::isfinite(den) && std::fabs(den)>1e-18 ? (b1+b2)/den : 0.0;
+        double z = 0.0, e = 0.0;
+        if (!equivalentSeries(z, e)) return 0.0;
+        const double rp = resistance();
+        const double den = z + rp;
+        return std::isfinite(den) && den > 1.0e-18 ? (z - rp) / den : 0.0;
     }
 
     double sourceWave() const
     {
-        const double rl=left.resistance(), rr=right.resistance();
-        const double gl=left.reflectionCoefficient(), gr=right.reflectionCoefficient();
-        if (!valid(rl) || !valid(rr) || !validGamma(gl) || !validGamma(gr)
-            || std::fabs(1.0-gl)<1e-12 || std::fabs(1.0-gr)<1e-12) return 0.0;
-        const double b0=left.sourceWave()/(1.0-gl)+right.sourceWave()/(1.0-gr);
-        return b0*(1.0-reflectionCoefficient());
+        double z = 0.0, e = 0.0;
+        if (!equivalentSeries(z, e)) return 0.0;
+        const double rp = resistance();
+        const double den = z + rp;
+        return std::isfinite(den) && den > 1.0e-18 ? 2.0 * rp * e / den : 0.0;
     }
 
     double reflected() const { return sourceWave(); }
 
     bool incident(double aParent)
     {
-        const double rl=left.resistance(), rr=right.resistance();
-        const double gl=left.reflectionCoefficient(), gr=right.reflectionCoefficient();
-        const double cl=left.sourceWave(), cr=right.sourceWave();
-        if (!std::isfinite(aParent) || !valid(rl) || !valid(rr)
-            || !validGamma(gl) || !validGamma(gr)
-            || std::fabs(1.0-gl)<1e-12 || std::fabs(1.0-gr)<1e-12) return false;
-        const double b0l=cl/(1.0-gl), b0r=cr/(1.0-gr);
-        const double b1l=2.0*gl*rl/(1.0-gl), b1r=2.0*gr*rr/(1.0-gr);
-        const double den=2.0*(rl+rr)+b1l+b1r;
-        if (!std::isfinite(den) || std::fabs(den)<1e-18) return false;
-        const double current=(aParent-b0l-b0r)/den;
-        const double aLeft=(cl+2.0*rl*current)/(1.0-gl);
-        const double aRight=(cr+2.0*rr*current)/(1.0-gr);
-        if (!std::isfinite(aLeft) || !std::isfinite(aRight)) return false;
-        const double outgoing=reflectionCoefficient()*aParent+sourceWave();
-        lastA=aParent; lastB=outgoing;
-        return wdf_detail::applyIncident(left,aLeft)
-            && wdf_detail::applyIncident(right,aRight) && std::isfinite(lastB);
+        if (!std::isfinite(aParent)) return false;
+        double zl = 0.0, el = 0.0, zr = 0.0, er = 0.0;
+        if (!branchEquivalent(left, zl, el) || !branchEquivalent(right, zr, er))
+            return false;
+        const double rp = resistance();
+        const double den = zl + zr + rp;
+        if (!std::isfinite(den) || den <= 1.0e-18) return false;
+
+        // Parent incident wave aP = (ZL+ZR+Rp)*i + EL+ER.
+        const double current = (aParent - el - er) / den;
+        const double aLeft = el + (zl + left.resistance()) * current;
+        const double aRight = er + (zr + right.resistance()) * current;
+        const double outgoing = reflectionCoefficient() * aParent + sourceWave();
+        if (!std::isfinite(aLeft) || !std::isfinite(aRight)
+            || !std::isfinite(outgoing)) return false;
+
+        if (!wdf_detail::applyIncident(left, aLeft)
+            || !wdf_detail::applyIncident(right, aRight)) return false;
+        lastA = aParent;
+        lastB = outgoing;
+        return true;
     }
 
-    double voltage() const { return 0.5*(lastA+lastB); }
+    double voltage() const { return 0.5 * (lastA + lastB); }
     double current() const { const double r=resistance(); return r>0.0?(lastA-lastB)/(2.0*r):0.0; }
 
 private:
-    static bool valid(double r){return std::isfinite(r)&&r>0.0;}
-    static bool validGamma(double g){return std::isfinite(g)&&g>=-1.0&&g<=1.0;}
+    template<class Port>
+    static bool branchEquivalent(const Port& p, double& z, double& e)
+    {
+        const double r = p.resistance();
+        const double g = p.reflectionCoefficient();
+        const double c = p.sourceWave();
+        if (!std::isfinite(r) || r <= 0.0 || !std::isfinite(g)
+            || g < -1.0 || g >= 1.0 || !std::isfinite(c)) return false;
+        const double den = 1.0 - g;
+        z = r * (1.0 + g) / den;
+        e = c / den;
+        return std::isfinite(z) && z >= 0.0 && std::isfinite(e);
+    }
+
+    bool equivalentSeries(double& z, double& e) const
+    {
+        double zl = 0.0, el = 0.0, zr = 0.0, er = 0.0;
+        if (!branchEquivalent(left, zl, el) || !branchEquivalent(right, zr, er))
+            return false;
+        z = zl + zr;
+        e = el + er;
+        return std::isfinite(z) && std::isfinite(e);
+    }
 };
 
 template <class Left, class Right>
