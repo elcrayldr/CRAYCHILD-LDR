@@ -18,6 +18,7 @@ struct Harmonics
     double peak = 0.0;
     int converged = 0;
     int samples = 0;
+    bool validityContract = true;
 };
 
 static Harmonics measure(DafxSignalStageConfig config, double balancePosition,
@@ -38,6 +39,8 @@ static Harmonics measure(DafxSignalStageConfig config, double balancePosition,
         const double x = inputPeakVolts * std::sin(2.0 * kPi * tone * n / fs);
         const auto y = stage.process(x, 0.0, zeroPosition, balancePosition);
         if (y.finite && y.pushConverged && y.pullConverged) ++result.converged;
+        result.validityContract = result.validityContract
+            && (!y.finite || (y.pushConverged && y.pullConverged && std::isfinite(y.outputVolts)));
         ++result.samples;
     }
 
@@ -48,6 +51,8 @@ static Harmonics measure(DafxSignalStageConfig config, double balancePosition,
         const double x = inputPeakVolts * std::sin(2.0 * kPi * tone * phaseSample / fs);
         const auto y = stage.process(x, 0.0, zeroPosition, balancePosition);
         if (y.finite && y.pushConverged && y.pullConverged) ++result.converged;
+        result.validityContract = result.validityContract
+            && (!y.finite || (y.pushConverged && y.pullConverged && std::isfinite(y.outputVolts)));
         ++result.samples;
         samples[static_cast<std::size_t>(n)] = y.outputVolts;
         result.peak = std::max(result.peak, std::fabs(y.outputVolts));
@@ -114,6 +119,8 @@ int main()
           "DAFx signal stage produces a non-zero differential output");
     CHECK(convergenceRatio > 0.99,
           "both nonlinear 6386 WDF ports converge for more than 99% of balanced samples");
+    CHECK(balanced.validityContract && unbalanced.validityContract,
+          "WDF stage never marks an unconverged nonlinear sample as valid");
     // Near-null balanced output makes H2/H1 an ill-conditioned metric: both
     // harmonics approach numerical cancellation and their ratio is meaningless.
     // Compare absolute H2 at the same input level instead.
