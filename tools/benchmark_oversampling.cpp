@@ -115,12 +115,13 @@ Result runFactor(int factor, const f670::DafxSignalStageConfig& config)
 }
 
 int bestAlignmentLag(const std::vector<double>& candidate,
-                     const std::vector<double>& reference)
+                     const std::vector<double>& reference,
+                     int expectedLag)
 {
-    int bestLag = 0;
+    int bestLag = expectedLag;
     double bestCorrelation = -std::numeric_limits<double>::infinity();
-    constexpr int search = 128;
-    for (int lag = -search; lag <= search; ++lag)
+    constexpr int search = 8;
+    for (int lag = expectedLag - search; lag <= expectedLag + search; ++lag)
     {
         double dot = 0.0, cc = 0.0, rr = 0.0;
         for (int i = search; i < static_cast<int>(candidate.size()) - search; ++i)
@@ -147,19 +148,23 @@ int bestAlignmentLag(const std::vector<double>& candidate,
     return bestLag;
 }
 
-double residualDb(const std::vector<double>& candidate,
-                  const std::vector<double>& reference)
+double residualDb(const Result& candidate, const Result& reference)
 {
-    const int lag = bestAlignmentLag(candidate, reference);
+    // JUCE reports integer-latency compensation for the FIR oversamplers.
+    // Align only around that physical delay, avoiding a false one-cycle match
+    // on the steady 997 Hz tone.
+    const int expectedLag = static_cast<int>(std::llround(
+        reference.latencySamples - candidate.latencySamples));
+    const int lag = bestAlignmentLag(candidate.output, reference.output, expectedLag);
     double errorPower = 0.0, referencePower = 0.0;
     int count = 0;
-    for (int i = 128; i < static_cast<int>(candidate.size()) - 128; ++i)
+    for (int i = 128; i < static_cast<int>(candidate.output.size()) - 128; ++i)
     {
         const int j = i + lag;
-        if (j < 0 || j >= static_cast<int>(reference.size())) continue;
-        const double error = candidate[static_cast<size_t>(i)]
-                           - reference[static_cast<size_t>(j)];
-        const double ref = reference[static_cast<size_t>(j)];
+        if (j < 0 || j >= static_cast<int>(reference.output.size())) continue;
+        const double error = candidate.output[static_cast<size_t>(i)]
+                           - reference.output[static_cast<size_t>(j)];
+        const double ref = reference.output[static_cast<size_t>(j)];
         errorPower += error * error;
         referencePower += ref * ref;
         ++count;
@@ -195,7 +200,7 @@ int main()
     for (size_t i = 0; i < results.size(); ++i)
     {
         const double error = i + 1 == results.size()
-            ? -180.0 : residualDb(results[i].output, reference);
+            ? -180.0 : residualDb(results[i], results.back());
         std::printf("%2dx       %12.3f          %8.2f\n",
                     results[i].factor, results[i].microsecondsPerBaseSample, error);
         if (selectedFactor == 32 && error <= -80.0)
