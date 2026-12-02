@@ -100,4 +100,6 @@ Therefore:
 
 ## Current status
 
+**Do not integrate `DafxSignalStage` into the active processor yet.** Static review found that the candidate currently assigns the 33 Ω plate resistor and 705 Ω cathode-bias resistance to `WDFVoltageSource.R`. That field is a wave-reference resistance, not a physical resistor; the source/bias network therefore does not represent the schematic correctly. The cathode voltage is also read from the ideal source port rather than from a verified physical bias branch. Correct the circuit topology and its WDF port convention first, then validate the operating point and transfer function.
+
 The candidate GE triode model, nonlinear WDF tube-port solver, current-source timing-network method and DAFx sidechain equations have been added to the development branch. They are not yet connected to the active plugin signal path, have not been compiled, and have not been numerically validated. No Windows build is authorized until the pre-compile gate in `docs/20_PRECOMPILE_COMPLETION_GATE.md` is closed.
