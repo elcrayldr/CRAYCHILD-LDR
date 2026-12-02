@@ -254,7 +254,7 @@ private:
 struct DafxSignalStageConfig
 {
     double inputTurnsRatioNpNs = 1.0 / 7.0710678118654755; // UTC A-26, 600 -> 30 kΩ CT hypothesis
-    double outputTurnsRatioNpNs = 2.8;                     // HS-52 5.6:1 full primary; each CT half is 2.8:1
+    double outputTurnsRatioNpNs = 9.0;                     // T102/202 replacement spec: 9+9:1+1, one arm per secondary half
     double inputSourceResistance = 600.0;
     double inputTerminationResistance = 1360.0;
     double parallelSectionsPerHalf = 4.0;                  // original 670: four 6386 triode sections per push/pull half
@@ -283,14 +283,16 @@ struct DafxSignalStageConfig
     {
         DafxSignalStageConfig c;
         c.inputTurnsRatioNpNs = 1.0 / 7.0710678118654755;
-        // The WDF branch is one half-primary to the secondary. HS-52's
-        // published 5.6:1 is for the complete centre-tapped primary, so each
-        // half winding is 2.8:1 (reflected load per half = 2.8^2 * Rsecondary).
-        c.outputTurnsRatioNpNs = 2.8;
+        // T102/202 replacement specification: 60 kΩ centre-tapped primary,
+        // 600 Ω centre-tapped secondary, 9+9:1+1 winding arrangement.
+        // Each push/pull arm is represented against its corresponding secondary
+        // half, so the per-arm WDF ratio remains 9:1. Parasitic R/L values below
+        // are still the DAFx-12 reference model, not measured original-iron data.
+        c.outputTurnsRatioNpNs = 9.0;
         c.parallelSectionsPerHalf = 4.0; // original schematic: four triode sections per half
         c.inputTransformer = DafxTransformerCoreParams::signalInput(100000.0);
         c.outputTransformer = DafxTransformerCoreParams::signalOutput(375.0);
-        c.outputTransformer.magnetizingInductance = 360.0; // Triad HS-52 published minimum
+        c.outputTransformer.magnetizingInductance = 35.7; // DAFx-12 provisional value; original T102 Lm is unverified
         return c;
     }
 };
