@@ -52,3 +52,9 @@ target_compile_features(test_limiter PRIVATE cxx_std_17)
 add_test(NAME limiter COMMAND test_limiter)
 add_executable(calibrate tools/calibrate.cpp)
 target_compile_features(calibrate PRIVATE cxx_std_17)
+
+# Measured WDF alias-error / CPU sweep for selecting the nonlinear-stage oversampling factor.
+add_executable(benchmark_oversampling tools/benchmark_oversampling.cpp)
+target_compile_features(benchmark_oversampling PRIVATE cxx_std_17)
+target_link_libraries(benchmark_oversampling PRIVATE juce::juce_dsp
+    PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
