@@ -21,6 +21,12 @@ Triad's 1979–80 catalog lists HS-52 as a push-pull plate-to-line transformer w
 
 Reference for current-production measurements: Triad HS-52 datasheet, publish date 2024-02-29, https://www.triadmagnetics.com/Asset/HS-52_2-29-24-1-.pdf. The datasheet's DCR and 360 H minimum inductance can guide a separate current-production profile and transformer regression; do not silently copy them into the original-iron profile.
 
+## Output winding polarity evidence
+
+A December 2014 GroupDIY discussion specifically about the Triad HS-52 OPT used in the Fairchild 670 reports that the 670 connects the HS-52 out of phase, with the primary terminal numbering reversed on the Fairchild schematic to restore the desired signal polarity after the inverting 6386 push-pull stage. This is useful secondary evidence that the HS-52 polarity cannot be wired by a generic catalogue convention. It is not a factory winding-dot drawing and does not, by itself, establish every original terminal-to-plate and secondary-to-output connection. Before implementing signs in the multiwinding model, trace the dots against Fairchild drawing 1A-96039 and the Triad HS-52 terminal diagram, then add a polarity regression that verifies common-mode cancellation and differential signal addition.
+
+Source: GroupDIY, “Triad HS-52 OPT 20K-600”, Dec. 17, 2014, https://groupdiy.com/threads/triad-hs-52-opt-20k-600.58139/.
+
 ## Sowter replacement designs — not original specifications
 
 Sowter's current Fairchild replacement catalogue identifies:
