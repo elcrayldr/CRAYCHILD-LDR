@@ -242,8 +242,8 @@ int main()
     // The DAFx-12 two-section configuration remains available only as its paper reference.
     CHECK(config.parallelSectionsPerHalf == 4.0,
           "original-iron profile defaults to four triode sections per push/pull half");
-    CHECK(std::fabs(config.inputTurnsRatioNpNs - (1.0 / 9.0)) < 1e-12,
-          "T101/201 input transformer follows the 600:50k 1+1:9+9 replacement ratio");
+    CHECK(std::fabs(config.inputTurnsRatioNpNs - (1.0 / 7.0710678118654755)) < 1e-12,
+          "original-unit input transformer profile retains the provisional 600:30k UTC A-26 ratio");
     const double geGmAt100V = Tube6386GE::gm(100.0, -16.0);
     CHECK(geGmAt100V > 80.0e-6 && geGmAt100V < 130.0e-6,
           "6386 GE ET-T1113 grid point at -16 V is near the specified 100 micromho gm");
