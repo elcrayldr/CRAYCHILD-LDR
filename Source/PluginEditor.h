@@ -22,11 +22,12 @@ private:
     class MeterView : public juce::Component
     {
     public:
-        explicit MeterView(std::atomic<float>& v) : value(v) {}
+        MeterView(std::atomic<float>& v, std::atomic<float>& gr) : value(v), gainReduction(gr) {}
         void setSelector(int s) { selector = juce::jlimit(0, 2, s); repaint(); }
         void paint(juce::Graphics&) override;
     private:
         std::atomic<float>& value;
+        std::atomic<float>& gainReduction;
         int selector = 1;
     };
 
