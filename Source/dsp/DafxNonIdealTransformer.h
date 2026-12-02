@@ -107,7 +107,9 @@ public:
 
     double inputResistance() const { return root.resistance(); }
     double resistance() const { return root.resistance(); } // WDF one-port interface: parent is the primary side
-    double reflected() const { return root.reflected(); }
+    double reflectionCoefficient() const { return root.reflectionCoefficient(); }
+    double sourceWave() const { return root.sourceWave(); }
+    double reflected() const { return sourceWave(); }
     bool incident(double a) { return root.incident(a); }
     double outputVoltage() const { return load.voltage(); }
     double outputCurrent() const { return load.current(); }
