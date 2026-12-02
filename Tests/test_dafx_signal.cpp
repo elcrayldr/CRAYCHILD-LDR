@@ -111,13 +111,16 @@ int main()
           && std::fabs(zeroLow.h1 - zeroHigh.h1) > 1e-8,
           "ZERO trim changes the WDF grid-bias operating point and signal gain");
 
-    // Four parallel sections remain selectable for the original schematic
-    // hypothesis; the DAFx paper's factor-of-two model is not silently replaced.
-    auto fourSectionConfig = config;
-    fourSectionConfig.parallelSectionsPerHalf = 4.0;
-    DafxSignalStage fourSectionStage(fourSectionConfig);
-    CHECK(fourSectionStage.prepare(96000.0),
-          "four-section-per-half WDF hypothesis prepares without hardcoding it as the default");
+    // Original Fairchild schematic uses four 6386 triode sections per half.
+    // The DAFx-12 two-section configuration remains available only as its paper reference.
+    CHECK(config.parallelSectionsPerHalf == 4.0,
+          "original-iron profile defaults to four triode sections per push/pull half");
+    const auto paperConfig = DafxSignalStageConfig::dafxReference();
+    CHECK(paperConfig.parallelSectionsPerHalf == 2.0,
+          "DAFx-12 reference profile preserves the paper's two-section multiplier");
+    DafxSignalStage originalStage(config);
+    CHECK(originalStage.prepare(96000.0),
+          "four-section-per-half original Fairchild WDF profile prepares at 96 kHz");
 
     std::printf("\n%s (%d failures)\n", fails ? "FAILED" : "ALL PASSED", fails);
     return fails;
