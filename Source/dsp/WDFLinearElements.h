@@ -120,7 +120,6 @@ struct WDFCurrentSource
         lastB = lastA + 2.0 * R * (std::isfinite(current) ? current : 0.0);
     }
     double portVoltage() const { return 0.5 * (lastA + lastB); }
-    double current() const { return R > 0.0 ? (lastA - lastB) / (2.0 * R) : 0.0; }
 };
 
 } // namespace f670
