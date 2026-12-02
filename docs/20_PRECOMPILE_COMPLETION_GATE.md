@@ -77,6 +77,7 @@ The current continuation work is on `dev/precompile-finalization-dsp`, branched 
 ## WDF and transformer integration gate
 
 - [x] Two-pass WDF series, parallel and matched-transformer tree nodes added.
+- [x] Replace cached ideal-source reflections with an affine same-sample WDF boundary `b = gamma*a + c`; add exact internal-source/Thevenin and nonlinear tube-boundary regression tests. Pending Windows CI before treating as validated.
 - [x] WDF RC divider analytic step-response regression test added.
 - [x] DAFx-12 non-ideal transformer core and signal-input wrapper added.
 - [x] DAFx-12 signal-input, signal-output and sidechain-input parameter sets added.
