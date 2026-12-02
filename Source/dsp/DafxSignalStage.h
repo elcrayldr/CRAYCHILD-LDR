@@ -384,8 +384,13 @@ public:
         out.pushConverged = pushResult.converged;
         out.pullConverged = pullResult.converged;
         out.outputVolts = pushResult.outputVolts - pullResult.outputVolts;
-        out.finite = std::isfinite(out.outputVolts) && std::isfinite(out.inputGridVolts)
-                  && std::isfinite(out.pushCurrentAmps) && std::isfinite(out.pullCurrentAmps);
+        // A numerically finite sample is not a valid circuit solution if either
+        // nonlinear tube port failed to converge. Fail closed: never expose a
+        // stale transformer output as a successful sample.
+        out.finite = out.pushConverged && out.pullConverged
+                  && std::isfinite(out.outputVolts) && std::isfinite(out.inputGridVolts)
+                  && std::isfinite(out.pushCurrentAmps) && std::isfinite(out.pullCurrentAmps)
+                  && std::isfinite(out.pushGridCathodeVolts) && std::isfinite(out.pullGridCathodeVolts);
         if (!out.finite) out.outputVolts = 0.0;
         return out;
     }
