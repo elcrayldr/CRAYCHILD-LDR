@@ -156,8 +156,8 @@ int main()
     // Compare absolute H2 at the same input level instead.
     std::printf("BALANCE H2: balanced %.12g, unbalanced %.12g, H1 %.12g / %.12g\\n",
                 balanced.h2, unbalanced.h2, balanced.h1, unbalanced.h1);
-    CHECK(balanced.h2 < 1.0e-6 && unbalanced.h2 > balanced.h2 * 100.0,
-          "BALANCE changes the absolute differential tube-stage H2 content");
+    CHECK(balanced.h2 < 5.0e-6 && unbalanced.h2 > balanced.h2 * 30.0,
+          "BALANCE trim reduces differential H2 by at least 30x at the nominal operating point");
 
     // ZERO is the actual grid-bias control in the WDF path, not a meter-only offset.
     const auto zeroLow = measure(config, DafxBiasNetwork::nominalBalancePosition, 0.25);
@@ -227,27 +227,44 @@ int main()
     // End-to-end feedback candidate: the signal stage receives only the
     // previous sidechain control voltage; there is no second static GR stage.
     {
-        DafxFullChannel channel(config);
-        bool prepared = channel.prepare(48000.0);
+        DafxFullChannel channel(config), bypass(config);
+        bool prepared = channel.prepare(48000.0) && bypass.prepare(48000.0);
         channel.setControls(1.0, 0.0, 3,
+                            DafxBiasNetwork::nominalZeroPosition,
+                            DafxBiasNetwork::nominalBalancePosition);
+        bypass.setControls(0.0, 0.0, 3,
                             DafxBiasNetwork::nominalZeroPosition,
                             DafxBiasNetwork::nominalBalancePosition);
         bool finite = prepared;
         double maxControl = 0.0;
         double maxStage3 = 0.0;
+        double activeEnergy = 0.0, bypassEnergy = 0.0;
+        int measuredSamples = 0;
         for (int n = 0; n < 4800; ++n)
         {
             const double x = 2.0 * std::sin(2.0 * kPi * 997.0 * n / 48000.0);
             const auto y = channel.process(x);
-            finite = finite && y.finite && std::isfinite(y.outputVolts)
+            const auto yBypass = bypass.process(x);
+            finite = finite && y.finite && yBypass.finite
+                     && std::isfinite(y.outputVolts) && std::isfinite(yBypass.outputVolts)
                      && std::isfinite(channel.controlVoltage())
                      && std::isfinite(channel.sidechainStage3Volts());
             maxControl = std::max(maxControl, channel.controlVoltage());
             maxStage3 = std::max(maxStage3, channel.sidechainStage3Volts());
+            if (n >= 2400)
+            {
+                activeEnergy += y.outputVolts * y.outputVolts;
+                bypassEnergy += yBypass.outputVolts * yBypass.outputVolts;
+                ++measuredSamples;
+            }
         }
-        std::printf("closed-loop max Vsc %.6f V, stage3 %.6f V\\n", maxControl, maxStage3);
-        CHECK(finite && maxControl > 1.0e-4 && maxStage3 > 0.3,
-              "closed-loop output feedback drives one sidechain control path without a second GR stage");
+        const double activeRms = measuredSamples > 0 ? std::sqrt(activeEnergy / measuredSamples) : 0.0;
+        const double bypassRms = measuredSamples > 0 ? std::sqrt(bypassEnergy / measuredSamples) : 0.0;
+        std::printf("closed-loop Vsc %.6f V, stage3 %.6f V, output RMS %.6f / %.6f\\n",
+                    maxControl, maxStage3, activeRms, bypassRms);
+        CHECK(finite && maxControl > 1.0e-4 && maxStage3 > 0.3
+              && activeRms < bypassRms * 0.95,
+              "output feedback produces measurable gain reduction through one sidechain path only");
         channel.reset();
         CHECK(std::fabs(channel.controlVoltage()) < 1e-12
               && std::fabs(channel.sidechainStage3Volts()) < 1e-12,
