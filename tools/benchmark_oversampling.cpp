@@ -199,18 +199,31 @@ int main()
         }
     }
 
-    int selectedFactor = 16;
+    // The 16x run is the reference, not a candidate: assigning it -180 dB
+    // would make the selection tautologically choose 16x even when every
+    // lower factor misses the convergence target.
+    int selectedFactor = 0;
     for (size_t i = 0; i < results.size(); ++i)
     {
-        const double error = i + 1 == results.size()
-            ? -180.0 : residualDb(results[i], results.back());
+        if (i + 1 == results.size())
+        {
+            std::printf("%2dx       %12.3f          %8.3f             %8s\n",
+                        results[i].factor, results[i].microsecondsPerBaseSample,
+                        results[i].latencySamples, "REF");
+            continue;
+        }
+        const double error = residualDb(results[i], results.back());
         std::printf("%2dx       %12.3f          %8.3f             %8.2f\n",
-                    results[i].factor, results[i].microsecondsPerBaseSample, results[i].latencySamples, error);
-        if (selectedFactor == 16 && error <= -70.0)
+                    results[i].factor, results[i].microsecondsPerBaseSample,
+                    results[i].latencySamples, error);
+        if (selectedFactor == 0 && error <= -70.0)
             selectedFactor = results[i].factor;
     }
 
-    std::printf("Measured candidate selection (<= -70 dB residual): %dx\n", selectedFactor);
+    if (selectedFactor == 0)
+        std::puts("Measured candidate selection: NONE (no tested factor below 16x met the -70 dB residual target).");
+    else
+        std::printf("Measured candidate selection (<= -70 dB residual): %dx\n", selectedFactor);
     std::puts("Interpretation: repeat on the target CPU and with music/transient material before release.");
     return 0;
 }
