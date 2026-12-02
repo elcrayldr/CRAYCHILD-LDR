@@ -26,7 +26,9 @@ public:
         double lastB = 0.0;
 
         double resistance() const { return R; }
-        double reflected() const { return delayedOutgoing; }
+        double reflectionCoefficient() const { return 0.0; }
+        double sourceWave() const { return delayedOutgoing; }
+        double reflected() const { return sourceWave(); }
 
         void incident(double a)
         {
