@@ -38,7 +38,7 @@ jobs:
           $plugin = Get-ChildItem -Path build -Recurse -Directory -Filter '*.vst3' | Select-Object -First 1
           if (-not $plugin) { throw 'VST3 bundle was not produced by the Windows build.' }
           Write-Host "VST3 bundle: $($plugin.FullName)"
-      - name: Upload VST3 build
+      - name: Upload Windows VST3 bundle
         uses: actions/upload-artifact@v4
         with:
           name: CRAY-LDR-Fairchild670-Windows-x64-VST3
@@ -77,3 +77,40 @@ jobs:
           Write-Host "Plugin: $($plugin.FullName)"
           & $validator.FullName -e $plugin.FullName
           if ($LASTEXITCODE -ne 0) { throw "Steinberg VST3 Validator failed with exit code $LASTEXITCODE." }
+
+      - name: Package complete source and validated VST3
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $plugin = Get-ChildItem -Path build -Recurse -Directory -Filter '*.vst3' | Select-Object -First 1
+          if (-not $plugin) { throw 'Cannot package: validated VST3 bundle is missing.' }
+          $dist = Join-Path $PWD 'dist'
+          $vst3Dir = Join-Path $dist 'VST3'
+          New-Item -ItemType Directory -Force -Path $vst3Dir | Out-Null
+          Copy-Item -Path $plugin.FullName -Destination $vst3Dir -Recurse -Force
+          $info = @"
+          CRAY LDR FAIRCHILD 670 — Windows x64 complete snapshot
+          Source commit: $env:GITHUB_SHA
+          Workflow run: $env:GITHUB_RUN_ID
+          DSP profile: calibrated Fairchild 670-style approximation
+          Active processor: legacy feedback/gain-law LimiterChannel path
+          Experimental WDF path: included in source, not active in the plugin
+          Build target: Windows x64 VST3, JUCE 8.0.6, C++17
+          Validation: Windows build, CTest and Steinberg VST3 Validator succeeded
+          DAW host testing: not performed by CI; verify in FL Studio and Cubase
+          "@
+          Set-Content -Path (Join-Path $dist 'BUILD-INFO.txt') -Value $info -Encoding UTF8
+          $package = Join-Path $dist 'CRAYCHILD-LDR-Fairchild670-Windows-x64-Complete.zip'
+          $paths = @('Source', 'Tests', 'tools', 'docs', '.github', 'CMakeLists.txt', 'README.md',
+                     (Join-Path $dist 'VST3'), (Join-Path $dist 'BUILD-INFO.txt'))
+          Compress-Archive -Path $paths -DestinationPath $package -CompressionLevel Optimal -Force
+          if (-not (Test-Path $package)) { throw 'Complete package ZIP was not created.' }
+          Write-Host "Complete package: $package"
+
+      - name: Upload complete source and VST3 package
+        uses: actions/upload-artifact@v4
+        with:
+          name: CRAYCHILD-LDR-Fairchild670-Windows-x64-Complete
+          path: dist/CRAYCHILD-LDR-Fairchild670-Windows-x64-Complete.zip
+          if-no-files-found: error
+          retention-days: 30

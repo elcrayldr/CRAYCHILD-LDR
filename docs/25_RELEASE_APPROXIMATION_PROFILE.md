@@ -63,4 +63,4 @@ If the user later chooses to pursue the full circuit model, integrate the WDF si
 Until then, keep the current active route stable and preserve the WDF candidate code for research/A-B comparison.
 
 
-Packaging note: the Windows CI success triggers the complete source-plus-VST3 snapshot workflow; use that artifact for the Antigravity GUI handoff.
+Packaging note: after the Windows build, CTest and Steinberg VST3 Validator pass, the same CI job creates and uploads one ZIP containing the source, tests, documentation and validated VST3. Use that artifact for the Antigravity GUI handoff.
