@@ -44,6 +44,8 @@ private:
     juce::Slider meterSelR, balanceTrimR, zeroTrimR, inputGainR, thresholdR, timeConstantR;
     juce::Slider modeSelector;
     juce::ToggleButton powerButton;
+    juce::ToggleButton linkButton;
+    bool syncingLinkedControls = false;
 
     MeterView meterLeft;
     MeterView meterRight;
