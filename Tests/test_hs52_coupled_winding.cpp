@@ -1,6 +1,7 @@
 #include "../Source/dsp/Hs52CoupledWindingModel.h"
 #include <array>
 #include <cmath>
+#include <complex>
 #include <cstdio>
 using namespace f670;
 static int failures=0;
