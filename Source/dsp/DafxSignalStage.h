@@ -352,6 +352,10 @@ public:
 
     bool prepare(double sampleRate)
     {
+        // Materialize the 6386 lookup before processing starts; never initialize
+        // the static table on the real-time audio thread.
+        if (!Tube6386GE::prepareLookup())
+            return false;
         if (!std::isfinite(sampleRate) || sampleRate <= 0.0
             || !std::isfinite(config.inputSourceResistance) || config.inputSourceResistance <= 0.0
             || !std::isfinite(config.inputTerminationResistance) || config.inputTerminationResistance <= 0.0)
