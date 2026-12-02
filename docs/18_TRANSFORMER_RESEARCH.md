@@ -17,7 +17,9 @@
 
 ## Manufacturer HS-52 catalog evidence
 
-Triad's 1979–80 catalog lists HS-52 as a push-pull plate-to-line transformer with a 20 kΩ centre-tapped primary (also 5 kΩ connection), 600/250/150/62.5 Ω secondary options, 5.6:1 overall turns ratio, 815 Ω primary DCR and 30 Ω secondary DCR. The current Triad HS-52 datasheet, published 2024, also specifies 5.6:1 overall and identifies the application as P.P. plates to universal line. This manufacturer evidence materially narrows the turns-ratio hypothesis for the reported original HS-52. It does not by itself prove the exact 1959 Fairchild terminal wiring, winding-dot orientation, loading or magnetic parameters in a particular 670.
+Triad's 1979–80 catalog lists HS-52 as a push-pull plate-to-line transformer with a 20 kΩ centre-tapped primary (also 5 kΩ connection), 600/250/150/62.5 Ω secondary options and 5.6:1 overall turns ratio. Its catalog DCR values are 815 Ω primary and 30 Ω secondary. The current Triad HS-52 datasheet (published 29 February 2024) independently specifies 5.6:1 and P.P. plates-to-universal-line use. It further gives section DCRs (1–2: 410 Ω; 3–4: 615 Ω; secondary sections: 3.23/5.82/7.37/4.50 Ω), minimum inductance of 360 H measured across 1–4 with 2+3 shorted at 1 V/60 Hz, and a 20 Hz–20 kHz response. Under Rs=20 kΩ/RL=600 Ω it reports −1.35 dB at 20 Hz, 0 dB at 20 kHz, +8.3° phase at 20 Hz, 0.06° at 20 kHz, and THD+N values of 0.009% (+24.5 dBu), 0.04% (0 dBu) and 0.4% (−20 dBu) at 1 kHz. The datasheet says its graph data came from a random sample measured with an Audio Precision APX555. These are useful present-production HS-52 bench targets only; they do not prove the 1959 Fairchild-installed unit has identical DCR, inductance, loading, pinout or winding-dot orientation.
+
+Reference for current-production measurements: Triad HS-52 datasheet, publish date 2024-02-29, https://www.triadmagnetics.com/Asset/HS-52_2-29-24-1-.pdf. The datasheet's DCR and 360 H minimum inductance can guide a separate current-production profile and transformer regression; do not silently copy them into the original-iron profile.
 
 ## Sowter replacement designs — not original specifications
 
