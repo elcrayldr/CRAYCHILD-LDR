@@ -103,7 +103,7 @@ jobs:
           "@
           Set-Content -Path (Join-Path $dist 'BUILD-INFO.txt') -Value $info -Encoding UTF8
           $package = Join-Path $dist 'CRAYCHILD-LDR-Fairchild670-Windows-x64-Complete.zip'
-          $paths = @('Source', 'Tests', 'tools', 'docs', '.github', 'CMakeLists.txt', 'README.md',
+          $paths = @('Assets', 'Source', 'Tests', 'tools', 'docs', '.github', 'CMakeLists.txt', 'README.md',
                      (Join-Path $dist 'VST3'), (Join-Path $dist 'BUILD-INFO.txt'))
           Compress-Archive -Path $paths -DestinationPath $package -CompressionLevel Optimal -Force
           if (-not (Test-Path $package)) { throw 'Complete package ZIP was not created.' }
