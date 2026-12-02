@@ -222,10 +222,10 @@ int main()
     // The DAFx-12 two-section configuration remains available only as its paper reference.
     CHECK(config.parallelSectionsPerHalf == 4.0,
           "original-iron profile defaults to four triode sections per push/pull half");
-    CHECK(std::fabs(config.outputTurnsRatioNpNs - 2.8) < 1e-12
+    CHECK(std::fabs(config.outputTurnsRatioNpNs - 9.0) < 1e-12
           && std::fabs(config.outputTurnsRatioNpNs * config.outputTurnsRatioNpNs
-                       * config.outputTransformer.secondaryLoad - 2940.0) < 1e-6,
-          "HS-52 5.6:1 full primary is represented as a 2.8:1 half-primary load per push-pull arm");
+                       * config.outputTransformer.secondaryLoad - 30375.0) < 1e-6,
+          "T102/202 9+9:1+1 winding spec reflects 375-ohm secondary-half load as 30.375-kohm per arm");
     const auto paperConfig = DafxSignalStageConfig::dafxReference();
     CHECK(paperConfig.parallelSectionsPerHalf == 2.0,
           "DAFx-12 reference profile preserves the paper's two-section multiplier");
