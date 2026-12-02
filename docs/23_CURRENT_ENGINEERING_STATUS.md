@@ -1,0 +1,34 @@
+# CRAYCHILD LDR Fairchild 670 — current engineering status
+
+Branch: `dev/precompile-finalization-dsp`
+
+This document is an evidence ledger, not a release declaration.
+
+## Source changes made in this branch
+
+- Explicit `WDFResistor` elements were added for the 33 Ω plate/sensing branch and the 705 Ω cathode/balance branch in `DafxSignalStage.h`.
+- `WDFVoltageSource.R` is documented as a WDF wave-reference resistance, not a physical resistor.
+- Source-level regression coverage checks the explicit physical resistor values and the ideal voltage source's instantaneous scattering identity.
+- Tests check the configured component values in all six timing positions against the cited DAFx-12 table. These tests are not measurements of hardware attack/release times.
+- A Windows 2022 x64 workflow was added to configure CMake, build the VST3 and test executables, run CTest, verify a VST3 bundle, and upload the bundle as a 30-day artifact.
+
+## Critical blockers — not closed
+
+1. **WDF ideal-source boundary:** generic series/parallel nodes use the cached `reflected()` value. An ideal voltage source has the incident-dependent relation `b = 2Vs - a`; its instantaneous `reflected(incident)` overload is not used by the generic adaptors. Internal source branches therefore do not yet have a validated instantaneous scattering solution. Do not treat the current candidate as a correct physical network.
+2. **Plate/cathode orientation and DC operating point:** explicit resistors exist, but branch polarity, current reference, plate/cathode node reconstruction, and no-signal quiescent solution have not been analytically and numerically established.
+3. **Push-pull/output transformer:** the current transformer tree is a single one-port equivalent and does not establish mutual winding coupling or a verified center-tapped push-pull connection. Turns-ratio sign and winding polarity remain unverified.
+4. **Sidechain:** the DAFx sidechain candidate is not integrated into the active processor. The active processor still uses the legacy calibrated gain-law limiter path. There is no verified end-to-end tube/sidechain path, and no double-compression proof.
+5. **Timing:** six switch component configurations are covered at source level, but attack/release response curves are not calibrated against manual traces or hardware.
+6. **Oversampling:** no aliasing-versus-CPU sweep has been run; 8x remains a reference candidate, not a measured final selection.
+7. **Processor integration/regression:** the new signal stage is not connected to the active audio path. The legacy path has not been removed and must remain for A/B regression.
+8. **Release validation:** no completed Windows build/CTest/VST3 validation or FL Studio 26/Cubase 13 host test is recorded yet.
+
+## Next engineering gate
+
+Replace generic-tree ideal voltage-source branches with a mathematically correct source boundary or solve the circuit with an explicit nonlinear nodal formulation. Then establish the DC operating point and polarity using testable node equations before integrating any audio path. Only after that can the sidechain, compression, oversampling, and regression work be considered meaningful.
+
+## CI
+
+Workflow: `.github/workflows/windows-fairchild-ci.yml`
+
+The workflow runs on relevant source, test, CMake, workflow, and documentation changes. Its result must be inspected for the exact branch head; a successful run on an earlier commit does not validate later source changes.
