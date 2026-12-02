@@ -91,6 +91,28 @@ int main()
           && std::fabs(source.portVoltage() - source.voltage) < 1e-12,
           "ideal WDF voltage source obeys its instantaneous scattering relation");
 
+    // An ideal voltage source inside a SERIES WDF adaptor must scatter
+    // with its same-sample incident wave (no cached-wave / one-sample delay).
+    {
+        WDFResistor seriesR;
+        seriesR.R = 33.0;
+        WDFVoltageSource idealSupply;
+        idealSupply.R = 47.0; // wave-reference impedance only; physical Z=0
+        idealSupply.voltage = 240.0;
+        WDFSeriesNode<WDFResistor, WDFVoltageSource> series(seriesR, idealSupply);
+        const double parentIncident = 18.0;
+        const bool ok = series.incident(parentIncident);
+        const double parentCurrent = series.current();
+        CHECK(ok && std::fabs(idealSupply.portVoltage() - 240.0) < 1.0e-10,
+              "series adaptor preserves ideal voltage source clamp on the current sample");
+        CHECK(ok && std::fabs(seriesR.current() - idealSupply.current()) < 1.0e-10,
+              "series adaptor enforces equal branch current with ideal voltage source");
+        CHECK(ok && std::fabs(series.voltage() - seriesR.voltage() - idealSupply.portVoltage()) < 1.0e-9,
+              "series adaptor enforces KVL for ideal source and physical resistor");
+        CHECK(ok && std::isfinite(parentCurrent),
+              "series adaptor produces finite parent current for ideal source");
+    }
+
     const auto config = DafxSignalStageConfig::originalIronHypothesis();
 
     // WDF signal stage must prepare at all common DAW rates without allocation
