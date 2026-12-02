@@ -5,7 +5,7 @@ The December 1959 Fairchild manual establishes the transformer reference designa
 | Ref | Schematic role | Reported original type | Evidence available | Status |
 |---|---|---|---|---|
 | T101 / T201 | signal input; feeds 6386 grids | UTC A-26 used backwards with A-33 shield | Partial turns/core report; terminal connection still needs schematic trace | Secondary evidence, not fully modelled |
-| T102 / T202 | signal/gain-stage output; meter network and feedback tap | Triad HS-52 | Triad catalog specifies 5.6:1 overall P.P. CT primary to line; reported winding sections agree. Original terminal/polarity trace and magnetic parameters remain open | Secondary + manufacturer catalog evidence; not fully modelled |
+| T102 / T202 | signal/gain-stage output; meter network and feedback tap | Triad HS-52 | Triad catalog: 5.6:1 P.P. CT; 2024 datasheet additionally publishes section DCR, 360 H minimum inductance and response/THD targets. Reported original winding sections agree on ratio. | Secondary + manufacturer evidence; modern datasheet values are not proof of 1959 original-unit parameters; not fully modelled |
 | T103 / T203 | control-amplifier input; feeds 12AX7 | UTC Y-6431 | Detailed reported winding/core data; exact connection still needs pin-level trace | Secondary evidence, not fully modelled |
 | T104 / T204 | control-voltage power output to rectifier | Chicago Transformer PSO-150 | Type identification reported; original winding details not established | Secondary evidence, electrical model unknown |
 | T302 | mains transformer | Chicago PC-200 reported | Manual supply connections; original winding schedule not fully traced | Partial |
