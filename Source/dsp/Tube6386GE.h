@@ -147,7 +147,7 @@ private:
     static LookupTable& lookupTable()
     {
         static LookupTable table {};
-        static const bool initialized = [&table]()
+        static const bool initialized = []()
         {
             for (int i = 0; i <= plateIntervals; ++i)
             {
