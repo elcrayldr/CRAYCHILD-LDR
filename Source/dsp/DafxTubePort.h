@@ -25,7 +25,7 @@ struct DafxTubePort
 
     static Result solve(double incidentWave, double vgk, double r0, double currentMultiplicity = 2.0)
     {
-        return solveConnected(incidentWave, vgk, r0, currentMultiplicity, 0.0, incidentWave);
+        return solveConnected(vgk, r0, currentMultiplicity, 0.0, incidentWave);
     }
 
     // Solve the nonlinear tube connected to a linear WDF network whose
