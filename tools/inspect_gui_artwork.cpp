@@ -47,12 +47,12 @@ int main()
             ++requiredFound;
         else
         {
-            std::fprintf(stderr, "ERROR missing GUI artwork: %s\\n", name);
+            std::fprintf(stderr, "ERROR missing GUI artwork: %s\n", name);
             allReadable = false;
         }
     }
     std::printf("Required GUI artwork: %d/%d entries found\\n",
-                requiredFound, static_cast<int>(std::size(requiredGuiAssets)));
+                requiredFound, static_cast<int>(sizeof(requiredGuiAssets) / sizeof(requiredGuiAssets[0])));
 
     for (int i = 0; i < archive.getNumEntries(); ++i)
     {
