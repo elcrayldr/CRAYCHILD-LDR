@@ -75,6 +75,32 @@ static Harmonics measure(DafxSignalStageConfig config, double balancePosition,
     return result;
 }
 
+static double timingReleaseToHalf(int position, double pulseSeconds)
+{
+    constexpr double fs = 48000.0;
+    constexpr double dt = 1.0 / fs;
+    constexpr double chargeCurrent = 0.05;
+    constexpr double maxReleaseSeconds = 30.0;
+    TimingNetwork network;
+    network.setPosition(position);
+    network.reset(0.0);
+
+    const int pulseSamples = static_cast<int>(std::llround(pulseSeconds * fs));
+    double peak = 0.0;
+    for (int n = 0; n < pulseSamples; ++n)
+        peak = std::max(peak, network.stepCurrent(chargeCurrent, dt));
+    if (!(peak > 0.0)) return -1.0;
+
+    const double halfPeak = 0.5 * peak;
+    const int maxSamples = static_cast<int>(maxReleaseSeconds * fs);
+    for (int n = 0; n < maxSamples; ++n)
+    {
+        if (network.stepCurrent(0.0, dt) <= halfPeak)
+            return static_cast<double>(n + 1) * dt;
+    }
+    return -1.0;
+}
+
 int main()
 {
     // An ideal WDF voltage source obeys b = 2*Vs - a at its own port.
@@ -248,7 +274,30 @@ int main()
     CHECK(timingConfigOk,
           "all six timing switch positions match DAFx-12 Table 3 component values");
 
+    // Positions 1–4 are fixed-release RC configurations: after normalising
+    // to the same fraction of each peak, pulse duration should not change
+    // the release time. Positions 5–6 add CU/CV storage and must hold longer
+    // after sustained drive than after a short transient.
+    bool fixedReleaseOk = true;
+    for (int position = 1; position <= 4; ++position)
+    {
+        const double shortRelease = timingReleaseToHalf(position, 0.020);
+        const double longRelease = timingReleaseToHalf(position, 0.500);
+        fixedReleaseOk = fixedReleaseOk && shortRelease > 0.0 && longRelease > 0.0
+            && std::fabs(shortRelease - longRelease) < 0.010;
+    }
+    CHECK(fixedReleaseOk,
+          "timing positions 1–4 retain fixed release independent of pulse duration");
 
+    const double p5Short = timingReleaseToHalf(5, 0.020);
+    const double p5Long = timingReleaseToHalf(5, 0.500);
+    const double p6Short = timingReleaseToHalf(6, 0.020);
+    const double p6Long = timingReleaseToHalf(6, 0.500);
+    std::printf("program release t50: P5 %.3f / %.3f s; P6 %.3f / %.3f s\\n",
+                p5Short, p5Long, p6Short, p6Long);
+    CHECK(p5Short > 0.0 && p5Long > p5Short * 1.2
+          && p6Short > 0.0 && p6Long > p6Short * 1.2,
+          "timing positions 5–6 extend release after sustained program drive");
 
     // End-to-end feedback candidate: the signal stage receives only the
     // previous sidechain control voltage; there is no second static GR stage.
