@@ -30,7 +30,7 @@ int main()
             continue;
         }
 
-        auto image = ImageFileFormat::loadFrom(input.get());
+        auto image = ImageFileFormat::loadFrom(*input);
         if (!image.isValid())
         {
             std::printf("ERROR decode: %s\\n", entry->filename.toRawUTF8());
