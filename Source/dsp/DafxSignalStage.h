@@ -165,11 +165,13 @@ public:
             return result;
 
         const double r0 = root.resistance();
-        const double incidentWave = root.reflected();
+        const double networkGamma = root.reflectionCoefficient();
+        const double networkSourceWave = root.sourceWave();
         const double vgk = std::clamp(gridVoltage - lastCathodeVoltage,
                                       Tube6386GE::minGridVoltage,
                                       Tube6386GE::maxGridVoltage);
-        const auto tube = DafxTubePort::solve(incidentWave, vgk, r0, sections);
+        const auto tube = DafxTubePort::solveConnected(vgk, r0, sections,
+                                                       networkGamma, networkSourceWave);
 
         result.gridCathodeVolts = vgk;
         result.plateVolts = tube.vak;
