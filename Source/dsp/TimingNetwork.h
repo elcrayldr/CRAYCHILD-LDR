@@ -15,6 +15,12 @@ public:
     void setPosition(int pos) { p = std::clamp(pos, 1, 6); configure(); }
     void reset(double v = 0.0) { vc = std::isfinite(v) ? std::max(0.0, v) : 0.0; vb1 = vc; vb2 = vc; directCapCurrent = 0.0; }
     double voltage() const { return vc; }
+    int position() const { return p; }
+    double effectiveRtOhms() const { return 1.0 / (1.0 / 220e3 + gExtra); }
+    double branch1ResistanceOhms() const { return hasB1 ? rB1 : 0.0; }
+    double branch1CapacitanceFarads() const { return hasB1 ? cB1 : 0.0; }
+    double branch2ResistanceOhms() const { return hasB2 ? rB2 : 0.0; }
+    double branch2CapacitanceFarads() const { return hasB2 ? cB2 : 0.0; }
 
     // vs: open-circuit control voltage the rectifier would reach (>=0). dt in seconds.
     double step(double vs, double dt) {
