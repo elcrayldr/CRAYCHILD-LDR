@@ -53,6 +53,7 @@ int main(){
   output=-i0[2]/slope;
   return model.process({push,pull,output},i)&&std::fabs(i[2])<1.0e-8;
  };
+ CHECK(model.prepare(48000.0,p),"prepare coupled-winding transfer test at 48 kHz");
  model.reset();
  double differentialRatio=0.0;
  bool ratioOk=true;
