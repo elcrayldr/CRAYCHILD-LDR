@@ -1,4 +1,5 @@
 #include "../Source/dsp/DafxSignalStage.h"
+#include "../Source/dsp/DafxFullChannel.h"
 #include "../Source/dsp/TimingNetwork.h"
 #include <algorithm>
 #include <cmath>
@@ -191,6 +192,33 @@ int main()
           "all six timing switch positions match DAFx-12 Table 3 component values");
 
 
+
+    // End-to-end feedback candidate: the signal stage receives only the
+    // previous sidechain control voltage; there is no second static GR stage.
+    {
+        DafxFullChannel channel(config);
+        bool prepared = channel.prepare(48000.0);
+        channel.setControls(1.0, 0.0, 3,
+                            DafxBiasNetwork::nominalZeroPosition,
+                            DafxBiasNetwork::nominalBalancePosition);
+        bool finite = prepared;
+        double maxControl = 0.0;
+        for (int n = 0; n < 4800; ++n)
+        {
+            const double x = 5.0 * std::sin(2.0 * kPi * 997.0 * n / 48000.0);
+            const auto y = channel.process(x);
+            finite = finite && y.finite && std::isfinite(y.outputVolts)
+                     && std::isfinite(channel.controlVoltage())
+                     && std::isfinite(channel.sidechainStage3Volts());
+            maxControl = std::max(maxControl, channel.controlVoltage());
+        }
+        CHECK(finite && maxControl >= 0.0,
+              "closed-loop signal/sidechain channel remains finite with one feedback GR path");
+        channel.reset();
+        CHECK(std::fabs(channel.controlVoltage()) < 1e-12
+              && std::fabs(channel.sidechainStage3Volts()) < 1e-12,
+              "closed-loop channel reset clears sidechain and feedback state");
+    }
 
     std::printf("\n%s (%d failures)\n", fails ? "FAILED" : "ALL PASSED", fails);
     return fails;
