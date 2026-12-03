@@ -25,6 +25,9 @@ public:
         netGainSmoothed = netGainLin;
         kSmoothed = k;
         zeroBiasSmoothed = zeroBiasOffset = 0.0;
+        dcThresholdSmoothed = dcThresholdFactor = 1.0;
+        scCutoffSmoothed = scCutoffHz = 0.0;
+        scPreviousInput = scHighpassState = 0.0;
         PushPullStage s; s.zpp = cal.zpp; s.B = cal.bPlus; s.rk = cal.rk;
         const int n = 1281; vmax = 160.0; dv = vmax / (n - 1); gainTab.resize(n);
         for (int i = 0; i < n; ++i) gainTab[i] = std::pow(10.0, -std::min(s.grDb(i * dv), 80.0) / 20.0);
@@ -50,13 +53,40 @@ public:
         zeroBiasOffset = DafxBiasNetwork::effectiveControlVoltageOffset(position);
     }
 
+    // Front-panel DC-threshold trim is a normalized, calibrated approximation:
+    // 0..10 maps to 0.5..1.5 times the factory-fitted detector offset.
+    // The default position 5.0 preserves the existing factory curve.
+    void setSidechainControls(double dcThresholdPosition, double highPassHz) {
+        const double dc = std::isfinite(dcThresholdPosition) ? dcThresholdPosition : 5.0;
+        const double hp = std::isfinite(highPassHz) ? highPassHz : 0.0;
+        dcThresholdFactor = 0.5 + 0.1 * std::clamp(dc, 0.0, 10.0);
+        scCutoffHz = std::clamp(hp, 0.0, 300.0);
+    }
+
     double process(double x) {
         if (!std::isfinite(x)) x = 0.0;
         netGainSmoothed += controlSmooth * (netGainLin - netGainSmoothed);
         kSmoothed += controlSmooth * (k - kSmoothed);
         zeroBiasSmoothed += controlSmooth * (zeroBiasOffset - zeroBiasSmoothed);
+        dcThresholdSmoothed += controlSmooth * (dcThresholdFactor - dcThresholdSmoothed);
+        scCutoffSmoothed += controlSmooth * (scCutoffHz - scCutoffSmoothed);
         const double y = x * netGainSmoothed * gainLin;
-        const double vs = std::max(0.0, kSmoothed * std::fabs(y) * vOut27 - cal.vdc);
+
+        // The high-pass belongs exclusively to the feedback detector path.
+        // It never filters the audible output. At 0 Hz the detector is unfiltered.
+        double detectorSample = y;
+        if (scCutoffSmoothed > 0.5) {
+            const double alpha = std::exp(-2.0 * 3.14159265358979323846
+                                          * scCutoffSmoothed / fs);
+            detectorSample = alpha * (scHighpassState + y - scPreviousInput);
+            scHighpassState = std::isfinite(detectorSample) ? detectorSample : 0.0;
+            scPreviousInput = y;
+        } else {
+            scPreviousInput = y;
+            scHighpassState = y;
+        }
+        const double vs = std::max(0.0, kSmoothed * std::fabs(detectorSample) * vOut27
+                                         - cal.vdc * dcThresholdSmoothed);
         // Release is deliberately slower than charge. The scale factors bring
         // positions 1-4 close to the manual's 0.3/0.8/2/5 s values under the
         // repeatable 10 dB-to-1 dB test definition used in Tests/test_limiter.cpp.
@@ -88,6 +118,9 @@ private:
     double k = 0.0, kSmoothed = 0.0, controlSmooth = 1.0;
     double grMeterAttack = 1.0, grMeterRelease = 1.0, grMeterDb = 0.0;
     double zeroBiasOffset = 0.0, zeroBiasSmoothed = 0.0;
+    double dcThresholdFactor = 1.0, dcThresholdSmoothed = 1.0;
+    double scCutoffHz = 0.0, scCutoffSmoothed = 0.0;
+    double scPreviousInput = 0.0, scHighpassState = 0.0;
     double vOut27 = 24.5, gainLin = 1.0, netGainLin = 1.0, netGainSmoothed = 1.0, lastVc = 0.0;
     Calibration cal; int pos = 3; TimingNetwork net; std::vector<double> gainTab;
 };
