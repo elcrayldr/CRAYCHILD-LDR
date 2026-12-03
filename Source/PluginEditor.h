@@ -42,19 +42,18 @@ private:
     Fairchild670Processor& processor;
     HardwareLookAndFeel hardwareLook;
 
-    juce::Slider meterSelL, balanceTrimL, zeroTrimL, inputGainL, thresholdL, timeConstantL;
-    juce::Slider meterSelR, balanceTrimR, zeroTrimR, inputGainR, thresholdR, timeConstantR;
+    juce::Slider meterSelL, balanceTrimL, zeroTrimL, inputGainL, thresholdL, timeConstantL, dcThresholdL, scFilterL;
+    juce::Slider meterSelR, balanceTrimR, zeroTrimR, inputGainR, thresholdR, timeConstantR, dcThresholdR, scFilterR;
     juce::Slider modeSelector;
     juce::ToggleButton powerButton;
     juce::ToggleButton linkButton;
-    juce::ImageComponent dcThresholdLArtwork, dcThresholdRArtwork, scFilterLArtwork, scFilterRArtwork;
     bool syncingLinkedControls = false;
 
     MeterView meterLeft;
     MeterView meterRight;
 
-    std::unique_ptr<SliderAttachment> meterSelLAttachment, balanceTrimLAttachment, zeroTrimLAttachment, inputGainLAttachment, thresholdLAttachment, timeConstantLAttachment;
-    std::unique_ptr<SliderAttachment> meterSelRAttachment, balanceTrimRAttachment, zeroTrimRAttachment, inputGainRAttachment, thresholdRAttachment, timeConstantRAttachment;
+    std::unique_ptr<SliderAttachment> meterSelLAttachment, balanceTrimLAttachment, zeroTrimLAttachment, inputGainLAttachment, thresholdLAttachment, timeConstantLAttachment, dcThresholdLAttachment, scFilterLAttachment;
+    std::unique_ptr<SliderAttachment> meterSelRAttachment, balanceTrimRAttachment, zeroTrimRAttachment, inputGainRAttachment, thresholdRAttachment, timeConstantRAttachment, dcThresholdRAttachment, scFilterRAttachment;
     std::unique_ptr<SliderAttachment> modeAttachment;
     std::unique_ptr<ButtonAttachment> powerAttachment, linkAttachment;
 
