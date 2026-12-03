@@ -114,6 +114,10 @@ juce::String artworkForControl(const juce::Slider& slider)
     if (name == "THRESHOLD_R")         return "AC_THRESHOLD/AC_THRESHOLD_R.png";
     if (name == "TIME_CONSTANT_L")     return "TIME_CONST/TIME_CONST_L.png";
     if (name == "TIME_CONSTANT_R")     return "TIME_CONST/TIME_CONST_R.png";
+    if (name == "DC_THRESHOLD_L")       return "DC_TRESHOLD/dc_treshold_L.png";
+    if (name == "DC_THRESHOLD_R")       return "DC_TRESHOLD/dc_treshold_R.png";
+    if (name == "SC_FILTER_L")          return "SC_FILTER/SC_FILTER_L.png";
+    if (name == "SC_FILTER_R")          return "SC_FILTER/SC_FILTER_R.png";
     if (name == "METERING_SELECTOR_L") return "METERING/metering_L.png";
     if (name == "METERING_SELECTOR_R") return "METERING/metering_R.png";
     return {};
@@ -181,6 +185,23 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
                 static constexpr float positions[] = { 200.0f, 230.0f, 270.0f, 300.0f, 330.0f, 355.0f };
                 const int index = jlimit(0, 5, roundToInt(slider.getValue()));
                 rotation = degreesToRadians(positions[index] + 60.0f);
+            }
+            else if (name.startsWith("DC_THRESHOLD"))
+            {
+                static constexpr float marks[] = { 135.0f, 150.0f, 165.0f, 195.0f, 225.0f, 270.0f,
+                                                    300.0f, 330.0f, 360.0f, 390.0f, 420.0f };
+                const float v = jlimit(0.0f, 10.0f, static_cast<float>(slider.getValue()));
+                const int i = jlimit(0, 9, static_cast<int>(std::floor(v)));
+                const float t = v - static_cast<float>(i);
+                rotation = degreesToRadians(marks[i] + (marks[i + 1] - marks[i]) * t + 90.0f);
+            }
+            else if (name.startsWith("SC_FILTER"))
+            {
+                // Artwork is a rotary control; 0 Hz is detector bypass, then
+                // the useful 20..300 Hz range is logarithmic.
+                const float hz = jlimit(0.0f, 300.0f, static_cast<float>(slider.getValue()));
+                const float p = hz <= 0.0f ? 0.0f : std::log(hz / 20.0f) / std::log(15.0f);
+                rotation = degreesToRadians(-135.0f + 270.0f * jlimit(0.0f, 1.0f, p) + 90.0f);
             }
             else if (name.startsWith("METERING_SELECTOR"))
             {
@@ -628,6 +649,10 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
     setupDial(inputGainR, 0, 20, 1, 13); inputGainR.setName("INPUT_GAIN_R");
     setupDial(thresholdR, 0, 10, 0.01, 10); thresholdR.setName("THRESHOLD_R");
     setupDial(timeConstantR, 0, 5, 1, 2); timeConstantR.setName("TIME_CONSTANT_R");
+    setupDial(dcThresholdL, 0, 10, 0.01, 5); dcThresholdL.setName("DC_THRESHOLD_L");
+    setupDial(scFilterL, 0, 300, 1, 0); scFilterL.setName("SC_FILTER_L");
+    setupDial(dcThresholdR, 0, 10, 0.01, 5); dcThresholdR.setName("DC_THRESHOLD_R");
+    setupDial(scFilterR, 0, 300, 1, 0); scFilterR.setName("SC_FILTER_R");
     setupDial(modeSelector, 0, 1, 1, 0); modeSelector.setName("MODE_SELECTOR");
 
     powerButton.setName("POWER");
@@ -651,6 +676,8 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
         inputGainR.setEnabled(!linked);
         thresholdR.setEnabled(!linked);
         timeConstantR.setEnabled(!linked);
+        dcThresholdR.setEnabled(!linked);
+        scFilterR.setEnabled(!linked);
 
         if (linked)
         {
@@ -663,18 +690,8 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
     };
     linkButton.onClick = applyLinkState;
 
-    // Restore the original mechanical DC-threshold and sidechain-filter artwork.
-    // These are intentionally visual overlays until their DSP parameters are exposed.
-    dcThresholdLArtwork.setImage(loadFairchildArtwork("DC_TRESHOLD/dc_treshold_L.png"));
-    dcThresholdRArtwork.setImage(loadFairchildArtwork("DC_TRESHOLD/dc_treshold_R.png"));
-    scFilterLArtwork.setImage(loadFairchildArtwork("SC_FILTER/SC_FILTER_L.png"));
-    scFilterRArtwork.setImage(loadFairchildArtwork("SC_FILTER/SC_FILTER_R.png"));
-    for (auto* artwork : { &dcThresholdLArtwork, &dcThresholdRArtwork, &scFilterLArtwork, &scFilterRArtwork })
-    {
-        artwork->setImagePlacement(RectanglePlacement::stretchToFit);
-        artwork->setInterceptsMouseClicks(false, false);
-        addAndMakeVisible(*artwork);
-    }
+    // DC threshold and sidechain filter are now real rotary controls,
+    // drawn with the supplied PSD artwork and attached to DSP parameters.
 
     auto linkPair = [this](Slider& left, Slider& right)
     {
@@ -693,6 +710,8 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
     linkPair(inputGainL, inputGainR);
     linkPair(thresholdL, thresholdR);
     linkPair(timeConstantL, timeConstantR);
+    linkPair(dcThresholdL, dcThresholdR);
+    linkPair(scFilterL, scFilterR);
 
     addAndMakeVisible(meterLeft);
     addAndMakeVisible(meterRight);
@@ -710,6 +729,10 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
     inputGainRAttachment = std::make_unique<SliderAttachment>(state, "inGainR", inputGainR);
     thresholdRAttachment = std::make_unique<SliderAttachment>(state, "acThrR", thresholdR);
     timeConstantRAttachment = std::make_unique<SliderAttachment>(state, "timeCR", timeConstantR);
+    dcThresholdLAttachment = std::make_unique<SliderAttachment>(state, "dcThrL", dcThresholdL);
+    scFilterLAttachment = std::make_unique<SliderAttachment>(state, "scFiltL", scFilterL);
+    dcThresholdRAttachment = std::make_unique<SliderAttachment>(state, "dcThrR", dcThresholdR);
+    scFilterRAttachment = std::make_unique<SliderAttachment>(state, "scFiltR", scFilterR);
     modeAttachment = std::make_unique<SliderAttachment>(state, "mode", modeSelector);
     powerAttachment = std::make_unique<ButtonAttachment>(state, "power", powerButton);
     linkAttachment = std::make_unique<ButtonAttachment>(state, "linkLR", linkButton);
@@ -719,6 +742,8 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
     inputGainR.setEnabled(!linkedAtOpen);
     thresholdR.setEnabled(!linkedAtOpen);
     timeConstantR.setEnabled(!linkedAtOpen);
+    dcThresholdR.setEnabled(!linkedAtOpen);
+    scFilterR.setEnabled(!linkedAtOpen);
     if (linkedAtOpen)
     {
         syncingLinkedControls = true;
@@ -734,8 +759,8 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
 Fairchild670Editor::~Fairchild670Editor()
 {
     stopTimer();
-    for (auto* s : { &meterSelL, &balanceTrimL, &zeroTrimL, &inputGainL, &thresholdL, &timeConstantL,
-                     &meterSelR, &balanceTrimR, &zeroTrimR, &inputGainR, &thresholdR, &timeConstantR, &modeSelector })
+    for (auto* s : { &meterSelL, &balanceTrimL, &zeroTrimL, &inputGainL, &thresholdL, &timeConstantL, &dcThresholdL, &scFilterL,
+                     &meterSelR, &balanceTrimR, &zeroTrimR, &inputGainR, &thresholdR, &timeConstantR, &dcThresholdR, &scFilterR, &modeSelector })
         s->setLookAndFeel(nullptr);
     powerButton.setLookAndFeel(nullptr);
     linkButton.setLookAndFeel(nullptr);
@@ -792,10 +817,10 @@ void Fairchild670Editor::resized()
     place(inputGainR, 1145*k, 1036*k, 435*k, 438*k);
     place(thresholdR, 1577*k, 1035*k, 435*k, 437*k);
     place(timeConstantR, 2530*k, 999*k, 273*k, 315*k);
-    place(dcThresholdLArtwork, 2091*k, 177*k, 273*k, 320*k);
-    place(dcThresholdRArtwork, 2091*k, 995*k, 273*k, 318*k);
-    place(scFilterLArtwork, 2290*k, 394*k, 284*k, 296*k);
-    place(scFilterRArtwork, 2299*k, 1215*k, 280*k, 299*k);
+    place(dcThresholdL, 2091*k, 177*k, 273*k, 320*k);
+    place(dcThresholdR, 2091*k, 995*k, 273*k, 318*k);
+    place(scFilterL, 2290*k, 394*k, 284*k, 296*k);
+    place(scFilterR, 2299*k, 1215*k, 280*k, 299*k);
     place(modeSelector, 2413*k, 707*k, 294*k, 287*k);
     // LINK L/R is an independent utility control. Keep the original two-position
     // LEFT-RIGHT / LAT-VERT selector intact and expose LINK beside it.
