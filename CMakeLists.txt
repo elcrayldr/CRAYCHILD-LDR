@@ -15,7 +15,7 @@ else()
     FetchContent_MakeAvailable(JUCE)
 endif()
 
-juce_add_binary_data(CrayLdrPanelArtwork SOURCES Assets/GUI/PanelArtwork.zip)
+juce_add_binary_data(CrayLdrPanelArtwork SOURCES Assets/GUI/PanelArtwork.zip Assets/GUI/fondo_craychild.png)
 
 juce_add_plugin(CrayLdrFairchild670
     COMPANY_NAME "CRAY LDR"
