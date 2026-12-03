@@ -19,6 +19,8 @@ APVTS::ParameterLayout Fairchild670Processor::createLayout()
         l.add (std::make_unique<AudioParameterFloat> (ParameterID { "acThr" + suffix, 1 }, panelName + " THRESHOLD", NormalisableRange<float> (0.f, 10.f), 10.f));
         l.add (std::make_unique<AudioParameterChoice>(ParameterID { "timeC" + suffix, 1 }, panelName + " TIME CONSTANT", StringArray { "1", "2", "3", "4", "5", "6" }, 2));
         l.add (std::make_unique<AudioParameterChoice>(ParameterID { "meter" + suffix, 1 }, panelName + " METERING", StringArray { "BAL A", "ZERO", "BAL B" }, 1));
+        l.add (std::make_unique<AudioParameterFloat>(ParameterID { "dcThr" + suffix, 1 }, panelName + " DC THRESHOLD", NormalisableRange<float>(0.0f, 10.0f, 0.01f), 5.0f));
+        l.add (std::make_unique<AudioParameterFloat>(ParameterID { "scFilt" + suffix, 1 }, panelName + " SIDECHAIN HIGH-PASS", NormalisableRange<float>(0.0f, 300.0f, 1.0f), 0.0f));
     }
     // Small front-panel screwdriver trimmers beneath each metering selector.
     l.add (std::make_unique<AudioParameterFloat>(ParameterID { "balanceL", 1 }, "LEFT-LAT BALANCE", NormalisableRange<float>(0.0f, 1.0f, 0.001f), 0.5f));
@@ -70,8 +72,12 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
     const float inputGainR = linkLR ? val ("inGainL") : val ("inGainR");
     const float thresholdR = linkLR ? val ("acThrL") : val ("acThrR");
     const float timeConstantR = linkLR ? val ("timeCL") : val ("timeCR");
+    const float dcThresholdR = linkLR ? val ("dcThrL") : val ("dcThrR");
+    const float scFilterR = linkLR ? val ("scFiltL") : val ("scFiltR");
     chA.setControls ((int) val ("inGainL"), val ("acThrL"), 1 + (int) val ("timeCL"));
     chB.setControls ((int) inputGainR, thresholdR, 1 + (int) timeConstantR);
+    chA.setSidechainControls (val ("dcThrL"), val ("scFiltL"));
+    chB.setSidechainControls (dcThresholdR, scFilterR);
     chA.setZeroBiasPosition (val ("zeroL"));
     chB.setZeroBiasPosition (val ("zeroR"));
     const bool vl = val ("mode") > 0.5f;
