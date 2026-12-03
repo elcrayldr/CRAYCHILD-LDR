@@ -688,7 +688,11 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
             syncingLinkedControls = false;
         }
     };
-    linkButton.onClick = applyLinkState;
+    linkButton.onClick = [applyLinkState, this]
+    {
+        applyLinkState();
+        lastAppliedLinkState = linkButton.getToggleState();
+    };
 
     // DC threshold and sidechain filter are now real rotary controls,
     // drawn with the supplied PSD artwork and attached to DSP parameters.
@@ -739,6 +743,7 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
 
     // Restore the linked channel relationship when an editor is reopened with LINK enabled.
     const bool linkedAtOpen = linkButton.getToggleState();
+    lastAppliedLinkState = linkedAtOpen;
     inputGainR.setEnabled(!linkedAtOpen);
     thresholdR.setEnabled(!linkedAtOpen);
     timeConstantR.setEnabled(!linkedAtOpen);
@@ -830,6 +835,28 @@ void Fairchild670Editor::resized()
 
 void Fairchild670Editor::timerCallback()
 {
+    // Keep the UI state coherent when LINK is changed by host automation or
+    // restored from a project while the editor remains open.
+    const bool linked = linkButton.getToggleState();
+    if (linked != lastAppliedLinkState)
+    {
+        lastAppliedLinkState = linked;
+        inputGainR.setEnabled(!linked);
+        thresholdR.setEnabled(!linked);
+        timeConstantR.setEnabled(!linked);
+        dcThresholdR.setEnabled(!linked);
+        scFilterR.setEnabled(!linked);
+        if (linked)
+        {
+            syncingLinkedControls = true;
+            inputGainR.setValue(inputGainL.getValue(), sendNotificationSync);
+            thresholdR.setValue(thresholdL.getValue(), sendNotificationSync);
+            timeConstantR.setValue(timeConstantL.getValue(), sendNotificationSync);
+            dcThresholdR.setValue(dcThresholdL.getValue(), sendNotificationSync);
+            scFilterR.setValue(scFilterL.getValue(), sendNotificationSync);
+            syncingLinkedControls = false;
+        }
+    }
     processor.updateMeterReadings();
     const int leftMode = roundToInt(processor.apvts.getRawParameterValue("meterL")->load());
     const int rightMode = roundToInt(processor.apvts.getRawParameterValue("meterR")->load());
