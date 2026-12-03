@@ -1,6 +1,6 @@
 # HS-52 push-pull output transformer audit
 
-Status: reference data captured; shared transformer topology is not implemented. Do not activate the experimental WDF path as a Fairchild 670 circuit emulation.
+Status: manufacturer reference data captured; a shared three-port push/pull magnetic state-space/WDF building block now exists and is regression-tested. The complete Fairchild plate-supply, tube, CT and secondary-load network is not yet integrated. Do not activate the experimental WDF path as a Fairchild 670 circuit emulation.
 
 ## Manufacturer data
 
@@ -32,14 +32,16 @@ Sources:
 
 `DafxSignalStage` currently creates a separate transformer core for each tube half. The two halves therefore do not share one centre-tapped primary and one common secondary/load. Subtracting the two independent outputs after their individual transformers is not equivalent to a coupled push-pull transformer.
 
-The new `Hs52TransformerReference.h` records manufacturer values only. It is not connected to the DSP and does not claim to model leakage, interwinding capacitance, core loss or saturation.
+`Hs52TransformerReference.h` records manufacturer values. `Hs52CoupledWindingModel.h` now models two signed primary half-windings and one common secondary with a shared magnetizing inductance matrix, published winding DCR and explicitly supplied leakage values. `WDFThreePortConnection.h` and `WDFThreePortNonlinearConnection.h` solve the simultaneous three-port interconnection, with the magnetic state advanced once per converged sample. `DafxTubeWdfPort` exposes the GE 6386 plate-conduction law and its reflection derivative for nonlinear coupling.
+
+This is a linear magnetic-core model with a nonlinear tube one-port building block, not yet a full Fairchild amplifier. Leakage values in regression fixtures are synthetic, and the manufacturer sheet does not publish leakage, interwinding capacitance, core loss or saturation data. The CT B+ source network, exact Fairchild wiring/dot assignment, and both plate/cathode branches still need to be assembled and validated.
 
 ## Required implementation before WDF integration
 
-1. Replace the two independent output-transformer instances with a coupled push-pull network: two primary half-windings, one shared magnetic core and one shared secondary/load (including the balanced centre tap).
+1. Complete the integration of the existing coupled push-pull network into the signal stage: two primary half-windings, one shared magnetic core and one shared secondary/load, with the B+ centre-tap source represented explicitly.
 2. Preserve winding polarity and centre-tap orientation from the actual HS-52 connection diagram. Do not infer dot polarity from turns ratio alone.
 3. Include measured primary/secondary DCR and the 360 H minimum magnetizing-inductance reference. Leakage, interwinding capacitance and core-loss values must be sourced or measured; do not silently reuse DAFx-12 placeholders as HS-52 data.
-4. Solve the two nonlinear tube halves jointly through the shared transformer. Do not advance transformer state twice per sample during an iterative solve.
+4. Connect both GE 6386 nonlinear ports and their plate-supply/cathode networks to the shared transformer. Solve the two nonlinear tube halves jointly through the transformer and secondary load; do not advance transformer state twice per sample during an iterative solve.
 5. Validate at 600 Ω against Triad's gain, frequency response, phase and CMRR data, then test DC imbalance, unequal tube halves, low-frequency saturation and alternative secondary loads.
 
 Until these conditions are met, keep the WDF path experimental and keep the legacy processor path clearly labelled as a Fairchild-inspired approximation.
