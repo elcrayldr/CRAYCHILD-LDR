@@ -1,4 +1,5 @@
 name: Windows x64 build and DSP regression
+# GUI artwork alignment regression: keep this workflow branch buildable.
 on:
   push:
     branches:
