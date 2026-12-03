@@ -92,6 +92,15 @@ juce::Image loadFairchildArtwork(const juce::String& entryName)
     return cropped;
 }
 
+juce::Image loadCraychildBackground()
+{
+    // The user's original full-panel artwork is embedded in the VST3 binary.
+    // Decode it once and reuse the cached image for every editor repaint.
+    static const juce::Image background = juce::ImageCache::getFromMemory(
+        BinaryData::fondo_craychild_png, static_cast<size_t>(BinaryData::fondo_craychild_pngSize));
+    return background;
+}
+
 juce::String artworkForControl(const juce::Slider& slider)
 {
     const auto name = slider.getName();
@@ -684,117 +693,16 @@ void Fairchild670Editor::configureDial(Slider& s, double min, double max, double
 
 void Fairchild670Editor::paint(Graphics& g)
 {
-    const float scale = std::min(getWidth() / 1200.0f, getHeight() / 640.0f);
-    const float ox = (getWidth() - 1200.0f * scale) * 0.5f;
-    const float oy = (getHeight() - 640.0f * scale) * 0.5f;
-    g.fillAll(Colour(0xff25292b));
-    g.addTransform(AffineTransform(scale, 0.0f, ox, 0.0f, scale, oy));
-    const float sx = 1.0f, sy = 1.0f;
-
-    auto chassis = Rectangle<float>(0.0f, 0.0f, 1200.0f, 640.0f).reduced(12.0f);
-    ColourGradient metal(Colour(0xff8e9290), chassis.getX(), chassis.getY(),
-                         Colour(0xff33383a), chassis.getRight(), chassis.getBottom(), false);
-    metal.addColour(0.42, Colour(0xff555b5d));
-    g.setGradientFill(metal);
-    g.fillRoundedRectangle(chassis, 12.0f * std::min(sx, sy));
-    g.setColour(Colour(0xffc5c6bf));
-    g.drawRoundedRectangle(chassis, 12.0f * std::min(sx, sy), 1.5f);
-
-    auto panel = chassis.reduced(10.0f * std::min(sx, sy));
-    // The reference unit uses a flat, nearly black silk-screened control plate,
-    // not a glossy gradient or brushed-aluminium face.
-    g.setColour(Colour(0xff171717));
-    g.fillRect(panel);
-    g.setColour(Colour(0xff080808));
-    g.drawRect(panel, 2.0f);
-
-    // Rack ears and elongated mounting slots.
-    g.setColour(Colour(0xff050505));
-    for (int y : { 74, 286, 498 })
+    // Draw the exact background supplied by the user. The original panel art
+    // is the complete static faceplate; interactive controls and live meters
+    // are separate JUCE components layered above it.
+    g.fillAll(juce::Colour(0xff111111));
+    const auto background = loadCraychildBackground();
+    if (background.isValid())
     {
-        g.fillRoundedRectangle(19.0f, (float)y, 27.0f, 18.0f, 8.0f);
-        g.fillRoundedRectangle(1154.0f, (float)y, 27.0f, 18.0f, 8.0f);
-        g.setColour(Colour(0xffc7c7c1));
-        g.drawRoundedRectangle(19.0f, (float)y, 27.0f, 18.0f, 8.0f, 1.0f);
-        g.drawRoundedRectangle(1154.0f, (float)y, 27.0f, 18.0f, 8.0f, 1.0f);
-        g.setColour(Colour(0xff050505));
+        g.drawImage(background, juce::Rectangle<float>(0.0f, 0.0f, 1200.0f, 640.0f));
     }
-
-    // Recessed panel fasteners, matching the six visible front-plate screws.
-    auto drawFastener = [&g](float x, float y)
-    {
-        g.setColour(Colour(0xff070707));
-        g.fillEllipse(x - 9.0f, y - 9.0f, 18.0f, 18.0f);
-        g.setColour(Colour(0xff777873));
-        g.drawEllipse(x - 8.0f, y - 8.0f, 16.0f, 16.0f, 1.0f);
-        g.setColour(Colour(0xff343635));
-        g.fillEllipse(x - 3.0f, y - 3.0f, 6.0f, 6.0f);
-        g.setColour(Colour(0xffb0b0a8));
-        g.drawLine(x - 2.5f, y + 2.5f, x + 2.5f, y - 2.5f, 0.8f);
-    };
-    for (auto p : { Point<float>(78, 88), Point<float>(78, 540), Point<float>(1122, 88),
-                    Point<float>(1122, 540), Point<float>(470, 48), Point<float>(730, 592) })
-        drawFastener(p.x, p.y);
-
-    auto label = [&g, sx, sy](int x, int titleY, const String& title)
-    {
-        g.setColour(Colour(0xffd6d2c5));
-        g.setFont(Font(8.5f * sy, Font::bold));
-        g.drawFittedText(title, roundToInt(x*sx), roundToInt(titleY*sy), roundToInt(135*sx), roundToInt(14*sy),
-                         Justification::centred, 1);
-    };
-
-    // Engraved model legend and subtle channel separation.
-    g.setColour(Colour(0xffc9c4b8));
-    g.setFont(Font(15.0f * sy, Font::bold));
-    g.drawFittedText("STEREO LIMITER / COMPRESSOR", 410, 62, 390, 22,
-                     Justification::centred, 1);
-    g.setColour(Colour(0xff55514a));
-    g.drawLine(245.0f, 116.0f, 850.0f, 116.0f, 1.0f);
-    g.drawLine(245.0f, 338.0f, 850.0f, 338.0f, 1.0f);
-    g.drawLine(870.0f, 116.0f, 870.0f, 530.0f, 1.0f);
-
-    g.setColour(Colour(0xffd6d2c5));
-    g.setFont(Font(9.5f * sy, Font::bold));
-    const bool latVertMode = processor.apvts.getRawParameterValue("mode")->load() > 0.5f;
-    g.drawFittedText(latVertMode ? "LEFT-LAT METERING" : "LEFT METERING",
-                     roundToInt(255*sx), roundToInt(130*sy), roundToInt(135*sx), roundToInt(14*sy),
-                     Justification::centred, 1);
-    g.setColour(Colour(0xffd6d2c5));
-    g.setFont(Font(8.0f * sy, Font::bold));
-    g.drawFittedText("ZERO", roundToInt(265*sx), roundToInt(285*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
-    g.drawFittedText("BAL", roundToInt(327*sx), roundToInt(285*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
-    label(405, 130, "LEFT CHANNEL INPUT GAIN");
-    label(555, 130, latVertMode ? "LEFT-LAT THRESHOLD" : "LEFT THRESHOLD");
-    label(705, 130, latVertMode ? "LEFT-LAT TIME CONSTANT" : "LEFT TIME CONSTANT");
-
-    g.setColour(Colour(0xffd6d2c5));
-    g.setFont(Font(9.5f * sy, Font::bold));
-    g.drawFittedText(latVertMode ? "RIGHT-VERT METERING" : "RIGHT METERING",
-                     roundToInt(255*sx), roundToInt(352*sy), roundToInt(135*sx), roundToInt(14*sy),
-                     Justification::centred, 1);
-    g.setColour(Colour(0xffd6d2c5));
-    g.setFont(Font(8.0f * sy, Font::bold));
-    g.drawFittedText("ZERO", roundToInt(265*sx), roundToInt(507*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
-    g.drawFittedText("BAL", roundToInt(327*sx), roundToInt(507*sy), roundToInt(50*sx), roundToInt(12*sy), Justification::centred, 1);
-    label(405, 352, "RIGHT CHANNEL INPUT GAIN");
-    label(555, 352, latVertMode ? "RIGHT-VERT THRESHOLD" : "RIGHT THRESHOLD");
-    label(705, 352, latVertMode ? "RIGHT-VERT TIME CONSTANT" : "RIGHT TIME CONSTANT");
-
-    g.setColour(Colour(0xffd7d2c5));
-    g.setFont(Font(10.5f * sy, Font::bold));
-    g.drawFittedText("AGC", roundToInt(935*sx), roundToInt(230*sy), roundToInt(165*sx), roundToInt(18*sy),
-                     Justification::centred, 1);
-
-    // Replace the original Fairchild wordmark in its lower-panel position.
-    g.setColour(Colour(0xffc54a38));
-    g.setFont(Font(23.0f * sy, Font::bold | Font::italic));
-    g.drawFittedText("CRAY LDR", roundToInt(485*sx), roundToInt(565*sy), roundToInt(205*sx), roundToInt(30*sy),
-                     Justification::centred, 1);
-    g.drawFittedText("MODEL 670", roundToInt(905*sx), roundToInt(576*sy), roundToInt(130*sx), roundToInt(14*sy),
-                     Justification::centred, 1);
 }
-
 void Fairchild670Editor::resized()
 {
     const float scale = std::min(getWidth() / 1200.0f, getHeight() / 640.0f);
