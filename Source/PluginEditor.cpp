@@ -385,10 +385,9 @@ void Fairchild670Editor::MeterView::paint(Graphics& g)
     const auto suffix = leftChannel ? String("L") : String("R");
     const auto fondo = loadFairchildArtwork("vu/FONDO_VU/fondo_vu_" + suffix + ".png");
     const auto dial = loadFairchildArtwork("vu/DIBUJO_VU_" + suffix + "__GROUP.png");
-    const auto needle = loadFairchildArtwork("vu/AGUJA/aguja_" + suffix + ".png");
     const auto cover = loadFairchildArtwork("vu/TAPA_vU/tapa_Vu_" + suffix + ".png");
 
-    if (fondo.isValid() && dial.isValid() && needle.isValid() && cover.isValid())
+    if (fondo.isValid() && dial.isValid() && cover.isValid())
     {
         constexpr float housingWidth = 572.0f;
         constexpr float housingHeight = 597.0f;
@@ -398,8 +397,6 @@ void Fairchild670Editor::MeterView::paint(Graphics& g)
         const int fondoY = leftChannel ? 247 : 1065;
         const int dialX = 320;
         const int dialY = leftChannel ? 303 : 1122;
-        const int needleX = leftChannel ? 319 : 318;
-        const int needleY = leftChannel ? 385 : 1203;
 
         const float scale = std::min(bounds.getWidth() / housingWidth,
                                      bounds.getHeight() / housingHeight);
@@ -416,16 +413,66 @@ void Fairchild670Editor::MeterView::paint(Graphics& g)
         g.drawImage(fondo, destinationFor(fondoX, fondoY, fondo));
         g.drawImage(dial, destinationFor(dialX, dialY, dial));
 
+        // The PSD scale runs from -20 dB at the far left to +3 dB in red
+        // at the far right. At zero gain reduction the needle rests exactly
+        // at the beginning of the red +1 segment, then travels left as GR rises.
+        // Coordinates are taken from the original artwork's red scale and
+        // the lower-right end of the supplied needle layer (the mechanical pivot).
+        const float pivotSourceX = leftChannel ? 481.0f : 482.0f;
+        const float pivotSourceY = leftChannel ? 523.0f : 1343.0f;
+        const float restTipSourceX = 551.0f;
+        const float restTipSourceY = leftChannel ? 332.0f : 1141.0f;
+        const float maxTipSourceX = 320.0f;
+        const float maxTipSourceY = leftChannel ? 415.0f : 1234.0f;
+
+        const Point<float> pivot(originX + (pivotSourceX - housingX) * scale,
+                                 originY + (pivotSourceY - housingY) * scale);
+        const Point<float> restTip(originX + (restTipSourceX - housingX) * scale,
+                                   originY + (restTipSourceY - housingY) * scale);
+        const Point<float> maxTip(originX + (maxTipSourceX - housingX) * scale,
+                                  originY + (maxTipSourceY - housingY) * scale);
+
         const float grDb = jlimit(0.0f, 20.0f, gainReduction.load(std::memory_order_relaxed));
-        const auto needleBounds = destinationFor(needleX, needleY, needle);
-        const float pivotX = needleBounds.getX();
-        const float pivotY = needleBounds.getY();
-        {
-            Graphics::ScopedSaveState save(g);
-            const float sweep = (0.5f - grDb / 20.0f) * 0.9f;
-            g.addTransform(AffineTransform::rotation(sweep, pivotX, pivotY));
-            g.drawImage(needle, needleBounds);
-        }
+        const float amount = grDb / 20.0f;
+        const float restAngle = std::atan2(restTip.y - pivot.y, restTip.x - pivot.x);
+        const float maxAngle = std::atan2(maxTip.y - pivot.y, maxTip.x - pivot.x);
+        const float angle = restAngle + (maxAngle - restAngle) * amount;
+        const float restRadius = pivot.getDistanceFrom(restTip);
+        const float maxRadius = pivot.getDistanceFrom(maxTip);
+        const float needleLength = restRadius + (maxRadius - restRadius) * amount;
+        const Point<float> tip(pivot.x + std::cos(angle) * needleLength,
+                               pivot.y + std::sin(angle) * needleLength);
+        const Point<float> axis = tip - pivot;
+        const Point<float> normal(-axis.y, axis.x);
+        const float normalLength = std::max(0.001f, normal.getDistanceFromOrigin());
+        const Point<float> unitNormal(normal.x / normalLength, normal.y / normalLength);
+        const float halfWidth = std::max(0.65f, 2.0f * scale);
+
+        Path needleShape;
+        needleShape.startNewSubPath(tip);
+        needleShape.lineTo(pivot + unitNormal * halfWidth);
+        needleShape.lineTo(pivot - unitNormal * halfWidth);
+        needleShape.closeSubPath();
+
+        g.setColour(Colour(0x88000000));
+        g.strokePath(needleShape, PathStrokeType(std::max(1.0f, 2.0f * scale)));
+        g.setColour(Colour(0xff171311));
+        g.fillPath(needleShape);
+        g.setColour(Colour(0xffb7a58b));
+        g.drawLine(pivot.x + unitNormal.x * halfWidth * 0.35f,
+                   pivot.y + unitNormal.y * halfWidth * 0.35f,
+                   tip.x, tip.y, std::max(0.45f, 0.7f * scale));
+
+        const float hubRadius = std::max(2.1f, 5.0f * scale);
+        g.setColour(Colour(0xff171311));
+        g.fillEllipse(pivot.x - hubRadius, pivot.y - hubRadius,
+                      hubRadius * 2.0f, hubRadius * 2.0f);
+        g.setColour(Colour(0xffc7b99f));
+        g.drawEllipse(pivot.x - hubRadius, pivot.y - hubRadius,
+                      hubRadius * 2.0f, hubRadius * 2.0f, std::max(0.6f, scale));
+        g.setColour(Colour(0xff5d5143));
+        g.fillEllipse(pivot.x - hubRadius * 0.32f, pivot.y - hubRadius * 0.32f,
+                      hubRadius * 0.64f, hubRadius * 0.64f);
 
         g.drawImage(cover, destinationFor(housingX, housingY, cover));
 
