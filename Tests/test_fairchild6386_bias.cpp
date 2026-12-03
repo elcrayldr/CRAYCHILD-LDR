@@ -4,7 +4,7 @@
 using namespace f670;
 
 static int failures = 0;
-#define CHECK(c, m) do { if (!(c)) { std::printf("FAIL: %s\\n", m); ++failures; } else std::printf("ok: %s\\n", m); } while (0)
+#define CHECK(c, m) do { if (!(c)) { std::printf("FAIL: %s\n", m); ++failures; } else std::printf("ok: %s\n", m); } while (0)
 
 int main()
 {
@@ -47,6 +47,6 @@ int main()
     CHECK(!Fairchild6386BankBiasSolver::solve(invalid).converged,
           "grid voltage outside the GE data domain is rejected");
 
-    std::printf("%d failure(s)\\n", failures);
+    std::printf("%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }
