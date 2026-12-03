@@ -48,6 +48,7 @@ private:
     juce::ToggleButton powerButton;
     juce::ToggleButton linkButton;
     bool syncingLinkedControls = false;
+    bool lastAppliedLinkState = false;
 
     MeterView meterLeft;
     MeterView meterRight;
