@@ -19,6 +19,9 @@ public:
         fs = std::isfinite(sampleRate) && sampleRate > 0.0 ? sampleRate : 48000.0;
         cal = c; dt = 1.0 / fs;
         controlSmooth = 1.0 - std::exp (-1.0 / (0.005 * fs)); // 5 ms one-pole smoothing for front-panel gain/threshold
+        grMeterAttack = 1.0 - std::exp(-1.0 / (0.010 * fs));
+        grMeterRelease = 1.0 - std::exp(-1.0 / (0.120 * fs));
+        grMeterDb = 0.0;
         netGainSmoothed = netGainLin;
         kSmoothed = k;
         zeroBiasSmoothed = zeroBiasOffset = 0.0;
@@ -36,7 +39,7 @@ public:
         const double ac = std::isfinite(acThr0to10) ? std::clamp(acThr0to10, 0.0, 10.0) : 0.0;
         k = cal.k * ac / 10.0; // linear taper INFERRED (R115A/B lin)
         const int safePos = std::clamp(timePos1to6, 1, 6);
-        if (safePos != pos) { pos = safePos; net.setPosition(pos); }
+        if (safePos != pos) { pos = safePos; net.setPosition(pos); net.reset(net.voltage()); }
     }
 
     void setZeroBiasPosition(double position) {
@@ -57,17 +60,24 @@ public:
         const size_t i = static_cast<size_t>(idx);
         const double f = idx - static_cast<double>(i);
         gainLin = gainTab[i] * (1.0 - f) + gainTab[i + 1] * f; // applied next sample (loop delay of one sample)
+        const double targetGrDb = std::clamp(-20.0 * std::log10(std::max(gainLin, 1e-9)), 0.0, 80.0);
+        const double grCoeff = targetGrDb > grMeterDb ? grMeterAttack : grMeterRelease;
+        grMeterDb += grCoeff * (targetGrDb - grMeterDb);
         lastVc = safeVc;
         return std::isfinite(y) ? y : 0.0;
     }
 
     double controlVoltage() const { return lastVc; }
+    // Actual applied gain reduction for diagnostics/tests (not smoothed).
     double grDbNow() const { return -20.0 * std::log10(std::max(gainLin, 1e-9)); }
+    // Ballistic meter value: 10 ms attack / 120 ms release, in dB.
+    double grDbMeter() const { return grMeterDb; }
     static constexpr int kStepMax = kInputGainSteps - 1;
 
 private:
     double fs = 48000.0, dt = 1.0 / 48000.0, vmax = 160.0, dv = 0.125;
     double k = 0.0, kSmoothed = 0.0, controlSmooth = 1.0;
+    double grMeterAttack = 1.0, grMeterRelease = 1.0, grMeterDb = 0.0;
     double zeroBiasOffset = 0.0, zeroBiasSmoothed = 0.0;
     double vOut27 = 24.5, gainLin = 1.0, netGainLin = 1.0, netGainSmoothed = 1.0, lastVc = 0.0;
     Calibration cal; int pos = 3; TimingNetwork net; std::vector<double> gainTab;
