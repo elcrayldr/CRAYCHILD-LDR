@@ -378,247 +378,70 @@ void Fairchild670Editor::HardwareLookAndFeel::drawToggleButton(Graphics& g, Togg
 
 void Fairchild670Editor::MeterView::paint(Graphics& g)
 {
-    auto bounds = getLocalBounds().toFloat().reduced(1.0f);
-
-    // Rebuild each meter from the original PSD layers: recessed dial, original
-    // scale artwork, live needle, then the transparent front bezel.
-    const auto suffix = leftChannel ? String("L") : String("R");
-    const auto fondo = loadFairchildArtwork("vu/FONDO_VU/fondo_vu_" + suffix + ".png");
-    const auto dial = loadFairchildArtwork("vu/DIBUJO_VU_" + suffix + "__GROUP.png");
-    const auto cover = loadFairchildArtwork("vu/TAPA_vU/tapa_Vu_" + suffix + ".png");
-
-    if (fondo.isValid() && dial.isValid() && cover.isValid())
-    {
-        constexpr float housingWidth = 602.0f;
-        constexpr float housingHeight = 627.0f;
-        const int housingX = 196;
-        const int housingY = leftChannel ? 124 : 942;
-        const int fondoX = leftChannel ? 311 : 262;
-        const int fondoY = leftChannel ? 247 : 1065;
-        const int dialX = 320;
-        const int dialY = leftChannel ? 303 : 1122;
-
-        const float scale = std::min(bounds.getWidth() / housingWidth,
-                                     bounds.getHeight() / housingHeight);
-        const float originX = bounds.getX() + (bounds.getWidth() - housingWidth * scale) * 0.5f;
-        const float originY = bounds.getY() + (bounds.getHeight() - housingHeight * scale) * 0.5f;
-
-        auto destinationFor = [=](int sourceX, int sourceY, const Image& image)
-        {
-            return Rectangle<float>(originX + (sourceX - housingX) * scale,
-                                     originY + (sourceY - housingY) * scale,
-                                     image.getWidth() * scale, image.getHeight() * scale);
-        };
-
-        g.drawImage(fondo, destinationFor(fondoX, fondoY, fondo));
-        g.drawImage(dial, destinationFor(dialX, dialY, dial));
-
-        // The PSD scale runs from -20 dB at the far left to +3 dB in red
-        // at the far right. At zero gain reduction the needle rests exactly
-        // at the beginning of the red +1 segment, then travels left as GR rises.
-        // Coordinates are taken from the original artwork's red scale and
-        // the lower-right end of the supplied needle layer (the mechanical pivot).
-        const float pivotSourceX = leftChannel ? 481.0f : 482.0f;
-        const float pivotSourceY = leftChannel ? 523.0f : 1343.0f;
-        const float restTipSourceX = 551.0f;
-        const float restTipSourceY = leftChannel ? 332.0f : 1141.0f;
-        const float maxTipSourceX = 320.0f;
-        const float maxTipSourceY = leftChannel ? 391.0f : 1210.0f;
-
-        const Point<float> pivot(originX + (pivotSourceX - housingX) * scale,
-                                 originY + (pivotSourceY - housingY) * scale);
-        const Point<float> restTip(originX + (restTipSourceX - housingX) * scale,
-                                   originY + (restTipSourceY - housingY) * scale);
-        const Point<float> maxTip(originX + (maxTipSourceX - housingX) * scale,
-                                  originY + (maxTipSourceY - housingY) * scale);
-
-        const float grDb = jlimit(0.0f, 20.0f, gainReduction.load(std::memory_order_relaxed));
-        const float restAngle = std::atan2(restTip.y - pivot.y, restTip.x - pivot.x);
-        const float maxAngle = std::atan2(maxTip.y - pivot.y, maxTip.x - pivot.x);
-
-        // Follow the printed non-linear scale instead of sweeping linearly:
-        // 0 GR -> +1/red start; 1 -> 0; 2 -> -1; 3 -> -2; 4 -> -3;
-        // 5 -> -5; 7 -> -7; 10 -> -10; 20 -> -20.
-        static constexpr float grMarks[] = { 0.0f, 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 7.0f, 10.0f, 20.0f };
-        static constexpr float angleMarksDeg[] = { -69.8725f, -71.8f, -79.3f, -84.1f,
-                                                    -93.1f, -105.9f, -116.3f, -133.5f, -140.7f };
-        const float angleOffset = restAngle - degreesToRadians(angleMarksDeg[0]);
-        float angle = restAngle;
-        for (int i = 0; i < 8; ++i)
-        {
-            if (grDb <= grMarks[i + 1])
-            {
-                const float segment = (grDb - grMarks[i]) / (grMarks[i + 1] - grMarks[i]);
-                const float a0 = degreesToRadians(angleMarksDeg[i]) + angleOffset;
-                const float a1 = degreesToRadians(angleMarksDeg[i + 1]) + angleOffset;
-                angle = a0 + (a1 - a0) * segment;
-                break;
-            }
-        }
-        if (grDb >= 20.0f)
-            angle = maxAngle;
-
-        const float restRadius = pivot.getDistanceFrom(restTip);
-        const float maxRadius = pivot.getDistanceFrom(maxTip);
-        const float angularSpan = maxAngle - restAngle;
-        const float amount = std::abs(angularSpan) > 0.0001f
-                           ? jlimit(0.0f, 1.0f, (angle - restAngle) / angularSpan)
-                           : 0.0f;
-        const float needleLength = restRadius + (maxRadius - restRadius) * amount;
-        const Point<float> tip(pivot.x + std::cos(angle) * needleLength,
-                               pivot.y + std::sin(angle) * needleLength);
-        const Point<float> axis = tip - pivot;
-        const Point<float> normal(-axis.y, axis.x);
-        const float normalLength = std::max(0.001f, normal.getDistanceFromOrigin());
-        const Point<float> unitNormal(normal.x / normalLength, normal.y / normalLength);
-        const float halfWidth = std::max(0.65f, 2.0f * scale);
-
-        Path needleShape;
-        needleShape.startNewSubPath(tip);
-        needleShape.lineTo(pivot + unitNormal * halfWidth);
-        needleShape.lineTo(pivot - unitNormal * halfWidth);
-        needleShape.closeSubPath();
-
-        g.setColour(Colour(0x88000000));
-        g.strokePath(needleShape, PathStrokeType(std::max(1.0f, 2.0f * scale)));
-        g.setColour(Colour(0xff171311));
-        g.fillPath(needleShape);
-        g.setColour(Colour(0xffb7a58b));
-        g.drawLine(pivot.x + unitNormal.x * halfWidth * 0.35f,
-                   pivot.y + unitNormal.y * halfWidth * 0.35f,
-                   tip.x, tip.y, std::max(0.45f, 0.7f * scale));
-
-        const float hubRadius = std::max(2.1f, 5.0f * scale);
-        g.setColour(Colour(0xff171311));
-        g.fillEllipse(pivot.x - hubRadius, pivot.y - hubRadius,
-                      hubRadius * 2.0f, hubRadius * 2.0f);
-        g.setColour(Colour(0xffc7b99f));
-        g.drawEllipse(pivot.x - hubRadius, pivot.y - hubRadius,
-                      hubRadius * 2.0f, hubRadius * 2.0f, std::max(0.6f, scale));
-        g.setColour(Colour(0xff5d5143));
-        g.fillEllipse(pivot.x - hubRadius * 0.32f, pivot.y - hubRadius * 0.32f,
-                      hubRadius * 0.64f, hubRadius * 0.64f);
-
-        g.drawImage(cover, destinationFor(housingX, housingY, cover));
-
-        // Numeric GR remains explicit because the PSD's factory meter scale is
-        // not yet calibrated to the modeled plate-current transfer.
-        g.setColour(Colour(0xfff0e2c6));
-        g.setFont(Font(std::max(8.0f, 12.0f * scale), Font::bold));
-        g.drawFittedText("GR " + String(grDb, 1) + " dB",
-                         Rectangle<int>(roundToInt(originX + 105.0f * scale),
-                                        roundToInt(originY + 520.0f * scale),
-                                        roundToInt(360.0f * scale),
-                                        roundToInt(30.0f * scale)),
-                         Justification::centred, 1);
-        return;
-    }
-
-    g.setColour(Colour(0xff050607));
-    g.fillRoundedRectangle(bounds.translated(0.0f, 3.0f), 5.0f);
-
-    ColourGradient housing(Colour(0xff4a4e4e), bounds.getX(), bounds.getY(),
-                           Colour(0xff090b0c), bounds.getRight(), bounds.getBottom(), false);
-    g.setGradientFill(housing);
-    g.fillRoundedRectangle(bounds, 5.0f);
-    g.setColour(Colour(0xffb7b4a9));
-    g.drawRoundedRectangle(bounds, 5.0f, 1.4f);
-
-    // Original-style cream meter face, black scale and mechanical needle.
-    const float meterScale = bounds.getHeight() / 156.0f;
-    auto face = bounds.reduced(10.0f, 9.0f);
-    ColourGradient paper(Colour(0xffffe6a3), face.getX(), face.getY(),
-                         Colour(0xffb77a35), face.getRight(), face.getBottom(), false);
-    paper.addColour(0.42, Colour(0xffffd17a));
-    g.setGradientFill(paper);
-    g.fillRoundedRectangle(face, 2.0f);
-    // Restrained amber backlight halo, contained within the meter window.
-    g.setColour(Colour(0x24ffad42));
-    g.fillRoundedRectangle(face.reduced(2.0f), 2.0f);
-    g.setColour(Colour(0xff4b4438));
-    g.drawRoundedRectangle(face, 2.0f, 0.9f);
-
-    const float cx = face.getCentreX();
-    const float cy = face.getBottom() - 24.0f;
-    const float radius = std::min(face.getWidth() * 0.43f, face.getHeight() * 0.73f);
-    const float start = MathConstants<float>::pi * (200.0f / 180.0f);
-    const float finish = MathConstants<float>::pi * (340.0f / 180.0f);
-
-    Path scaleArc;
-    for (int i = 0; i <= 64; ++i)
-    {
-        const float t = float(i) / 64.0f;
-        const float angle = start + (finish - start) * t;
-        const Point<float> p(cx + std::cos(angle) * radius,
-                             cy + std::sin(angle) * radius * 0.82f);
-        if (i == 0) scaleArc.startNewSubPath(p); else scaleArc.lineTo(p);
-    }
-    g.setColour(Colour(0xff28251f));
-    g.strokePath(scaleArc, PathStrokeType(1.3f));
-
-    // Fine graduation marks; no invented VU/dB scale is printed because the
-    // original meter movement calibration has not yet been reconstructed.
-    for (int i = 0; i <= 20; ++i)
-    {
-        const float t = float(i) / 20.0f;
-        const float angle = start + (finish - start) * t;
-        const bool major = (i % 5) == 0;
-        const float rOuter = radius - 1.0f;
-        const float rInner = radius - (major ? 11.0f : 6.0f);
-        g.setColour(Colour(0xff28251f));
-        g.drawLine(cx + std::cos(angle) * rOuter,
-                   cy + std::sin(angle) * rOuter * 0.82f,
-                   cx + std::cos(angle) * rInner,
-                   cy + std::sin(angle) * rInner * 0.82f,
-                   major ? 1.35f : 0.7f);
-        if (major)
-        {
-            // The needle rests at the right stop at 0 dB GR and moves left
-            // as reduction increases, so the printed scale must run 20 -> 0.
-            const int db = 20 - i;
-            const float labelRadius = radius - 22.0f;
-            const int tx = roundToInt(cx + std::cos(angle) * labelRadius - 7.0f);
-            const int ty = roundToInt(cy + std::sin(angle) * labelRadius * 0.82f - 5.0f);
-            g.setFont(Font(7.0f * meterScale, Font::bold));
-            g.drawText(String(db), tx, ty, 14, 10, Justification::centred, false);
-        }
-    }
-
+    // The full faceplate already contains the original VU housing, cream dial,
+    // printed scale and glass. Draw ONLY the live GR needle here; redrawing
+    // the static PSD layers created the obvious doubled-meter appearance.
+    const auto bounds = getLocalBounds().toFloat();
+    if (bounds.isEmpty()) return;
+    constexpr float sourceW = 602.0f, sourceH = 627.0f;
+    const float sx = bounds.getWidth() / sourceW;
+    const float sy = bounds.getHeight() / sourceH;
+    const float scale = std::min(sx, sy);
+    const float ox = bounds.getX() + (bounds.getWidth() - sourceW * scale) * 0.5f;
+    const float oy = bounds.getY() + (bounds.getHeight() - sourceH * scale) * 0.5f;
+    const float pivotSourceX = leftChannel ? 481.0f - 196.0f : 482.0f - 196.0f;
+    const float pivotSourceY = leftChannel ? 523.0f - 124.0f : 1343.0f - 942.0f;
+    const float restTipSourceX = 551.0f - 196.0f;
+    const float restTipSourceY = leftChannel ? 332.0f - 124.0f : 1141.0f - 942.0f;
+    const float maxTipSourceX = 320.0f - 196.0f;
+    const float maxTipSourceY = leftChannel ? 391.0f - 124.0f : 1210.0f - 942.0f;
+    const Point<float> pivot(ox + pivotSourceX * scale, oy + pivotSourceY * scale);
+    const Point<float> restTip(ox + restTipSourceX * scale, oy + restTipSourceY * scale);
+    const Point<float> maxTip(ox + maxTipSourceX * scale, oy + maxTipSourceY * scale);
     const float grDb = jlimit(0.0f, 20.0f, gainReduction.load(std::memory_order_relaxed));
-    // 0 dB GR at the right stop; increasing reduction sweeps the needle left.
-    const float t = 1.0f - grDb / 20.0f;
-    const float needleAngle = start + (finish - start) * t;
-    g.setColour(Colour(0xff24201b));
-    g.drawLine(cx + 1.0f, cy + 1.0f,
-               cx + std::cos(needleAngle) * radius * 0.88f,
-               cy + std::sin(needleAngle) * radius * 0.72f, 2.0f);
-    g.setColour(Colour(0xffa52f24));
-    g.fillEllipse(cx - 3.2f, cy - 3.2f, 6.4f, 6.4f);
-    g.setColour(Colour(0xffeee0c2));
-    g.drawEllipse(cx - 3.2f, cy - 3.2f, 6.4f, 6.4f, 0.8f);
-
-    g.setColour(Colour(0xff51483a));
-    g.setFont(Font(7.5f * meterScale, Font::bold));
-    g.drawFittedText("CRAY LDR",
-                     Rectangle<int>((int)face.getX() + 4, (int)face.getY() + 4,
-                                    (int)face.getWidth() - 8, 11),
-                     Justification::centred, 1);
-    g.setColour(Colour(0xff8f2d20));
-    g.setFont(Font(10.0f * meterScale, Font::bold));
-    g.drawFittedText("GR " + String(grDb, 1) + " dB",
-                     Rectangle<int>((int)face.getX() + 4, (int)face.getY() + 17,
-                                    (int)face.getWidth() - 8, 14),
-                     Justification::centred, 1);
-
-    // Keep the original three-position meter selector visibly functional while
-    // the primary needle remains dedicated to the user's requested GR display.
-    const String meterMode = selector == 0 ? "BAL A" : selector == 1 ? "ZERO" : "BAL B";
-    g.setColour(Colour(0xff51483a));
-    g.setFont(Font(6.5f * meterScale, Font::bold));
-    g.drawFittedText("METER " + meterMode,
-                     Rectangle<int>((int)face.getX() + 4, (int)face.getBottom() - 13,
-                                    (int)face.getWidth() - 8, 10),
-                     Justification::centred, 1);
+    const float restAngle = std::atan2(restTip.y - pivot.y, restTip.x - pivot.x);
+    const float maxAngle = std::atan2(maxTip.y - pivot.y, maxTip.x - pivot.x);
+    static constexpr float grMarks[] = { 0.0f, 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 7.0f, 10.0f, 20.0f };
+    static constexpr float angleMarksDeg[] = { -69.8725f, -71.8f, -79.3f, -84.1f, -93.1f, -105.9f, -116.3f, -133.5f, -140.7f };
+    const float angleOffset = restAngle - degreesToRadians(angleMarksDeg[0]);
+    float angle = restAngle;
+    for (int i = 0; i < 8; ++i)
+    {
+        if (grDb <= grMarks[i + 1])
+        {
+            const float t = (grDb - grMarks[i]) / (grMarks[i + 1] - grMarks[i]);
+            angle = degreesToRadians(angleMarksDeg[i]) + angleOffset;
+            angle += (degreesToRadians(angleMarksDeg[i + 1]) - degreesToRadians(angleMarksDeg[i])) * t;
+            break;
+        }
+    }
+    if (grDb >= 20.0f) angle = maxAngle;
+    const float radius = pivot.getDistanceFrom(restTip);
+    const float tipRadius = radius + (pivot.getDistanceFrom(maxTip) - radius) *
+        jlimit(0.0f, 1.0f, std::abs((angle - restAngle) / (maxAngle - restAngle)));
+    const Point<float> tip(pivot.x + std::cos(angle) * tipRadius, pivot.y + std::sin(angle) * tipRadius);
+    const Point<float> axis = tip - pivot;
+    const Point<float> normal(-axis.y, axis.x);
+    const float n = std::max(0.001f, normal.getDistanceFromOrigin());
+    const Point<float> unitNormal(normal.x / n, normal.y / n);
+    const float halfWidth = std::max(0.65f, 2.0f * scale);
+    Path needle;
+    needle.startNewSubPath(tip);
+    needle.lineTo(pivot + unitNormal * halfWidth);
+    needle.lineTo(pivot - unitNormal * halfWidth);
+    needle.closeSubPath();
+    g.setColour(Colour(0x88000000));
+    g.strokePath(needle, PathStrokeType(std::max(1.0f, 2.0f * scale)));
+    g.setColour(Colour(0xff171311));
+    g.fillPath(needle);
+    g.setColour(Colour(0xffb7a58b));
+    g.drawLine(pivot.x + unitNormal.x * halfWidth * 0.35f, pivot.y + unitNormal.y * halfWidth * 0.35f,
+               tip.x, tip.y, std::max(0.45f, 0.7f * scale));
+    const float hub = std::max(2.1f, 5.0f * scale);
+    g.setColour(Colour(0xff171311));
+    g.fillEllipse(pivot.x - hub, pivot.y - hub, hub * 2.0f, hub * 2.0f);
+    g.setColour(Colour(0xffc7b99f));
+    g.drawEllipse(pivot.x - hub, pivot.y - hub, hub * 2.0f, hub * 2.0f, std::max(0.6f, scale));
 }
 
 Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
