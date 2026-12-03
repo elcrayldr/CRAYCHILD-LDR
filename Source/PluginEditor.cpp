@@ -389,10 +389,10 @@ void Fairchild670Editor::MeterView::paint(Graphics& g)
 
     if (fondo.isValid() && dial.isValid() && cover.isValid())
     {
-        constexpr float housingWidth = 572.0f;
-        constexpr float housingHeight = 597.0f;
-        const int housingX = 211;
-        const int housingY = leftChannel ? 139 : 957;
+        constexpr float housingWidth = 602.0f;
+        constexpr float housingHeight = 627.0f;
+        const int housingX = 196;
+        const int housingY = leftChannel ? 124 : 942;
         const int fondoX = leftChannel ? 311 : 262;
         const int fondoY = leftChannel ? 247 : 1065;
         const int dialX = 320;
@@ -624,9 +624,10 @@ void Fairchild670Editor::MeterView::paint(Graphics& g)
 Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
     : AudioProcessorEditor(&p), processor(p), meterLeft(p.meterL, p.gainReductionL, true), meterRight(p.meterR, p.gainReductionR, false)
 {
-    setSize(1200, 640);
+    setSize(1200, 673);
     setResizable(true, true);
-    setResizeLimits(960, 512, 1800, 960);
+    setResizeLimits(960, 539, 1800, 1010);
+    getConstrainer()->setFixedAspectRatio(1200.0 / 673.0);
 
     auto setupDial = [this](Slider& s, double min, double max, double step, double initial)
     {
@@ -772,40 +773,37 @@ void Fairchild670Editor::paint(Graphics& g)
     const auto background = loadCraychildBackground();
     if (background.isValid())
     {
-        g.drawImage(background, juce::Rectangle<float>(0.0f, 0.0f, 1200.0f, 640.0f));
+        g.drawImage(background, juce::Rectangle<float>(0.0f, 0.0f, 1200.0f, 673.0f));
     }
 }
 void Fairchild670Editor::resized()
 {
-    const float scale = std::min(getWidth() / 1200.0f, getHeight() / 640.0f);
+    const float scale = std::min(getWidth() / 1200.0f, getHeight() / 673.0f);
     const float ox = (getWidth() - 1200.0f * scale) * 0.5f;
-    const float oy = (getHeight() - 640.0f * scale) * 0.5f;
-    auto place = [scale, ox, oy](Component& c, int x, int y, int w, int h)
+    const float oy = (getHeight() - 673.0f * scale) * 0.5f;
+    auto place = [scale, ox, oy](Component& component, float x, float y, float w, float h)
     {
-        c.setBounds(roundToInt(ox + x * scale), roundToInt(oy + y * scale),
-                    roundToInt(w * scale), roundToInt(h * scale));
+        component.setBounds(roundToInt(ox + x * scale), roundToInt(oy + y * scale),
+                            roundToInt(w * scale), roundToInt(h * scale));
     };
-
-    place(powerButton, 48, 35, 185, 95);
-    place(meterLeft, 42, 118, 190, 198);
-    place(meterRight, 42, 354, 190, 198);
-
-    place(meterSelL, 255, 145, 135, 88);
-    place(zeroTrimL, 265, 247, 50, 38);
-    place(balanceTrimL, 327, 247, 50, 38);
-    place(inputGainL, 405, 145, 135, 120);
-    place(thresholdL, 555, 145, 135, 120);
-    place(timeConstantL, 705, 145, 135, 120);
-
-    place(meterSelR, 255, 367, 135, 88);
-    place(balanceTrimR, 327, 469, 50, 38);
-    place(zeroTrimR, 265, 469, 50, 38);
-    place(inputGainR, 405, 367, 135, 120);
-    place(thresholdR, 555, 367, 135, 120);
-    place(timeConstantR, 705, 367, 135, 120);
-
-    place(modeSelector, 950, 250, 145, 145);
-    place(linkButton, 950, 410, 145, 110);
+    constexpr float k = 0.4f; // 3000 x 1683 PSD -> 1200 x 673 editor
+    place(powerButton, 260*k, 717*k, 462*k, 258*k);
+    place(meterLeft, 196*k, 124*k, 602*k, 627*k);
+    place(meterRight, 196*k, 942*k, 602*k, 627*k);
+    place(meterSelL, 826*k, 221*k, 333*k, 448*k);
+    place(zeroTrimL, 820*k, 570*k, 42*k, 42*k);
+    place(balanceTrimL, 1050*k, 570*k, 42*k, 42*k);
+    place(inputGainL, 1145*k, 218*k, 434*k, 436*k);
+    place(thresholdL, 1579*k, 217*k, 435*k, 436*k);
+    place(timeConstantL, 2530*k, 177*k, 272*k, 316*k);
+    place(meterSelR, 826*k, 1043*k, 333*k, 455*k);
+    place(balanceTrimR, 1050*k, 1388*k, 42*k, 42*k);
+    place(zeroTrimR, 820*k, 1388*k, 42*k, 42*k);
+    place(inputGainR, 1145*k, 1036*k, 435*k, 438*k);
+    place(thresholdR, 1577*k, 1035*k, 435*k, 437*k);
+    place(timeConstantR, 2530*k, 999*k, 273*k, 315*k);
+    place(modeSelector, 2413*k, 707*k, 294*k, 287*k);
+    linkButton.setVisible(false); // The original faceplate has one central mode/link selector.
 }
 
 void Fairchild670Editor::timerCallback()
