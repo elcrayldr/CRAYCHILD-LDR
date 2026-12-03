@@ -1,5 +1,5 @@
 name: Windows x64 build and DSP regression
-# GUI artwork alignment regression: build exact alpha-bound overlays and live GR needle.
+# GUI artwork alignment regression: verify the latest PSD-coordinate and meter-layer changes.
 on:
   push:
     branches:
