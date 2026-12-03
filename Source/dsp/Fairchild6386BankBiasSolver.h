@@ -93,6 +93,7 @@ public:
         out.sectionPlateDissipationWatts = out.plateVolts * out.sectionCurrentAmps;
         out.insidePublishedRatings = out.converged
             && out.plateVolts >= 0.0
+            && out.plateVolts <= Tube6386GE::maxPlateVoltage
             && out.sectionCurrentAmps <= 0.018
             && out.sectionPlateDissipationWatts <= 1.5;
         return out;
