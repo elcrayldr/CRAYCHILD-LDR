@@ -125,166 +125,138 @@ using namespace juce;
 void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int x, int y, int w, int h,
                                                                float proportion, float start, float end, Slider& slider)
 {
-    const float cx = x + w * 0.5f, cy = y + h * 0.48f;
-    const float radius = std::min(w, h) * (slider.getName().startsWith("TIME_CONSTANT") ? 0.27f : 0.36f);
-    const float referenceHeight = slider.getName().startsWith("METERING_SELECTOR") ? 88.0f
-                                : slider.getName() == "MODE_SELECTOR" ? 145.0f
-                                : radius < 25.0f ? 38.0f : 120.0f;
-    const float fontScale = h / referenceHeight;
+    const auto name = slider.getName();
+    const float cx = x + w * 0.5f, cy = y + h * 0.5f;
+    const float radius = std::min(w, h) * 0.36f;
     const float angle = start + proportion * (end - start);
 
-    // Render the actual PSD-exported mechanical artwork for the main channel
-    // controls. The original white index is rotated with the current parameter.
+    // The background PNG already contains the engraved scales. The exported
+    // knob PNGs are full-panel PSD layers cropped to their exact alpha bounds.
+    // Draw them at 1:1 scale against those bounds and rotate around the actual
+    // white centre of the printed hub, not around the component rectangle.
     const auto artworkName = artworkForControl(slider);
     if (artworkName.isNotEmpty())
     {
         const auto artwork = loadFairchildArtwork(artworkName);
         if (artwork.isValid())
         {
-            const float fit = 0.90f * std::min(w / static_cast<float>(artwork.getWidth()),
-                                                h / static_cast<float>(artwork.getHeight()));
-            const float drawW = artwork.getWidth() * fit;
-            const float drawH = artwork.getHeight() * fit;
-            const Rectangle<float> destination(cx - drawW * 0.5f, cy - drawH * 0.5f, drawW, drawH);
-            const bool isMeterSelector = slider.getName().startsWith("METERING_SELECTOR");
-            const float rotation = isMeterSelector ? (proportion - 0.5f) * 0.85f
-                                                   : (proportion - 0.5f) * 4.45f;
+            float pivotX = w * 0.5f, pivotY = h * 0.5f;
+            float rotation = 0.0f;
+
+            if (name == "INPUT_GAIN_L")      { pivotX = w * (214.0f / 434.0f); pivotY = h * (201.0f / 436.0f); }
+            if (name == "INPUT_GAIN_R")      { pivotX = w * (215.0f / 435.0f); pivotY = h * (203.0f / 438.0f); }
+            if (name == "THRESHOLD_L")       { pivotX = w * (212.0f / 435.0f); pivotY = h * (202.0f / 436.0f); }
+            if (name == "THRESHOLD_R")       { pivotX = w * (213.0f / 435.0f); pivotY = h * (203.0f / 437.0f); }
+            if (name == "TIME_CONSTANT_L")  { pivotX = w * (132.0f / 272.0f); pivotY = h * (140.0f / 316.0f); }
+            if (name == "TIME_CONSTANT_R")  { pivotX = w * (133.0f / 273.0f); pivotY = h * (130.0f / 315.0f); }
+            if (name == "METERING_SELECTOR_L) { pivotX = w * (162.0f / 333.0f); pivotY = h * (199.0f / 448.0f); }
+            if (name == "METERING_SELECTOR_R) { pivotX = w * (164.0f / 333.0f); pivotY = h * (197.0f / 455.0f); }
+
+            if (name.startsWith("INPUT_GAIN"))
+            {
+                // Printed scale: 0 at lower-right, 10 at 12 o'clock, 20 lower-left.
+                // Angles are measured from the actual numeral/tick positions in fondo_craychild.png.
+                static constexpr float marks[] = { 50.0f, 30.0f, 0.0f, -30.0f, -60.0f, -90.0f,
+                                                    -120.0f, -150.0f, -180.0f, -205.0f, -230.0f };
+                const float v = jlimit(0.0f, 20.0f, static_cast<float>(slider.getValue())) * 0.5f;
+                const int i = jlimit(0, 9, static_cast<int>(std::floor(v)));
+                const float t = v - static_cast<float>(i);
+                const float pointerAngle = marks[i] + (marks[i + 1] - marks[i]) * t;
+                rotation = degreesToRadians(pointerAngle + 90.0f); // PSD pointer rests at -90 degrees.
+            }
+            else if (name.startsWith("THRESHOLD"))
+            {
+                // Printed scale: 0 lower-left -> 5 top -> 10 lower-right.
+                static constexpr float marks[] = { 135.0f, 150.0f, 165.0f, 195.0f, 225.0f, 270.0f,
+                                                    300.0f, 330.0f, 360.0f, 390.0f, 420.0f };
+                const float v = jlimit(0.0f, 10.0f, static_cast<float>(slider.getValue()));
+                const int i = jlimit(0, 9, static_cast<int>(std::floor(v)));
+                const float t = v - static_cast<float>(i);
+                const float pointerAngle = marks[i] + (marks[i + 1] - marks[i]) * t;
+                rotation = degreesToRadians(pointerAngle + 90.0f);
+            }
+            else if (name.startsWith("TIME_CONSTANT"))
+            {
+                // Six actual engraved positions 1..6; the artwork pointer starts at -60 degrees.
+                static constexpr float positions[] = { 200.0f, 230.0f, 270.0f, 300.0f, 330.0f, 355.0f };
+                const int index = jlimit(0, 5, roundToInt(slider.getValue()));
+                rotation = degreesToRadians(positions[index] + 60.0f);
+            }
+            else if (name.startsWith("METERING_SELECTOR"))
+            {
+                // BAL / ZERO / BAL. ZERO is the artwork's unrotated 12 o'clock position.
+                static constexpr float positions[] = { 210.0f, 270.0f, 330.0f };
+                const int index = jlimit(0, 2, roundToInt(slider.getValue()));
+                rotation = degreesToRadians(positions[index] + 90.0f);
+            }
+
             Graphics::ScopedSaveState save(g);
-            g.addTransform(AffineTransform::rotation(rotation, cx, cy));
-            g.drawImage(artwork, destination);
+            g.addTransform(AffineTransform::rotation(rotation, x + pivotX, y + pivotY));
+            g.drawImage(artwork, Rectangle<float>(static_cast<float>(x), static_cast<float>(y),
+                                                   static_cast<float>(w), static_cast<float>(h)));
             return;
         }
     }
 
-    // The original BAL / ZERO / BAL selector is a three-position rotary switch,
-    // visually distinct from the continuously variable audio controls.
-    if (slider.getName().startsWith("METERING_SELECTOR"))
+    // Remaining controls retain their existing drawing path until their own
+    // original PSD layers and indexed switch states are wired.
+    const float referenceHeight = name == "MODE_SELECTOR" ? 145.0f
+                                : radius < 25.0f ? 38.0f : 120.0f;
+    const float fontScale = h / referenceHeight;
+
+    if (name.startsWith("METERING_SELECTOR"))
     {
         const float r = std::min(w, h) * 0.25f;
-        const float sx = x + w * 0.5f, sy = y + h * 0.48f;
         g.setColour(Colour(0xff080a0b));
-        g.fillEllipse(sx - r - 3.0f, sy - r + 2.0f, (r + 3.0f) * 2.0f, (r + 3.0f) * 2.0f);
-        ColourGradient shell(Colour(0xff4b5051), sx-r, sy-r, Colour(0xff080a0b), sx+r, sy+r, false);
+        g.fillEllipse(cx-r-3.0f, cy-r+2.0f, (r+3.0f)*2.0f, (r+3.0f)*2.0f);
+        ColourGradient shell(Colour(0xff4b5051), cx-r, cy-r, Colour(0xff080a0b), cx+r, cy+r, false);
         g.setGradientFill(shell);
-        g.fillEllipse(sx-r, sy-r, r*2.0f, r*2.0f);
+        g.fillEllipse(cx-r, cy-r, r*2.0f, r*2.0f);
         g.setColour(Colour(0xffece8dc));
-        g.drawEllipse(sx-r, sy-r, r*2.0f, r*2.0f, 1.2f);
-        for (int i=0;i<3;++i)
-        {
-            const float a = MathConstants<float>::pi * (7.0f / 6.0f + i / 3.0f);
-            const float tx = sx + std::cos(a) * (r + 10.0f);
-            const float ty = sy + std::sin(a) * (r + 10.0f);
-            g.setColour(Colour(0xffded9cb));
-            g.setFont(Font(8.5f * fontScale, Font::bold));
-            g.drawText(i==1 ? "ZERO" : "BAL",
-                       Rectangle<int>(roundToInt(tx-21), roundToInt(ty-6), 42, 12),
-                       Justification::centred, false);
-        }
-        const int selectedPosition = jlimit(0, 2, roundToInt(proportion * 2.0f));
-        const float selected = MathConstants<float>::pi * (7.0f / 6.0f + selectedPosition / 3.0f);
+        g.drawEllipse(cx-r, cy-r, r*2.0f, r*2.0f, 1.2f);
+        const int selected = jlimit(0, 2, roundToInt(proportion * 2.0f));
+        const float selectedAngle = degreesToRadians(210.0f + selected * 60.0f);
         g.setColour(Colour(0xffe0ddd2));
-        g.drawLine(sx, sy, sx + std::cos(selected) * r * 0.72f,
-                   sy + std::sin(selected) * r * 0.72f, 4.0f);
-        g.setColour(Colour(0xfff0eee4));
-        g.fillEllipse(sx-4.0f, sy-4.0f, 8.0f, 8.0f);
+        g.drawLine(cx, cy, cx + std::cos(selectedAngle)*r*0.72f,
+                   cy + std::sin(selectedAngle)*r*0.72f, 4.0f);
         return;
     }
 
-    if (slider.getName() == "MODE_SELECTOR")
+    if (name == "MODE_SELECTOR")
     {
         const float r = std::min(w, h) * 0.22f;
-        const float sx = x + w * 0.5f, sy = y + h * 0.42f;
         g.setColour(Colour(0xff080a0b));
-        g.fillEllipse(sx-r-4.0f, sy-r+3.0f, (r+4.0f)*2.0f, (r+4.0f)*2.0f);
-        ColourGradient base(Colour(0xff4b5051), sx-r, sy-r, Colour(0xff080a0b), sx+r, sy+r, false);
+        g.fillEllipse(cx-r-4.0f, cy-r+3.0f, (r+4.0f)*2.0f, (r+4.0f)*2.0f);
+        ColourGradient base(Colour(0xff4b5051), cx-r, cy-r, Colour(0xff080a0b), cx+r, cy+r, false);
         g.setGradientFill(base);
-        g.fillEllipse(sx-r, sy-r, r*2.0f, r*2.0f);
+        g.fillEllipse(cx-r, cy-r, r*2.0f, r*2.0f);
         g.setColour(Colour(0xffece8dc));
-        g.drawEllipse(sx-r, sy-r, r*2.0f, r*2.0f, 1.2f);
-        const float a = MathConstants<float>::pi * (5.0f / 4.0f + (proportion >= 0.5f ? 1.0f/2.0f : 0.0f));
+        g.drawEllipse(cx-r, cy-r, r*2.0f, r*2.0f, 1.2f);
+        const float a = degreesToRadians(225.0f + (proportion >= 0.5f ? 90.0f : 0.0f));
         g.setColour(Colour(0xffd9d5c9));
-        g.drawLine(sx, sy, sx + std::cos(a)*r*1.25f, sy + std::sin(a)*r*1.25f, 5.0f);
-        g.setColour(Colour(0xffd8d5ca));
-        g.fillEllipse(sx + std::cos(a)*r*1.25f - 5.0f, sy + std::sin(a)*r*1.25f - 5.0f, 10.0f, 10.0f);
-        g.setColour(Colour(0xffded9cb));
-        g.setFont(Font(9.0f * fontScale, Font::bold));
-        g.drawFittedText("LEFT RIGHT", x+1, y+h-20, w/2-2, 14, Justification::centred, 1);
-        g.drawFittedText("LAT VERT", x+w/2, y+h-20, w/2-1, 14, Justification::centred, 1);
+        g.drawLine(cx, cy, cx + std::cos(a)*r*1.25f, cy + std::sin(a)*r*1.25f, 5.0f);
         return;
     }
 
-    // Small BALANCE / ZERO screwdriver trims are drawn as slotted calibration screws.
     if (radius < 25.0f)
     {
         g.setColour(Colour(0x99000000));
-        g.fillEllipse(cx - radius - 1.5f, cy - radius + 1.5f, (radius + 1.5f) * 2.0f, (radius + 1.5f) * 2.0f);
-        ColourGradient screw(Colour(0xffd7d4ca), cx - radius, cy - radius,
-                             Colour(0xff34393a), cx + radius, cy + radius, false);
+        g.fillEllipse(cx-radius-1.5f, cy-radius+1.5f, (radius+1.5f)*2.0f, (radius+1.5f)*2.0f);
+        ColourGradient screw(Colour(0xffd7d4ca), cx-radius, cy-radius,
+                             Colour(0xff34393a), cx+radius, cy+radius, false);
         g.setGradientFill(screw);
-        g.fillEllipse(cx - radius, cy - radius, radius * 2.0f, radius * 2.0f);
+        g.fillEllipse(cx-radius, cy-radius, radius*2.0f, radius*2.0f);
         g.setColour(Colour(0xfff0ede2));
-        g.drawEllipse(cx - radius, cy - radius, radius * 2.0f, radius * 2.0f, 1.0f);
+        g.drawEllipse(cx-radius, cy-radius, radius*2.0f, radius*2.0f, 1.0f);
         g.setColour(Colour(0xff202527));
-        g.drawLine(cx - std::cos(angle) * radius * 0.62f, cy - std::sin(angle) * radius * 0.62f,
-                   cx + std::cos(angle) * radius * 0.62f, cy + std::sin(angle) * radius * 0.62f, 2.8f);
-        g.setColour(Colour(0xffd8d5ca));
-        g.drawLine(cx - std::cos(angle) * radius * 0.55f, cy - std::sin(angle) * radius * 0.55f,
-                   cx + std::cos(angle) * radius * 0.55f, cy + std::sin(angle) * radius * 0.55f, 0.8f);
+        g.drawLine(cx-std::cos(angle)*radius*0.62f, cy-std::sin(angle)*radius*0.62f,
+                   cx+std::cos(angle)*radius*0.62f, cy+std::sin(angle)*radius*0.62f, 2.8f);
         return;
     }
 
-    g.setColour(Colour(0x99000000));
-    g.fillEllipse(cx - radius - 3.0f, cy - radius + 2.0f, (radius + 3.0f) * 2.0f, (radius + 3.0f) * 2.0f);
-
-    ColourGradient body(Colour(0xff555a5c), cx - radius, cy - radius,
-                        Colour(0xff080a0b), cx + radius, cy + radius, false);
-    body.addColour(0.48, Colour(0xff252a2c));
-    g.setGradientFill(body);
-    g.fillEllipse(cx - radius, cy - radius, radius * 2.0f, radius * 2.0f);
-
-    g.setColour(Colour(0xffe6e3d8));
-    g.drawEllipse(cx - radius, cy - radius, radius * 2.0f, radius * 2.0f, 1.4f);
-    g.setColour(Colour(0xff16191b));
-    g.drawEllipse(cx - radius + 4.0f, cy - radius + 4.0f, (radius - 4.0f) * 2.0f, (radius - 4.0f) * 2.0f, 1.0f);
-
-    const bool isTime = slider.getName().startsWith("TIME_CONSTANT");
-    const int tickIntervals = isTime ? 5 : 10;
-    for (int i = 0; i <= tickIntervals; ++i)
-    {
-        const float a = start + (end - start) * (float(i) / float(tickIntervals));
-        const float r1 = radius + 5.0f;
-        const float r2 = radius + 12.0f;
-        g.setColour(Colour(0xffe0d9c8));
-        g.drawLine(cx + std::cos(a) * r1, cy + std::sin(a) * r1,
-                   cx + std::cos(a) * r2, cy + std::sin(a) * r2, 1.5f);
-    }
-
-    // Engraved scale values reproduce the manual's 0-20 / 0-10 / 1-6 markings.
-    const int labels = isTime ? 6 : 11;
-    g.setColour(Colour(0xffd9d4c8));
-    g.setFont(Font(8.5f * fontScale, Font::bold));
-    for (int i = 0; i < labels; ++i)
-    {
-        const float t = float(i) / float(labels - 1);
-        const float a = start + (end - start) * t;
-        const int value = roundToInt(slider.getMinimum() + (slider.getMaximum() - slider.getMinimum()) * t);
-        const String text = isTime ? String(value + 1) : String(value);
-        const float labelRadius = radius + 20.0f;
-        const int tx = roundToInt(cx + std::cos(a) * labelRadius - 10.0f);
-        const int ty = roundToInt(cy + std::sin(a) * labelRadius - 6.0f);
-        g.drawFittedText(text, Rectangle<int>(tx, ty, 20, 12), Justification::centred, 1);
-    }
-
     g.setColour(Colour(0xff111416));
-    g.drawLine(cx, cy, cx + std::cos(angle) * radius * 0.76f,
-               cy + std::sin(angle) * radius * 0.76f, 4.0f);
-    g.setColour(Colour(0xfff0eee4));
-    g.drawLine(cx, cy, cx + std::cos(angle) * radius * 0.76f - 1.0f,
-               cy + std::sin(angle) * radius * 0.76f - 1.0f, 1.2f);
-    g.setColour(Colour(0xff202426));
-    g.fillEllipse(cx - 5.0f, cy - 5.0f, 10.0f, 10.0f);
-    g.setColour(Colour(0xffbfc0b8));
-    g.drawEllipse(cx - 5.0f, cy - 5.0f, 10.0f, 10.0f, 1.0f);
+    g.drawLine(cx, cy, cx + std::cos(angle)*radius*0.76f,
+               cy + std::sin(angle)*radius*0.76f, 4.0f);
 }
 
 void Fairchild670Editor::HardwareLookAndFeel::drawToggleButton(Graphics& g, ToggleButton& b,
