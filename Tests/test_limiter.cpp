@@ -77,6 +77,19 @@ int main() {
     LimiterChannel z; z.prepare(fs); z.setControls(20, 10.0, 6); bool fin = true; for (int n = 0; n < 200000; ++n) { double y = z.process((n / 500) % 2 ? 0.9 : -0.9); if (!std::isfinite(y)) fin = false; }
     CHECK(fin, "finite output under hard square-wave input at maximum drive");
 
+    // Meter ballistics follow real applied GR, with fast attack and slower release.
+    {
+        LimiterChannel meter; meter.prepare(fs); meter.setControls(13, 10.0, 3);
+        const double a = dbm2dig(15.0);
+        for (int n = 0; n < (int)(0.5 * fs); ++n)
+            meter.process(a * std::sin(2.0 * kPi * 1000.0 * n / fs));
+        const double held = meter.grDbMeter();
+        for (int n = 0; n < (int)(0.5 * fs); ++n) meter.process(0.0);
+        const double released = meter.grDbMeter();
+        CHECK(held > 3.0 && std::isfinite(held) && released < held && released < 0.5,
+              "GR meter follows applied compression and returns smoothly to zero after signal stops");
+    }
+
     // Invalid host samples must not poison limiter state or escape as NaN/Inf.
     {
         LimiterChannel invalid;
