@@ -1,5 +1,5 @@
 name: Windows x64 build and DSP regression
-# GUI artwork alignment regression: verify the latest PSD-coordinate and meter-layer changes.
+# GUI artwork alignment regression: validate the full VU composition and live needle overlay.
 on:
   push:
     branches:
