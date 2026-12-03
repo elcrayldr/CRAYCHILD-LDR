@@ -686,6 +686,19 @@ Fairchild670Editor::Fairchild670Editor(Fairchild670Processor& p)
     };
     linkButton.onClick = applyLinkState;
 
+    // Restore the original mechanical DC-threshold and sidechain-filter artwork.
+    // These are intentionally visual overlays until their DSP parameters are exposed.
+    dcThresholdLArtwork.setImage(loadFairchildArtwork("DC_TRESHOLD/dc_treshold_L.png"));
+    dcThresholdRArtwork.setImage(loadFairchildArtwork("DC_TRESHOLD/dc_treshold_R.png"));
+    scFilterLArtwork.setImage(loadFairchildArtwork("SC_FILTER/SC_FILTER_L.png"));
+    scFilterRArtwork.setImage(loadFairchildArtwork("SC_FILTER/SC_FILTER_R.png"));
+    for (auto* artwork : { &dcThresholdLArtwork, &dcThresholdRArtwork, &scFilterLArtwork, &scFilterRArtwork })
+    {
+        artwork->setImagePlacement(RectanglePlacement::stretchToFit);
+        artwork->setInterceptsMouseClicks(false, false);
+        addAndMakeVisible(*artwork);
+    }
+
     auto linkPair = [this](Slider& left, Slider& right)
     {
         auto* leftControl = &left;
@@ -802,6 +815,10 @@ void Fairchild670Editor::resized()
     place(inputGainR, 1145*k, 1036*k, 435*k, 438*k);
     place(thresholdR, 1577*k, 1035*k, 435*k, 437*k);
     place(timeConstantR, 2530*k, 999*k, 273*k, 315*k);
+    place(dcThresholdLArtwork, 2091*k, 177*k, 273*k, 320*k);
+    place(dcThresholdRArtwork, 2091*k, 995*k, 273*k, 318*k);
+    place(scFilterLArtwork, 2290*k, 394*k, 284*k, 296*k);
+    place(scFilterRArtwork, 2299*k, 1215*k, 280*k, 299*k);
     place(modeSelector, 2413*k, 707*k, 294*k, 287*k);
     linkButton.setVisible(false); // The original faceplate has one central mode/link selector.
 }
