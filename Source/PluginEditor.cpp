@@ -763,7 +763,7 @@ void Fairchild670Editor::paint(Graphics& g)
     const auto background = loadCraychildBackground();
     if (background.isValid())
     {
-        g.drawImage(background, juce::Rectangle<float>(0.0f, 0.0f, 1200.0f, 673.0f));
+        g.drawImage(background, getLocalBounds().toFloat());
     }
 }
 void Fairchild670Editor::resized()
@@ -797,7 +797,10 @@ void Fairchild670Editor::resized()
     place(scFilterLArtwork, 2290*k, 394*k, 284*k, 296*k);
     place(scFilterRArtwork, 2299*k, 1215*k, 280*k, 299*k);
     place(modeSelector, 2413*k, 707*k, 294*k, 287*k);
-    linkButton.setVisible(false); // The original faceplate has one central mode/link selector.
+    // LINK L/R is an independent utility control. Keep the original two-position
+    // LEFT-RIGHT / LAT-VERT selector intact and expose LINK beside it.
+    place(linkButton, 2700*k, 880*k, 280*k, 120*k);
+    linkButton.setVisible(true);
 }
 
 void Fairchild670Editor::timerCallback()
