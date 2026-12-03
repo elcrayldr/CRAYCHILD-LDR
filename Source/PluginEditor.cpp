@@ -185,7 +185,7 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
             else if (name.startsWith("METERING_SELECTOR"))
             {
                 // BAL / ZERO / BAL. ZERO is the artwork's unrotated 12 o'clock position.
-                static constexpr float positions[] = { 210.0f, 270.0f, 330.0f };
+                static constexpr float positions[] = { 233.0f, 270.0f, 307.0f };
                 const int index = jlimit(0, 2, roundToInt(slider.getValue()));
                 rotation = degreesToRadians(positions[index] + 90.0f);
             }
