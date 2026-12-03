@@ -10,7 +10,7 @@ APVTS::ParameterLayout Fairchild670Processor::createLayout()
 {
     using namespace juce;
     APVTS::ParameterLayout l;
-    // Original front-panel controls only. DC THRESHOLD is internal and NOT exposed.
+    // Front-panel controls plus the explicitly documented detector-control approximations below.
     for (int channel = 0; channel < 2; ++channel)
     {
         const String suffix = channel == 0 ? "L" : "R";
