@@ -14,27 +14,27 @@ juce::Rectangle<int> knownFairchildArtworkBounds(const juce::String& entryName)
     // this avoids scanning 5 million mostly-transparent pixels per GUI layer.
     static const std::map<std::string, juce::Rectangle<int>> bounds =
     {
-        { "IMPUT/IMPUT_GAIN_L.png", { 1162, 234, 401, 404 } },
-        { "IMPUT/IMPUT_GAIN_R.png", { 1162, 1053, 401, 405 } },
-        { "AC_THRESHOLD/AC_THRESHOLD_L.png", { 1596, 233, 402, 403 } },
-        { "AC_THRESHOLD/AC_THRESHOLD_R.png", { 1594, 1052, 401, 404 } },
-        { "TIME_CONST/TIME_CONST_L.png", { 2547, 201, 237, 271 } },
-        { "TIME_CONST/TIME_CONST_R.png", { 2548, 1022, 237, 271 } },
-        { "METERING/metering_L.png", { 843, 250, 299, 401 } },
-        { "METERING/metering_R.png", { 843, 1072, 299, 408 } },
+        { "IMPUT/IMPUT_GAIN_L.png", { 1145, 218, 434, 436 } },
+        { "IMPUT/IMPUT_GAIN_R.png", { 1145, 1036, 435, 438 } },
+        { "AC_THRESHOLD/AC_THRESHOLD_L.png", { 1579, 217, 435, 436 } },
+        { "AC_THRESHOLD/AC_THRESHOLD_R.png", { 1577, 1035, 435, 437 } },
+        { "TIME_CONST/TIME_CONST_L.png", { 2530, 177, 272, 316 } },
+        { "TIME_CONST/TIME_CONST_R.png", { 2530, 999, 273, 315 } },
+        { "METERING/metering_L.png", { 826, 221, 333, 448 } },
+        { "METERING/metering_R.png", { 826, 1043, 333, 455 } },
         { "vu/FONDO_VU/fondo_vu_L.png", { 311, 247, 358, 241 } },
         { "vu/FONDO_VU/fondo_vu_R.png", { 262, 1065, 407, 368 } },
         { "vu/DIBUJO_VU_L__GROUP.png", { 320, 303, 344, 112 } },
         { "vu/DIBUJO_VU_R__GROUP.png", { 320, 1122, 344, 112 } },
         { "vu/AGUJA/aguja_L.png", { 319, 385, 162, 138 } },
         { "vu/AGUJA/aguja_R.png", { 318, 1203, 164, 140 } },
-        { "vu/TAPA_vU/tapa_Vu_L.png", { 211, 139, 572, 597 } },
-        { "vu/TAPA_vU/tapa_Vu_R.png", { 211, 957, 572, 597 } },
-        { "luz_POWER/luz_power_OFF.png", { 278, 736, 221, 220 } },
-        { "luz_POWER/luz_power_ON.png", { 273, 733, 226, 223 } },
-        { "PALANCA/palanca_oFF.png", { 518, 755, 184, 191 } },
-        { "PALANCA/palanca_ON.png", { 518, 760, 184, 191 } },
-        { "link_vert_lat_vert_link_ind/link_vert_lat_vert_link_ind.png", { 2430, 725, 255, 248 } }
+        { "vu/TAPA_vU/tapa_Vu_L.png", { 196, 124, 602, 627 } },
+        { "vu/TAPA_vU/tapa_Vu_R.png", { 196, 942, 602, 627 } },
+        { "luz_POWER/luz_power_OFF.png", { 260, 717, 257, 258 } },
+        { "luz_POWER/luz_power_ON.png", { 260, 717, 257, 258 } },
+        { "PALANCA/palanca_oFF.png", { 498, 736, 224, 232 } },
+        { "PALANCA/palanca_ON.png", { 498, 736, 224, 232 } },
+        { "link_vert_lat_vert_link_ind/link_vert_lat_vert_link_ind.png", { 2413, 707, 294, 287 } }
     };
     const auto it = bounds.find(entryName.toStdString());
     return it != bounds.end() ? it->second : juce::Rectangle<int>();
@@ -295,7 +295,7 @@ void Fairchild670Editor::HardwareLookAndFeel::drawToggleButton(Graphics& g, Togg
         const auto lever = loadFairchildArtwork(on ? "PALANCA/palanca_ON.png"
                                                     : "PALANCA/palanca_oFF.png");
         const auto r = b.getLocalBounds().toFloat().reduced(2.0f);
-        const float side = std::min(r.getHeight() - 20.0f, r.getWidth() * 0.38f);
+        const float side = std::min(r.getHeight() - 2.0f, r.getWidth() * 0.56f);
         if (lamp.isValid())
             g.drawImage(lamp, Rectangle<float>(r.getX(), r.getCentreY() - side * 0.5f, side, side));
         if (lever.isValid())
