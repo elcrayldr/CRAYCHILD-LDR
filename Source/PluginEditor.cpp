@@ -423,7 +423,7 @@ void Fairchild670Editor::MeterView::paint(Graphics& g)
         const float restTipSourceX = 551.0f;
         const float restTipSourceY = leftChannel ? 332.0f : 1141.0f;
         const float maxTipSourceX = 320.0f;
-        const float maxTipSourceY = leftChannel ? 415.0f : 1234.0f;
+        const float maxTipSourceY = leftChannel ? 391.0f : 1210.0f;
 
         const Point<float> pivot(originX + (pivotSourceX - housingX) * scale,
                                  originY + (pivotSourceY - housingY) * scale);
@@ -433,12 +433,36 @@ void Fairchild670Editor::MeterView::paint(Graphics& g)
                                   originY + (maxTipSourceY - housingY) * scale);
 
         const float grDb = jlimit(0.0f, 20.0f, gainReduction.load(std::memory_order_relaxed));
-        const float amount = grDb / 20.0f;
         const float restAngle = std::atan2(restTip.y - pivot.y, restTip.x - pivot.x);
         const float maxAngle = std::atan2(maxTip.y - pivot.y, maxTip.x - pivot.x);
-        const float angle = restAngle + (maxAngle - restAngle) * amount;
+
+        // Follow the printed non-linear scale instead of sweeping linearly:
+        // 0 GR -> +1/red start; 1 -> 0; 2 -> -1; 3 -> -2; 4 -> -3;
+        // 5 -> -5; 7 -> -7; 10 -> -10; 20 -> -20.
+        static constexpr float grMarks[] = { 0.0f, 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 7.0f, 10.0f, 20.0f };
+        static constexpr float angleMarksDeg[] = { -69.8725f, -71.8f, -79.3f, -84.1f,
+                                                    -93.1f, -105.9f, -116.3f, -133.5f, -140.7f };
+        float angle = restAngle;
+        for (int i = 0; i < 8; ++i)
+        {
+            if (grDb <= grMarks[i + 1])
+            {
+                const float segment = (grDb - grMarks[i]) / (grMarks[i + 1] - grMarks[i]);
+                const float a0 = degreesToRadians(angleMarksDeg[i]);
+                const float a1 = degreesToRadians(angleMarksDeg[i + 1]);
+                angle = a0 + (a1 - a0) * segment;
+                break;
+            }
+        }
+        if (grDb >= 20.0f)
+            angle = maxAngle;
+
         const float restRadius = pivot.getDistanceFrom(restTip);
         const float maxRadius = pivot.getDistanceFrom(maxTip);
+        const float angularSpan = maxAngle - restAngle;
+        const float amount = std::abs(angularSpan) > 0.0001f
+                           ? jlimit(0.0f, 1.0f, (angle - restAngle) / angularSpan)
+                           : 0.0f;
         const float needleLength = restRadius + (maxRadius - restRadius) * amount;
         const Point<float> tip(pivot.x + std::cos(angle) * needleLength,
                                pivot.y + std::sin(angle) * needleLength);
