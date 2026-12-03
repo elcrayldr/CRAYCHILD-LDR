@@ -149,8 +149,8 @@ void Fairchild670Editor::HardwareLookAndFeel::drawRotarySlider(Graphics& g, int 
             if (name == "THRESHOLD_R")       { pivotX = w * (213.0f / 435.0f); pivotY = h * (203.0f / 437.0f); }
             if (name == "TIME_CONSTANT_L")  { pivotX = w * (132.0f / 272.0f); pivotY = h * (140.0f / 316.0f); }
             if (name == "TIME_CONSTANT_R")  { pivotX = w * (133.0f / 273.0f); pivotY = h * (130.0f / 315.0f); }
-            if (name == "METERING_SELECTOR_L) { pivotX = w * (162.0f / 333.0f); pivotY = h * (199.0f / 448.0f); }
-            if (name == "METERING_SELECTOR_R) { pivotX = w * (164.0f / 333.0f); pivotY = h * (197.0f / 455.0f); }
+            if (name == "METERING_SELECTOR_L") { pivotX = w * (162.0f / 333.0f); pivotY = h * (199.0f / 448.0f); }
+            if (name == "METERING_SELECTOR_R") { pivotX = w * (164.0f / 333.0f); pivotY = h * (197.0f / 455.0f); }
 
             if (name.startsWith("INPUT_GAIN"))
             {
