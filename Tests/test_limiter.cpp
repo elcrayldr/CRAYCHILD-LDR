@@ -79,6 +79,42 @@ int main() {
     LimiterChannel z; z.prepare(fs); z.setControls(20, 10.0, 6); bool fin = true; for (int n = 0; n < 200000; ++n) { double y = z.process((n / 500) % 2 ? 0.9 : -0.9); if (!std::isfinite(y)) fin = false; }
     CHECK(fin, "finite output under hard square-wave input at maximum drive");
 
+    // DC threshold trim: raising the detector's DC offset must reduce sensitivity.
+    {
+        LimiterChannel lowDc, highDc;
+        lowDc.prepare(fs); highDc.prepare(fs);
+        lowDc.setControls(13, 10.0, 3); highDc.setControls(13, 10.0, 3);
+        lowDc.setSidechainControls(0.0, 0.0);
+        highDc.setSidechainControls(10.0, 0.0);
+        const double a = dbm2dig(15.0);
+        for (int n = 0; n < (int)(3.0 * fs); ++n) {
+            const double x = a * std::sin(2.0 * kPi * 1000.0 * n / fs);
+            lowDc.process(x); highDc.process(x);
+        }
+        CHECK(lowDc.grDbNow() > highDc.grDbNow() + 0.25,
+              "DC threshold trim changes detector bias and applied gain reduction");
+    }
+
+    // Sidechain high-pass must change detector response without filtering the audible path.
+    {
+        LimiterChannel unfiltered, filtered;
+        unfiltered.prepare(fs); filtered.prepare(fs);
+        unfiltered.setControls(13, 10.0, 3); filtered.setControls(13, 10.0, 3);
+        unfiltered.setSidechainControls(5.0, 0.0);
+        filtered.setSidechainControls(5.0, 220.0);
+        const double a = dbm2dig(15.0);
+        double outUnfiltered = 0.0, outFiltered = 0.0;
+        for (int n = 0; n < (int)(3.0 * fs); ++n) {
+            const double x = a * std::sin(2.0 * kPi * 60.0 * n / fs);
+            outUnfiltered = unfiltered.process(x);
+            outFiltered = filtered.process(x);
+        }
+        CHECK(filtered.grDbNow() < unfiltered.grDbNow() - 0.5,
+              "SC high-pass attenuates low-frequency detector drive");
+        CHECK(std::isfinite(outUnfiltered) && std::isfinite(outFiltered),
+              "SC high-pass keeps audio output finite");
+    }
+
     // Meter ballistics follow real applied GR, with fast attack and slower release.
     {
         LimiterChannel meter; meter.prepare(fs); meter.setControls(13, 10.0, 1);
