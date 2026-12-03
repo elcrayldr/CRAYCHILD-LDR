@@ -113,8 +113,8 @@ void Fairchild670Processor::processBlock (juce::AudioBuffer<float>& b, juce::Mid
     meterPowerLevel.store(powerMix, std::memory_order_relaxed);
 
     // Publish the gain reduction actually applied by each active channel.
-    gainReductionL.store((float) (chA.grDbNow() * powerMix), std::memory_order_relaxed);
-    gainReductionR.store((float) (chB.grDbNow() * powerMix), std::memory_order_relaxed);
+    gainReductionL.store((float) (chA.grDbMeter() * powerMix), std::memory_order_relaxed);
+    gainReductionR.store((float) (chB.grDbMeter() * powerMix), std::memory_order_relaxed);
 }
 
 void Fairchild670Processor::updateMeterReadings()
