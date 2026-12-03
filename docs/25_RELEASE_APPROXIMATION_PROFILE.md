@@ -19,6 +19,16 @@ The actual route is in `Source/PluginProcessor.cpp`:
 
 The active route has one gain-reduction mechanism. Do not add a second gain-reduction stage on top of it.
 
+## Functional front-panel detector controls
+
+The current active legacy audio path also exposes two explicit detector controls per channel:
+
+- DC THRESHOLD: normalized trim 0..10, default 5.0. It scales the fitted detector DC offset from 0.5x to 1.5x; the default preserves the previous factory-curve calibration. This is a practical control mapping, not a claim that the original front-panel taper or R117 calibration has been recovered.
+- SC FILTER: detector-only first-order high-pass, 0 Hz bypass to 300 Hz. The filter is applied to the output-feedback signal before the detector rectification/envelope path; it does not EQ the audible output. The cutoff range and one-pole topology are a documented approximation pending a verified original schematic transfer function.
+- LINK L/R applies the left channel's input gain, AC threshold, time constant, DC threshold and SC filter settings to the right channel in the audio thread, including host automation. Meter selectors and calibration trims remain independent.
+
+These controls are deliberately implemented in the active legacy path rather than by activating the unfinished WDF sidechain, so they do not introduce a second gain-reduction stage.
+
 ## What is represented
 
 - Independent left/right dynamics channels.
