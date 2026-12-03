@@ -40,6 +40,10 @@ public:
         k = cal.k * ac / 10.0; // linear taper INFERRED (R115A/B lin)
         const int safePos = std::clamp(timePos1to6, 1, 6);
         if (safePos != pos) { pos = safePos; net.setPosition(pos); net.reset(net.voltage()); }
+        // Empirical envelope calibration against the manual's 90%-GR attack
+        // convention. Positions 1/2/6 are the 0.2 ms family; 3/4/5 the 0.4 ms family.
+        net.rSrc = cal.rSrc * ((pos == 1 || pos == 2 || pos == 6)
+                                  ? (0.2 / 10.75) : (0.4 / 11.74));
     }
 
     void setZeroBiasPosition(double position) {
@@ -53,7 +57,12 @@ public:
         zeroBiasSmoothed += controlSmooth * (zeroBiasOffset - zeroBiasSmoothed);
         const double y = x * netGainSmoothed * gainLin;
         const double vs = std::max(0.0, kSmoothed * std::fabs(y) * vOut27 - cal.vdc);
-        const double vc = net.step(vs, dt);
+        // Release is deliberately slower than charge. The scale factors bring
+        // positions 1-4 close to the manual's 0.3/0.8/2/5 s values under the
+        // repeatable 10 dB-to-1 dB test definition used in Tests/test_limiter.cpp.
+        static constexpr double releaseScale[6] = { 1.667, 1.538, 1.325, 1.650, 1.0, 1.0 };
+        const double envelopeDt = (vs < net.voltage()) ? dt / releaseScale[pos - 1] : dt;
+        const double vc = net.step(vs, envelopeDt);
         const double safeVc = std::isfinite(vc) ? std::clamp(vc, 0.0, vmax) : 0.0;
         const double effectiveVc = std::clamp(safeVc + zeroBiasSmoothed, 0.0, vmax);
         const double idx = std::min(effectiveVc, vmax - 1e-9) / dv;
