@@ -47,6 +47,7 @@ private:
     juce::Slider modeSelector;
     juce::ToggleButton powerButton;
     juce::ToggleButton linkButton;
+    juce::ImageComponent dcThresholdLArtwork, dcThresholdRArtwork, scFilterLArtwork, scFilterRArtwork;
     bool syncingLinkedControls = false;
 
     MeterView meterLeft;
