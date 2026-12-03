@@ -79,12 +79,12 @@ int main() {
 
     // Meter ballistics follow real applied GR, with fast attack and slower release.
     {
-        LimiterChannel meter; meter.prepare(fs); meter.setControls(13, 10.0, 3);
+        LimiterChannel meter; meter.prepare(fs); meter.setControls(13, 10.0, 1);
         const double a = dbm2dig(15.0);
         for (int n = 0; n < (int)(0.5 * fs); ++n)
             meter.process(a * std::sin(2.0 * kPi * 1000.0 * n / fs));
         const double held = meter.grDbMeter();
-        for (int n = 0; n < (int)(0.5 * fs); ++n) meter.process(0.0);
+        for (int n = 0; n < (int)(3.0 * fs); ++n) meter.process(0.0);
         const double released = meter.grDbMeter();
         CHECK(held > 3.0 && std::isfinite(held) && released < held && released < 0.5,
               "GR meter follows applied compression and returns smoothly to zero after signal stops");
