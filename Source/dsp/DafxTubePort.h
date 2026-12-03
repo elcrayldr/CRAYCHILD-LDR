@@ -1,6 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include "Tube6386GE.h"
 
 namespace f670 {
@@ -98,6 +99,56 @@ struct DafxTubePort
         out.converged = std::fabs(out.residual) < 1.0e-5;
         return out;
     }
+};
+
+// One-port WDF adapter for a GE 6386 bank. The plate supply network is
+// deliberately external: this adapter models the tube's nonlinear plate
+// conduction law only and must be paired with the correct B+ source/load tree.
+// The reflected-wave function is pure so it can be evaluated repeatedly by a
+// same-sample Newton interconnection without advancing any device state.
+class DafxTubeWdfPort
+{
+public:
+    DafxTubeWdfPort(double referenceOhms, double gridToCathodeVolts,
+                    double sections = 4.0)
+        : r0(referenceOhms), vgk(gridToCathodeVolts), multiplicity(sections)
+    {}
+
+    double resistance() const { return r0; }
+    void setGridVoltage(double value) { vgk = value; }
+    double gridVoltage() const { return vgk; }
+    const DafxTubePort::Result& lastResult() const { return last; }
+
+    double reflected(double incidentWave) const
+    {
+        const auto result = DafxTubePort::solve(incidentWave, vgk, r0, multiplicity);
+        return result.converged ? result.reflectedWave
+                                : std::numeric_limits<double>::quiet_NaN();
+    }
+
+    // From a = Vak + R0*I(Vak), b = 2*Vak - a:
+    // db/da = (1 - R0*g_p)/(1 + R0*g_p).
+    double reflectionDerivative(double incidentWave) const
+    {
+        const auto result = DafxTubePort::solve(incidentWave, vgk, r0, multiplicity);
+        if (!result.converged)
+            return std::numeric_limits<double>::quiet_NaN();
+        const double gp = multiplicity * Tube6386GE::gp(result.vak, vgk);
+        const double rg = r0 * gp;
+        return (1.0 - rg) / (1.0 + rg);
+    }
+
+    bool incident(double wave)
+    {
+        last = DafxTubePort::solve(wave, vgk, r0, multiplicity);
+        return last.converged && std::isfinite(last.reflectedWave);
+    }
+
+private:
+    double r0 = 1200.0;
+    double vgk = -10.0;
+    double multiplicity = 4.0;
+    DafxTubePort::Result last {};
 };
 
 } // namespace f670
