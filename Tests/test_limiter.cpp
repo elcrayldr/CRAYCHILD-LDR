@@ -73,6 +73,8 @@ int main() {
         }
         std::printf("pos %d: start GR %.1f dB, time to 1 dB residual = %.2f s (manual %.1f s from 10 dB)\\n",
                     pos, gr0, t, man[pos]);
+        CHECK(t >= 0.0 && std::fabs(t - man[pos]) < std::max(0.15, man[pos] * 0.10),
+              "release time is calibrated to the selected 0.3/0.8/2/5 s family");
     }
     LimiterChannel z; z.prepare(fs); z.setControls(20, 10.0, 6); bool fin = true; for (int n = 0; n < 200000; ++n) { double y = z.process((n / 500) % 2 ? 0.9 : -0.9); if (!std::isfinite(y)) fin = false; }
     CHECK(fin, "finite output under hard square-wave input at maximum drive");
