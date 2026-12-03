@@ -442,14 +442,15 @@ void Fairchild670Editor::MeterView::paint(Graphics& g)
         static constexpr float grMarks[] = { 0.0f, 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 7.0f, 10.0f, 20.0f };
         static constexpr float angleMarksDeg[] = { -69.8725f, -71.8f, -79.3f, -84.1f,
                                                     -93.1f, -105.9f, -116.3f, -133.5f, -140.7f };
+        const float angleOffset = restAngle - degreesToRadians(angleMarksDeg[0]);
         float angle = restAngle;
         for (int i = 0; i < 8; ++i)
         {
             if (grDb <= grMarks[i + 1])
             {
                 const float segment = (grDb - grMarks[i]) / (grMarks[i + 1] - grMarks[i]);
-                const float a0 = degreesToRadians(angleMarksDeg[i]);
-                const float a1 = degreesToRadians(angleMarksDeg[i + 1]);
+                const float a0 = degreesToRadians(angleMarksDeg[i]) + angleOffset;
+                const float a1 = degreesToRadians(angleMarksDeg[i + 1]) + angleOffset;
                 angle = a0 + (a1 - a0) * segment;
                 break;
             }
