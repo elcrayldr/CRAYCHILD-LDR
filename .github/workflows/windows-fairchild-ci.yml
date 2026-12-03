@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - dev/precompile-finalization-dsp
+      - fix/gui-artwork-coordinate-alignment
     paths:
       - 'Source/**'
       - 'Tests/**'
