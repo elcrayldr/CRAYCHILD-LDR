@@ -1,5 +1,5 @@
 name: Windows x64 build and DSP regression
-# GUI artwork alignment regression: keep this workflow branch buildable.
+# GUI artwork alignment regression: build exact alpha-bound overlays and live GR needle.
 on:
   push:
     branches:
